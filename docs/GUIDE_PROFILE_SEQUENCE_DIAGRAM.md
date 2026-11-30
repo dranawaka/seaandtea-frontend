@@ -14,7 +14,7 @@ server:
 
 # Full API Base URLs:
 # Local Development: http://localhost:8080/api/v1
-# Railway Production: https://your-domain.railway.app/api/v1
+# Vercel Production: https://seaandtea-api.vercel.app/api/v1
 ```
 
 ### **1. Authentication Endpoints**
@@ -625,14 +625,12 @@ logging:
     org.springframework.web: DEBUG
 ```
 
-### **Railway Production**
+### **Vercel Production**
 ```yaml
-# application-railway.yml
+# application.yml — datasource values come from Vercel environment variables
 spring:
-  profiles:
-    active: railway
   datasource:
-    url: ${DATABASE_URL}
+    url: ${DB_HOST}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
@@ -654,7 +652,7 @@ JWT_SECRET=your-secure-jwt-secret-key
 JWT_EXPIRATION=86400000
 
 # Application
-SPRING_PROFILES_ACTIVE=railway
+# Profile is unset on Vercel; application.yml is the production config
 SERVER_PORT=8080
 ```
 
@@ -668,7 +666,7 @@ This comprehensive API documentation provides everything needed to understand, t
 - **Security:** Spring Security + JWT
 - **Build Tool:** Maven
 - **Java Version:** 17
-- **Deployment:** Railway (Cloud Platform)
+- **Deployment:** Vercel (`seaandtea-api` container)
 
 ### **Project Structure:**
 ```
@@ -1609,22 +1607,9 @@ class GuideControllerIntegrationTest {
 
 ## Deployment Configuration
 
-### **1. Railway Configuration (railway.json)**
+### **1. Vercel**
 
-```json
-{
-  "build": {
-    "builder": "nixpacks"
-  },
-  "deploy": {
-    "startCommand": "java -jar target/seaandtea-backend-1.0.0.jar",
-    "healthcheckPath": "/api/v1/actuator/health",
-    "healthcheckTimeout": 300,
-    "restartPolicyType": "ON_FAILURE",
-    "restartPolicyMaxRetries": 3
-  }
-}
-```
+The `seaandtea-api` project builds `Dockerfile`. Health checks use `/actuator/health`.
 
 ### **2. Docker Configuration (Dockerfile)**
 
@@ -1653,7 +1638,7 @@ JWT_SECRET=your-secure-jwt-secret-key
 JWT_EXPIRATION=86400000
 
 # Application Configuration
-SPRING_PROFILES_ACTIVE=railway
+# Profile is unset on Vercel; application.yml is the production config
 SERVER_PORT=8080
 
 # Logging Configuration

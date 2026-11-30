@@ -1,7 +1,7 @@
 // API Configuration
 // Swagger UI: http://localhost:8080/api/v1/swagger-ui/index.html
 const localBaseUrl = 'http://localhost:8080/api/v1';
-const remoteBaseUrl = 'https://seaandtea-backend-production.up.railway.app/api/v1';
+const remoteBaseUrl = 'https://seaandtea-api.vercel.app/api/v1';
 const runningOnLocalhost = typeof window !== 'undefined'
   && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 const defaultBaseUrl = runningOnLocalhost || process.env.NODE_ENV === 'development'
