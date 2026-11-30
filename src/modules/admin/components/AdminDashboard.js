@@ -205,7 +205,7 @@ const AdminDashboard = () => {
   );
 
   return (
-    <AdminShell title="Admin Dashboard" description="Approve guides waiting in the queue, and manage the shop, news, and homepage.">
+    <AdminShell title="Admin Dashboard" description="Approve guides waiting in the queue, and manage the shop, articles, and homepage.">
         {/* Error/Success Messages */}
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
@@ -374,9 +374,9 @@ const AdminDashboard = () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center">
                 <Newspaper className="h-5 w-5 text-gray-500 mr-2" />
-                <h2 className="text-lg font-medium text-gray-900">News & Posts</h2>
+                <h2 className="text-lg font-medium text-gray-900">Articles</h2>
                 <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                  {newsPage.totalElements ?? allNews.length} posts
+                  {newsPage.totalElements ?? allNews.length} articles
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -385,7 +385,7 @@ const AdminDashboard = () => {
                   className="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                 >
                   <Plus className="h-4 w-4 mr-2" />
-                  Create post
+                  Write article
                 </Link>
                 <button
                   onClick={() => loadAllNews(newsPage.page, newsPage.size)}
@@ -400,9 +400,9 @@ const AdminDashboard = () => {
           </div>
           <div className="overflow-x-auto">
             {newsLoading ? (
-              <div className="p-6 text-center text-sm text-gray-500">Loading news...</div>
+              <div className="p-6 text-center text-sm text-gray-500">Loading articles...</div>
             ) : allNews.length === 0 ? (
-              <div className="p-6 text-center text-gray-500">No posts yet. Create one to get started.</div>
+              <div className="p-6 text-center text-gray-500">No articles yet. Write one to get started.</div>
             ) : (
               <>
                 <table className="min-w-full divide-y divide-gray-200">
@@ -439,6 +439,15 @@ const AdminDashboard = () => {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <div className="flex items-center justify-end gap-2">
+                            {p.isPublished && (
+                              <Link
+                                to={`/articles/${p.id}`}
+                                className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+                              >
+                                <Eye className="h-4 w-4 mr-1" />
+                                View
+                              </Link>
+                            )}
                             <Link
                               to={`/admin/news/${p.id}/edit`}
                               className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"

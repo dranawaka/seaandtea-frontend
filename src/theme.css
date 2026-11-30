@@ -245,3 +245,17 @@ html.dark ::-webkit-scrollbar-thumb {
 html.dark ::-webkit-scrollbar-thumb:hover {
   background: #5c7399;
 }
+
+html.dark .article-body h2,
+html.dark .article-body h3,
+html.dark .article-body h4 {
+  color: var(--ink-soft);
+}
+
+html.dark .article-body a {
+  color: #9ec5e0;
+}
+
+html.dark .article-body blockquote {
+  color: rgb(232 238 246 / 0.85);
+}

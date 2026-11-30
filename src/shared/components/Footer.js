@@ -60,6 +60,7 @@ const Footer = () => {
               {FEATURE_THINGS_TO_DO_ENABLED && (
                 <li><Link to="/things-to-do" className="text-primary-100 hover:text-white">Things to do</Link></li>
               )}
+              <li><Link to="/articles" className="text-primary-100 hover:text-white">Articles</Link></li>
               <li><Link to="/shop" className="text-primary-100 hover:text-white">Shop</Link></li>
               {FEATURE_TOURS_ENABLED && (
                 <li><Link to="/wishlist" className="text-primary-100 hover:text-white">Wishlist</Link></li>

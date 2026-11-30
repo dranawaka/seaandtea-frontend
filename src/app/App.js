@@ -12,7 +12,7 @@ import { Shop } from '../modules/shop';
 import { UserProfile } from '../modules/profile';
 import { Login, Register, OAuthCallback } from '../modules/auth';
 import { AdminDashboard, AdminEditGuide, AdminEditProduct, AdminNewsEdit, AdminGuides, AdminUsers, AdminBookings } from '../modules/admin';
-import { NewsPostDetail } from '../modules/news';
+import { Articles, NewsPostDetail } from '../modules/news';
 import { SitemapGenerator } from '../modules/seo';
 import { Messages } from '../modules/messages';
 import {
@@ -69,6 +69,9 @@ function App() {
               <Route path="/admin/product/:id/edit" element={<AdminEditProduct />} />
               <Route path="/admin/news/new" element={<AdminNewsEdit />} />
               <Route path="/admin/news/:id/edit" element={<AdminNewsEdit />} />
+              <Route path="/articles" element={<Articles />} />
+              <Route path="/articles/:id" element={<NewsPostDetail />} />
+              <Route path="/news" element={<Navigate to="/articles" replace />} />
               <Route path="/news/:id" element={<NewsPostDetail />} />
               <Route path="/things-to-do" element={thing(<ThingsToDoHub />)} />
               <Route path="/things-to-do/activities" element={thing(<ActivitiesList />)} />

@@ -34,6 +34,7 @@ const Navbar = () => {
   }, [isAuthenticated, token]);
 
   const navigation = [
+    { name: 'Articles', href: '/articles' },
     ...(FEATURE_THINGS_TO_DO_ENABLED ? [{ name: 'Things to do', href: '/things-to-do' }] : []),
     { name: 'Shop', href: '/shop' },
   ];

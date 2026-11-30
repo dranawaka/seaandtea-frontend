@@ -242,7 +242,10 @@ const Home = () => {
 
       <section className="pt-4 pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="font-display text-3xl md:text-4xl font-medium text-primary-900 mb-6">From the island</h2>
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <h2 className="font-display text-3xl md:text-4xl font-medium text-primary-900">From the island</h2>
+            <Link to="/articles" className="text-sm font-semibold text-primary-800 hover:text-primary-600">All articles</Link>
+          </div>
           {articles.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-primary-200 px-6 py-8 text-ink/70">
               Stories from the island will appear here.
@@ -250,10 +253,18 @@ const Home = () => {
           ) : (
             <div className="grid md:grid-cols-3 gap-4">
               {articles.map((post) => (
-                <Link key={post.id} to={`/news/${post.id}`} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-card block hover:border-accent-300">
-                  <Newspaper className="h-5 w-5 text-accent-700 mb-3" />
-                  <h3 className="font-semibold text-primary-900 line-clamp-2">{post.title}</h3>
-                  <p className="text-sm text-ink/70 mt-2 line-clamp-3">{post.bodySummary || 'Read more'}</p>
+                <Link key={post.id} to={`/articles/${post.id}`} className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card block hover:border-accent-300">
+                  {post.coverImageUrl ? (
+                    <img src={post.coverImageUrl} alt="" className="h-40 w-full object-cover" />
+                  ) : (
+                    <div className="flex h-40 items-center justify-center bg-primary-50">
+                      <Newspaper className="h-6 w-6 text-accent-700" />
+                    </div>
+                  )}
+                  <div className="p-6">
+                    <h3 className="font-semibold text-primary-900 line-clamp-2">{post.title}</h3>
+                    <p className="text-sm text-ink/70 mt-2 line-clamp-3">{post.excerpt || post.bodySummary || 'Read the article'}</p>
+                  </div>
                 </Link>
               ))}
             </div>

@@ -83,7 +83,8 @@ export const API_CONFIG = {
       DELETE_IMAGE: '/upload/image',
       HOMEPAGE_SLIDER_LIST: '/upload/homepage-slider',
       HOMEPAGE_SLIDER_ADD: '/upload/homepage-slider',
-      HOMEPAGE_SLIDER_DELETE: '/upload/homepage-slider/:id'
+      HOMEPAGE_SLIDER_DELETE: '/upload/homepage-slider/:id',
+      ARTICLE_IMAGE: '/upload/article-image'
     },
     REVIEWS: {
       LIST: '/reviews',
@@ -316,6 +317,33 @@ export const uploadHomepageSliderImageApi = async (file, options = {}, token = n
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || data.error || `Upload failed: ${response.status}`);
+  }
+  return response.json();
+};
+
+/**
+ * Upload an image for an article. POST /api/v1/upload/article-image. ADMIN only.
+ * @param {File} file
+ * @param {string} token
+ * @returns {Promise<{ imageUrl: string }>}
+ */
+export const uploadArticleImageApi = async (file, token = null) => {
+  const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('authToken') : null);
+  if (!authToken) throw new Error('Authentication required');
+  const err = validateUploadFile(file);
+  if (err) throw new Error(err);
+
+  const url = buildApiUrl(API_CONFIG.ENDPOINTS.FILES.ARTICLE_IMAGE);
+  const formData = new FormData();
+  formData.append(UPLOAD_CONSTRAINTS.FORM_FIELD_NAME, file);
+  const headers = { Authorization: `Bearer ${authToken}` };
+  const response = await fetch(url, { method: 'POST', headers, body: formData });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 404) {
+      throw new Error('Image upload is not on this server yet. Run the local backend (http://localhost:8080) and refresh this page.');
+    }
     throw new Error(data.message || data.error || `Upload failed: ${response.status}`);
   }
   return response.json();
@@ -1492,9 +1520,11 @@ export const createNewsPostApi = async (body, token) => {
   const headers = getDefaultHeaders(true, token);
   const payload = {
     title: String(body.title).trim(),
-    body: String(body.body).trim(),
+    body: String(body.body || '').trim(),
     isPublished: body.isPublished !== false
   };
+  if (body.excerpt != null) payload.excerpt = String(body.excerpt).trim();
+  if (body.coverImageUrl != null) payload.coverImageUrl = String(body.coverImageUrl).trim();
   const response = await fetch(url, {
     method: 'POST',
     headers,
