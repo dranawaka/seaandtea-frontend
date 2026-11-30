@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, MessageCircle, ThumbsUp, User } from 'lucide-react';
+import { ArrowLeft, Calendar, User } from 'lucide-react';
 import { getNewsByIdApi } from '../../../shared/config/api';
+import { useAuth } from '../../../shared/context/AuthContext';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { plainTextFromHtml } from '../utils/articleHtml';
 import ArticleBody from '../components/ArticleBody';
+import ArticleDiscussion from '../components/ArticleDiscussion';
 import ArticleShare, { articlePublicUrl } from '../components/ArticleShare';
 
 const NewsPostDetail = () => {
   const { id } = useParams();
+  const { token } = useAuth();
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -22,7 +25,7 @@ const NewsPostDetail = () => {
     }
     let cancelled = false;
     setLoading(true);
-    getNewsByIdApi(numId)
+    getNewsByIdApi(numId, token)
       .then((data) => {
         if (cancelled) return;
         if (!data) setError('Article not found or not published.');
@@ -35,7 +38,7 @@ const NewsPostDetail = () => {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [numId]);
+  }, [numId, token]);
 
   const description = post
     ? (post.excerpt || plainTextFromHtml(post.body)).slice(0, 155)
@@ -117,16 +120,6 @@ const NewsPostDetail = () => {
                 {post.authorDisplayName}
               </span>
             )}
-            {(post.likeCount ?? 0) > 0 && (
-              <span className="flex items-center gap-1">
-                <ThumbsUp className="h-4 w-4" /> {post.likeCount}
-              </span>
-            )}
-            {(post.commentCount ?? 0) > 0 && (
-              <span className="flex items-center gap-1">
-                <MessageCircle className="h-4 w-4" /> {post.commentCount}
-              </span>
-            )}
           </div>
           <h1 className="font-display text-4xl md:text-5xl font-medium text-primary-900 mb-4">
             {post.title}
@@ -137,6 +130,8 @@ const NewsPostDetail = () => {
         </header>
 
         <ArticleBody html={post.body} />
+
+        <ArticleDiscussion post={post} onChange={setPost} />
 
         <div className="mt-10 border-t border-gray-200 pt-6">
           <ArticleShare title={post.title} text={post.excerpt || post.title} url={shareUrl} />

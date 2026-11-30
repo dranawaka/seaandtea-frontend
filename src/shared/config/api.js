@@ -1573,6 +1573,46 @@ export const deleteNewsPostApi = async (id, token) => {
   }
 };
 
+const readApiError = async (response, fallback) => {
+  const errData = await response.json().catch(() => ({}));
+  const error = new Error(errData.message || `${fallback}: ${response.status}`);
+  error.status = response.status;
+  return error;
+};
+
+/** Like a published article. POST /news/:id/like. Any logged-in user. */
+export const likeNewsPostApi = async (id, token) => {
+  const url = buildApiUrl(API_CONFIG.ENDPOINTS.NEWS.LIKE, { id });
+  const response = await fetch(url, { method: 'POST', headers: getDefaultHeaders(true, token) });
+  if (!response.ok && response.status !== 204) throw await readApiError(response, 'Failed to like article');
+};
+
+/** Remove the current user's like. DELETE /news/:id/like. */
+export const unlikeNewsPostApi = async (id, token) => {
+  const url = buildApiUrl(API_CONFIG.ENDPOINTS.NEWS.LIKE, { id });
+  const response = await fetch(url, { method: 'DELETE', headers: getDefaultHeaders(true, token) });
+  if (!response.ok && response.status !== 204) throw await readApiError(response, 'Failed to remove like');
+};
+
+/** Add a comment. POST /news/:id/comments. */
+export const addNewsCommentApi = async (id, text, token) => {
+  const url = buildApiUrl(API_CONFIG.ENDPOINTS.NEWS.COMMENTS, { id });
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: getDefaultHeaders(true, token),
+    body: JSON.stringify({ text: String(text).trim() })
+  });
+  if (!response.ok) throw await readApiError(response, 'Failed to post comment');
+  return response.json();
+};
+
+/** Delete a comment. The author or an admin. */
+export const deleteNewsCommentApi = async (id, commentId, token) => {
+  const url = buildApiUrl(API_CONFIG.ENDPOINTS.NEWS.COMMENT_DELETE, { id, commentId });
+  const response = await fetch(url, { method: 'DELETE', headers: getDefaultHeaders(true, token) });
+  if (!response.ok && response.status !== 204) throw await readApiError(response, 'Failed to delete comment');
+};
+
 const fillPath = (template, params = {}) => {
   let path = template;
   Object.keys(params).forEach((key) => {
