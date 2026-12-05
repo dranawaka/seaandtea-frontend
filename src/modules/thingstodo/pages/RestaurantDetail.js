@@ -12,6 +12,7 @@ import { ErrorState, SkeletonGrid } from '../components/StateBlocks';
 import { useAsync } from '../hooks/useAsync';
 import { pretty, tierOf } from '../utils/labels';
 import seo from '../utils/seo';
+import { absoluteThingImage, thingImage } from '../utils/images';
 
 function mapsHref(restaurant) {
   const query = encodeURIComponent([restaurant.name, restaurant.addressLine, restaurant.destination?.name].filter(Boolean).join(' '));
@@ -32,9 +33,9 @@ const RestaurantDetail = () => {
     title: data ? `${data.name} — season, spots and local guides | Sea & Tea` : 'Restaurant not found',
     description: data?.summary || 'This restaurant is not on Sea & Tea.',
     canonical: `/things-to-do/restaurants/${slug}`,
-    image: data?.heroImageUrl,
+    image: absoluteThingImage(data),
     noindex: missing,
-    jsonLd: data ? [seo.buildRestaurantJsonLd(data), seo.buildBreadcrumbJsonLd([
+    jsonLd: data ? [seo.buildRestaurantJsonLd({ ...data, heroImageUrl: absoluteThingImage(data) }), seo.buildBreadcrumbJsonLd([
       { name: 'Things to do', path: '/things-to-do' },
       { name: 'Restaurants', path: '/things-to-do/restaurants' },
       { name: data.name, path: `/things-to-do/restaurants/${data.slug}` }
@@ -58,7 +59,7 @@ const RestaurantDetail = () => {
   return (
     <article className="pb-24 md:pb-10">
       <div className="relative h-72 bg-gray-800">
-        {data.heroImageUrl && <OptimizedImage src={data.heroImageUrl} alt="" priority className="h-full w-full object-cover" width={1600} height={720} />}
+        {thingImage(data) && <OptimizedImage src={thingImage(data)} alt="" priority className="h-full w-full object-cover" width={1600} height={720} />}
         <div className="absolute inset-0 bg-black/45" />
         <div className="absolute inset-0 flex items-end">
           <div className="mx-auto w-full max-w-7xl px-4 pb-8 text-white sm:px-6 lg:px-8">

@@ -13,6 +13,7 @@ import { useAsync } from '../hooks/useAsync';
 import { pretty } from '../utils/labels';
 import { monthName } from '../utils/season';
 import seo from '../utils/seo';
+import { absoluteThingImage, thingImage } from '../utils/images';
 
 const STATUS = {
   CONFIRMED: 'Confirmed',
@@ -36,9 +37,9 @@ const EventDetail = () => {
     title: data?.seoTitle || (data ? `${data.name} — season, spots and local guides | Sea & Tea` : 'Event not found'),
     description: data?.seoDescription || data?.summary || 'This event is not on Sea & Tea.',
     canonical: `/things-to-do/events/${slug}`,
-    image: data?.heroImageUrl,
+    image: absoluteThingImage(data),
     noindex: missing,
-    jsonLd: data ? [seo.buildEventJsonLd(data, confirmed || data.nextOccurrence), seo.buildBreadcrumbJsonLd([
+    jsonLd: data ? [seo.buildEventJsonLd({ ...data, heroImageUrl: absoluteThingImage(data) }, confirmed || data.nextOccurrence), seo.buildBreadcrumbJsonLd([
       { name: 'Things to do', path: '/things-to-do' },
       { name: 'Events', path: '/things-to-do/events' },
       { name: data.name, path: `/things-to-do/events/${data.slug}` }
@@ -62,7 +63,7 @@ const EventDetail = () => {
   return (
     <article className="pb-24 md:pb-10">
       <div className="relative h-72 bg-gray-800">
-        {data.heroImageUrl && <OptimizedImage src={data.heroImageUrl} alt="" priority className="h-full w-full object-cover" width={1600} height={720} />}
+        {thingImage(data) && <OptimizedImage src={thingImage(data)} alt="" priority className="h-full w-full object-cover" width={1600} height={720} />}
         <div className="absolute inset-0 bg-black/45" />
         <div className="absolute inset-0 flex items-end">
           <div className="mx-auto w-full max-w-7xl px-4 pb-8 text-white sm:px-6 lg:px-8">

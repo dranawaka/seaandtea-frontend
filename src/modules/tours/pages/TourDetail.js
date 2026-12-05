@@ -4,7 +4,7 @@ import { MapPin, Star, Calendar as CalendarIcon, Users, Clock, Check, X, Heart, 
 import { FEATURE_SITE_PAYMENTS } from '../../../shared/config/features';
 import { getTourById, getTourReviews, getReviewsRating, submitReview, listBookings, getGuideProfileById, getTourAvailability, createBooking, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
-import { categoryLabel, formatDuration, formatLkr, formatUsd } from '../../../shared/data/destinations';
+import { categoryLabel, formatDuration, formatLkr, formatUsd, hasListedPrice } from '../../../shared/data/destinations';
 import { preferSriLankanPhoto } from '../../../shared/utils/imageUtils';
 import ItineraryMap, { buildItineraryStops, itineraryUsesWalking } from '../components/ItineraryMap';
 
@@ -26,6 +26,17 @@ function formatClock(value) {
     return `${String(hour).padStart(2, '0')}:${String(minute || 0).padStart(2, '0')}`;
   }
   return String(value).slice(0, 5);
+}
+
+function operatorIdentity(source) {
+  if (!source) return { name: 'Local operator', personName: '' };
+  const person = [source.firstName || source.userFirstName, source.lastName || source.userLastName].filter(Boolean).join(' ')
+    || (source.user?.firstName ? `${source.user.firstName} ${source.user.lastName || ''}`.trim() : '');
+  const company = source.companyName || '';
+  return {
+    name: company || person || source.displayName || 'Local operator',
+    personName: company && person ? person : ''
+  };
 }
 
 function languageList(languages) {
@@ -189,10 +200,12 @@ const TourDetail = () => {
         setTour(normalized);
         const embedded = tourData.guide;
         if (embedded) {
+          const identity = operatorIdentity(embedded);
           setGuide({
             id: embedded.id,
             userId: embedded.userId ?? embedded.user?.id,
-            name: [embedded.firstName, embedded.lastName].filter(Boolean).join(' ') || embedded.displayName || 'Local operator',
+            name: identity.name,
+            personName: identity.personName,
             image: embedded.profilePictureUrl,
             location: embedded.location || tourData.destination || 'Sri Lanka',
             rating: embedded.averageRating ?? 0,
@@ -206,18 +219,21 @@ const TourDetail = () => {
         if (guideId != null) {
           try {
             const guideData = await getGuideProfileById(guideId);
+            const identity = operatorIdentity(guideData);
             setGuide((current) => ({
               id: guideData.id ?? current?.id,
               userId: guideData.userId ?? guideData.user?.id ?? current?.userId,
-              name: guideData.user?.firstName
-                ? `${guideData.user.firstName} ${guideData.user.lastName || ''}`.trim()
-                : guideData.displayName || current?.name || 'Local operator',
+              name: identity.name || current?.name || 'Local operator',
+              personName: identity.personName,
               image: guideData.profilePictureUrl || guideData.user?.profilePictureUrl || current?.image,
-              location: guideData.location || current?.location || tourData.destination,
+              location: guideData.address || guideData.location || current?.location || tourData.destination,
               rating: guideData.averageRating ?? current?.rating ?? 0,
               reviews: guideData.totalReviews ?? current?.reviews ?? 0,
               tours: guideData.tourCount ?? guideData.totalTours ?? current?.tours ?? 0,
               bio: guideData.bio || guideData.shortBio || current?.bio || '',
+              phone: [guideData.publicPhone, guideData.publicPhoneSecondary].filter(Boolean).join(' · '),
+              email: guideData.publicEmail || '',
+              website: guideData.website || '',
               verified: guideData.verificationStatus === 'VERIFIED' || current?.verified || false
             }));
           } catch (e) {
@@ -491,13 +507,14 @@ const TourDetail = () => {
     departure ? { icon: CalendarIcon, label: 'Departs', value: departure } : null
   ].filter(Boolean);
   const plan = tour.itinerary.length > 0
-    ? tour.itinerary.flatMap((day, dayIndex) => {
-        const activities = day.activities.length ? day.activities : [day.title || `Day ${day.day || dayIndex + 1}`];
-        return activities.map((activity, activityIndex) => ({
-          title: activityIndex === 0 && day.title ? day.title : activity,
-          detail: activityIndex === 0 && day.title ? activity : '',
-          marker: activityIndex === 0 ? `Day ${day.day || dayIndex + 1}` : ''
-        }));
+    ? tour.itinerary.map((day, dayIndex) => {
+        const description = day.description
+          || (Array.isArray(day.activities) ? day.activities.filter((item) => item && item !== day.title).join('\n') : '');
+        return {
+          marker: `Day ${day.day || dayIndex + 1}`,
+          title: day.title || `Day ${day.day || dayIndex + 1}`,
+          detail: [description, day.notes].filter(Boolean).join('\n\n')
+        };
       })
     : [
         { marker: 'Start', title: tour.meetingPoint || tour.location, detail: departure ? `Meet at ${departure}` : 'Meet your guide' },
@@ -510,9 +527,10 @@ const TourDetail = () => {
 
   const bookPanel = !FEATURE_SITE_PAYMENTS ? (
     <div id="book-panel" className="card-modern p-5 scroll-mt-24">
-      <p className="text-sm text-ink/60">Listed from</p>
-      <p className="text-3xl font-extrabold text-ink">{formatLkr(tour.price)}</p>
-      <p className="text-sm text-ink/60 mb-4">{formatUsd(tour.price)} per person, paid to the guide</p>
+      <p className="text-sm text-ink/60">{hasListedPrice(tour.price) ? 'Listed from' : 'Price'}</p>
+      <p className="text-3xl font-extrabold text-ink">{hasListedPrice(tour.price) ? formatLkr(tour.price) : 'Price on request'}</p>
+      {hasListedPrice(tour.price) && <p className="text-sm text-ink/60 mb-4">{formatUsd(tour.price)} per person, paid to the guide</p>}
+      {!hasListedPrice(tour.price) && <p className="text-sm text-ink/60 mb-4">The guide confirms the price directly.</p>}
       <p className="text-sm text-ink/80">Sea and Tea does not take payment. Register, then message the guide to arrange the trip.</p>
       <button type="button" onClick={contactGuide} className="btn-primary mt-4 w-full py-3 text-base inline-flex items-center justify-center gap-2">
         <MessageSquare className="h-4 w-4" />
@@ -522,8 +540,8 @@ const TourDetail = () => {
   ) : (
     <div id="book-panel" className="card-modern p-5 scroll-mt-24">
       <p className="text-sm text-ink/60">From</p>
-      <p className="text-3xl font-extrabold text-ink">{formatLkr(tour.price)}</p>
-      <p className="text-sm text-ink/60 mb-4">{formatUsd(tour.price)} per person</p>
+      <p className="text-3xl font-extrabold text-ink">{hasListedPrice(tour.price) ? formatLkr(tour.price) : 'Price on request'}</p>
+      {hasListedPrice(tour.price) && <p className="text-sm text-ink/60 mb-4">{formatUsd(tour.price)} per person</p>}
       {openDays.length > 0 && (
         <div className="mb-4">
           <p className="text-sm font-bold text-ink mb-2">Upcoming dates</p>
@@ -569,10 +587,10 @@ const TourDetail = () => {
       {selectedDate && (
         <p className="text-xs text-ink/60 mt-1">{remainingSpots > 0 ? `${remainingSpots} spots left` : 'Sold out on this date'}</p>
       )}
-      <div className="mt-4 border-t border-primary-100 pt-4 space-y-1 text-sm">
+      {hasListedPrice(tour.price) && <div className="mt-4 border-t border-primary-100 pt-4 space-y-1 text-sm">
         <div className="flex justify-between"><span className="text-ink/70">{participants} × {formatLkr(tour.price)}</span><span className="font-bold">{formatLkr(calculateTotalPrice())}</span></div>
         <p className="text-xs text-ink/50">Charged as {formatUsd(calculateTotalPrice())}</p>
-      </div>
+      </div>}
       {bookingError && <p className="text-sm text-red-600 mt-3">{bookingError}</p>}
       <button
         type="button"
@@ -696,7 +714,7 @@ const TourDetail = () => {
                     <span className="absolute -left-[9px] mt-1 h-4 w-4 rounded-full bg-primary-600 ring-4 ring-sand" />
                     {step.marker && <p className="text-xs font-bold uppercase tracking-wide text-primary-700">{step.marker}</p>}
                     <p className="font-bold text-ink">{step.title}</p>
-                    {step.detail && step.detail !== step.title && <p className="text-sm text-ink/70 mt-1">{step.detail}</p>}
+                    {step.detail && step.detail !== step.title && <p className="text-sm text-ink/70 mt-1 whitespace-pre-line">{step.detail}</p>}
                   </li>
                 ))}
               </ol>
@@ -717,10 +735,13 @@ const TourDetail = () => {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-lg font-extrabold text-ink">{guide.name}</h3>
+                      {guide.personName && <p className="text-sm text-ink/70">{guide.personName}</p>}
                       {guide.verified && <span className="rounded-full bg-secondary-50 px-2 py-0.5 text-xs font-bold text-secondary-700">Verified</span>}
                     </div>
                     <p className="text-sm text-ink/70">{guide.location} · {guide.tours} experiences</p>
                     {guide.bio && <p className="text-sm text-ink/80 mt-2">{guide.bio}</p>}
+                    {guide.phone && <p className="text-sm text-ink/80 mt-2">{guide.phone}</p>}
+                    {guide.email && <p className="text-sm text-ink/80">{guide.email}</p>}
                     {guide.id && <Link to={`/guide/${guide.id}`} className="inline-block mt-3 text-sm font-bold text-primary-700">View profile</Link>}
                   </div>
                 </div>
@@ -837,8 +858,8 @@ const TourDetail = () => {
 
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-primary-100 bg-white px-4 py-3 flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-ink/60">From</p>
-          <p className="text-lg font-extrabold text-ink">{formatLkr(tour.price)}</p>
+          <p className="text-xs text-ink/60">{hasListedPrice(tour.price) ? 'From' : 'Price'}</p>
+          <p className="text-lg font-extrabold text-ink">{hasListedPrice(tour.price) ? formatLkr(tour.price) : 'On request'}</p>
         </div>
         <button
           type="button"

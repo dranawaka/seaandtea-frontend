@@ -2,14 +2,16 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import OptimizedImage from '../../../shared/components/OptimizedImage';
 import { pretty, tierOf } from '../utils/labels';
+import { thingImage } from '../utils/images';
 
 const RestaurantCard = ({ restaurant }) => {
   const tier = tierOf(restaurant.priceTier);
+  const image = thingImage(restaurant);
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
       <Link to={`/things-to-do/restaurants/${restaurant.slug}`}>
-        {restaurant.heroImageUrl ? (
-          <OptimizedImage src={restaurant.heroImageUrl} alt="" width={640} height={360} className="h-44 w-full object-cover" />
+        {image ? (
+          <OptimizedImage src={image} alt="" width={640} height={360} widths={[640, 960]} sizes="320px" className="h-44 w-full object-cover" />
         ) : (
           <div className="h-44 w-full bg-gray-200" />
         )}

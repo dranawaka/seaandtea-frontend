@@ -3,18 +3,22 @@ import { Link } from 'react-router-dom';
 import OptimizedImage from '../../../shared/components/OptimizedImage';
 import SeasonBar from './SeasonBar';
 import { categoryLabel, pretty } from '../utils/labels';
+import { thingImage } from '../utils/images';
 
 const ActivityThingCard = ({ activity }) => {
   const alternative = activity.seasonalAlternative;
+  const image = thingImage(activity);
   return (
     <article className="flex h-full min-w-[260px] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
       <Link to={`/things-to-do/activities/${activity.slug}`} className="block focus-visible:ring-2 focus-visible:ring-primary-500">
-        {activity.heroImageUrl ? (
+        {image ? (
           <OptimizedImage
-            src={activity.heroImageUrl}
+            src={image}
             alt=""
             width={640}
             height={360}
+            widths={[640, 960]}
+            sizes="288px"
             className="h-44 w-full object-cover motion-safe:transition-transform motion-safe:hover:scale-105"
           />
         ) : (

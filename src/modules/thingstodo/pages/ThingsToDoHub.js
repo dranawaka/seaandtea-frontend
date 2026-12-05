@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { DESTINATIONS, THINGS_TO_DO_CATEGORIES } from '../../../shared/data/destinations';
+import { CATEGORY_IMAGES, DESTINATIONS, THINGS_TO_DO_CATEGORIES, placeImage } from '../../../shared/data/destinations';
+import OptimizedImage from '../../../shared/components/OptimizedImage';
 import { getThingsToDoSummary, listThingsDestinations } from '../../../shared/config/api';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import ActivityThingCard from '../components/ActivityThingCard';
@@ -72,10 +73,12 @@ const ThingsToDoHub = () => {
         )}
         <section>
           <h2 className="mb-4 text-2xl font-bold text-gray-900">Categories</h2>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {THINGS_TO_DO_CATEGORIES.map((item) => (
-              <Link key={item.slug} to={`/things-to-do/activities/category/${item.slug}`} className="min-h-[44px] rounded-full bg-white px-4 py-2 font-semibold text-gray-900 ring-1 ring-gray-300">
-                {item.label}
+              <Link key={item.slug} to={`/things-to-do/activities/category/${item.slug}`} className="relative block h-36 overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-primary-500">
+                <OptimizedImage src={CATEGORY_IMAGES[item.slug]} alt="" width={640} height={360} widths={[640, 960]} sizes="(min-width: 1024px) 25vw, 50vw" className="h-full w-full object-cover" />
+                <span className="absolute inset-0 bg-black/40" />
+                <span className="absolute inset-x-0 bottom-0 p-4 text-lg font-semibold text-white">{item.label}</span>
               </Link>
             ))}
           </div>
@@ -93,11 +96,16 @@ const ThingsToDoHub = () => {
         <section>
           <h2 className="mb-4 text-2xl font-bold text-gray-900">Places</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {destinations.map((place) => (
-              <Link key={place.slug} to={`/things-to-do/in/${place.slug}`} className="rounded-xl border border-gray-200 bg-white p-4 font-semibold text-gray-900">
-                {place.name}
-              </Link>
-            ))}
+            {destinations.map((place) => {
+              const image = place.image || placeImage(place.slug);
+              return (
+                <Link key={place.slug} to={`/things-to-do/in/${place.slug}`} className="relative block h-36 overflow-hidden rounded-xl bg-gray-200 focus-visible:ring-2 focus-visible:ring-primary-500">
+                  {image && <OptimizedImage src={image} alt="" width={640} height={360} widths={[640, 960]} sizes="(min-width: 1024px) 25vw, 50vw" className="h-full w-full object-cover" />}
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/10" />
+                  <span className="absolute inset-x-0 bottom-0 p-4 font-semibold text-white">{place.name}</span>
+                </Link>
+              );
+            })}
           </div>
         </section>
         <section className="rounded-2xl bg-primary-900 px-6 py-10 text-white">

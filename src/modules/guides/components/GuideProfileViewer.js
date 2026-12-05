@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { MapPin, Star, CheckCircle, Phone, Calendar, MessageSquare, X, ArrowLeft, Briefcase } from 'lucide-react';
-import { getPublicGuideProfile, getGuideReviews, getReviewsRating, submitReview, listBookings } from '../../../shared/config/api';
+import { MapPin, Star, CheckCircle, Phone, Calendar, MessageSquare, X, ArrowLeft, Briefcase, Mail, Globe } from 'lucide-react';
+import { getPublicGuideProfile, getGuideReviews, getReviewsRating, submitReview, listBookings, listPublicGuideTours } from '../../../shared/config/api';
+import ActivityCard from '../../../shared/components/ActivityCard';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
 
@@ -21,6 +22,7 @@ const GuideProfileViewer = () => {
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState(null);
+  const [guideTours, setGuideTours] = useState([]);
 
   const loadGuideProfile = useCallback(async () => {
     if (!/^\d+$/.test(String(id || ''))) {
@@ -77,6 +79,22 @@ const GuideProfileViewer = () => {
       loadRatingSummary();
     }
   }, [id, guideData?.id, loadReviews, loadRatingSummary]);
+
+  useEffect(() => {
+    if (!guideData?.id || !FEATURE_TOURS_ENABLED) {
+      setGuideTours([]);
+      return undefined;
+    }
+    let cancelled = false;
+    listPublicGuideTours(guideData.id)
+      .then((data) => {
+        if (!cancelled) setGuideTours(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (!cancelled) setGuideTours([]);
+      });
+    return () => { cancelled = true; };
+  }, [guideData?.id]);
 
   const handleOpenReviewModal = async () => {
     if (!isAuthenticated || !token) {
@@ -185,10 +203,15 @@ const GuideProfileViewer = () => {
   
   const firstName = guideData.firstName || guideData.userFirstName || '';
   const lastName = guideData.lastName || guideData.userLastName || '';
-  const phone = guideData.phone || guideData.userPhone || null;
-  const location = guideData.location || guideData.userLocation || null;
+  const personName = [firstName, lastName].filter(Boolean).join(' ');
+  const companyName = guideData.companyName || '';
+  const phone = guideData.publicPhone || guideData.phone || guideData.userPhone || null;
+  const secondaryPhone = guideData.publicPhoneSecondary || null;
+  const publicEmail = guideData.publicEmail || null;
+  const website = guideData.website || null;
+  const location = guideData.address || guideData.location || guideData.userLocation || null;
   const guideUserId = guideData.userId ?? guideData.user?.id ?? null;
-  const guideDisplayName = [firstName, lastName].filter(Boolean).join(' ') || 'Guide';
+  const guideDisplayName = companyName || personName || 'Guide';
   const canMessageGuide = guideUserId && user?.id !== guideUserId;
 
   const ratingDisplay = (ratingSummary?.averageRating ?? guideData.averageRating ?? guideData.rating ?? 0).toFixed(1);
@@ -226,9 +249,16 @@ const GuideProfileViewer = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
-                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
-                    {guideDisplayName}
-                  </h1>
+                  <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+                      {guideDisplayName}
+                    </h1>
+                    {companyName && personName && (
+                      <p className="text-sm font-medium text-gray-600 mt-1">
+                        {personName}{companyName === 'Ceylon My Dream' ? ', Founder and CEO' : ''}
+                      </p>
+                    )}
+                  </div>
                   {guideData.verificationStatus === 'VERIFIED' && (
                     <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full text-xs font-medium">
                       <CheckCircle className="h-3.5 w-3.5" />
@@ -335,7 +365,25 @@ const GuideProfileViewer = () => {
               {phone && (
                 <li className="flex items-center gap-3 text-gray-700">
                   <Phone className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                  <span>{phone}</span>
+                  <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-primary-700">{phone}</a>
+                </li>
+              )}
+              {secondaryPhone && (
+                <li className="flex items-center gap-3 text-gray-700">
+                  <Phone className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                  <a href={`tel:${secondaryPhone.replace(/\s/g, '')}`} className="hover:text-primary-700">{secondaryPhone}</a>
+                </li>
+              )}
+              {publicEmail && (
+                <li className="flex items-center gap-3 text-gray-700">
+                  <Mail className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                  <a href={`mailto:${publicEmail}`} className="hover:text-primary-700">{publicEmail}</a>
+                </li>
+              )}
+              {website && (
+                <li className="flex items-center gap-3 text-gray-700">
+                  <Globe className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                  <a href={website} target="_blank" rel="noopener noreferrer" className="hover:text-primary-700">{website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>
                 </li>
               )}
               {location && (
@@ -350,7 +398,7 @@ const GuideProfileViewer = () => {
                   <span>{new Date(guideData.dateOfBirth).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                 </li>
               )}
-              {!phone && !location && !guideData.dateOfBirth && (
+              {!phone && !secondaryPhone && !publicEmail && !location && !guideData.dateOfBirth && (
                 <li className="text-gray-500 text-sm">Message this guide to get in touch.</li>
               )}
             </ul>
@@ -396,6 +444,17 @@ const GuideProfileViewer = () => {
             )}
           </div>
         </div>
+
+        {FEATURE_TOURS_ENABLED && guideTours.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4">Tour packages</h2>
+            <div className="grid sm:grid-cols-2 gap-5">
+              {guideTours.map((tour) => (
+                <ActivityCard key={tour.id} tour={tour} />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Reviews */}
         <div className="card rounded-xl p-6">

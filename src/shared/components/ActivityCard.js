@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Star, Clock, MapPin, Users } from 'lucide-react';
-import { categoryLabel, formatDuration, formatLkr, formatUsd, tourBadges } from '../data/destinations';
+import { categoryLabel, formatDuration, formatLkr, formatUsd, hasListedPrice, tourBadges } from '../data/destinations';
 import { preferSriLankanPhoto } from '../utils/imageUtils';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1566296314736-6eaac1ca0cb9?auto=format&fit=crop&w=900&q=80';
@@ -59,7 +59,7 @@ const ActivityCard = ({ tour, date, saved = false, onToggleSave }) => {
         </div>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink/70">
           {tour.destination && (
-            <span className="inline-flex items-center"><MapPin className="h-3.5 w-3.5 mr-1" />{tour.destination}</span>
+            <span className="inline-flex items-start max-w-full"><MapPin className="h-3.5 w-3.5 mr-1 mt-0.5 shrink-0" /><span className="line-clamp-2">{tour.destination}</span></span>
           )}
           {(tour.durationHours || tour.duration) && (
             <span className="inline-flex items-center"><Clock className="h-3.5 w-3.5 mr-1" />{formatDuration(tour.durationHours || tour.duration)}</span>
@@ -69,8 +69,14 @@ const ActivityCard = ({ tour, date, saved = false, onToggleSave }) => {
           ) : null}
         </div>
         <p className="mt-auto pt-3 text-sm text-ink">
-          From <span className="text-base font-extrabold">{formatLkr(price)}</span>
-          <span className="block text-xs text-ink/60">{formatUsd(price)} per person</span>
+          {hasListedPrice(price) ? (
+            <>
+              From <span className="text-base font-extrabold">{formatLkr(price)}</span>
+              <span className="block text-xs text-ink/60">{formatUsd(price)} per person</span>
+            </>
+          ) : (
+            <span className="text-base font-extrabold">Price on request</span>
+          )}
         </p>
       </div>
     </article>

@@ -14,6 +14,7 @@ import { useAsync } from '../hooks/useAsync';
 import { categoryLabel, pretty } from '../utils/labels';
 import { monthName } from '../utils/season';
 import seo from '../utils/seo';
+import { absoluteThingImage, thingImage } from '../utils/images';
 
 const notes = [
   ['responsibleTravelNote', 'Good to know'],
@@ -34,9 +35,9 @@ const ActivityDetail = () => {
     title,
     description: data?.seoDescription || data?.summary || 'This activity is not on Sea & Tea.',
     canonical: `/things-to-do/activities/${slug}`,
-    image: data?.heroImageUrl,
+    image: absoluteThingImage(data),
     noindex: missing,
-    jsonLd: data ? [seo.buildAttractionJsonLd(data), seo.buildBreadcrumbJsonLd([
+    jsonLd: data ? [seo.buildAttractionJsonLd({ ...data, heroImageUrl: absoluteThingImage(data) }), seo.buildBreadcrumbJsonLd([
       { name: 'Things to do', path: '/things-to-do' },
       { name: 'Activities', path: '/things-to-do/activities' },
       { name: data.title, path: `/things-to-do/activities/${data.slug}` }
@@ -62,9 +63,9 @@ const ActivityDetail = () => {
 
   return (
     <article className="pb-24 md:pb-10">
-      <div className="relative h-72">
-        {data.heroImageUrl && (
-          <OptimizedImage src={data.heroImageUrl} alt="" priority className="h-full w-full object-cover" width={1600} height={720} />
+      <div className="relative h-72 bg-gray-800">
+        {thingImage(data) && (
+          <OptimizedImage src={thingImage(data)} alt="" priority className="h-full w-full object-cover" width={1600} height={720} />
         )}
         <div className="absolute inset-0 bg-black/45" />
         <div className="absolute inset-0 flex items-end">

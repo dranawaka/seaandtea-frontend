@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
+import OptimizedImage from '../../../shared/components/OptimizedImage';
 import { pretty } from '../utils/labels';
 import { monthName } from '../utils/season';
+import { thingImage } from '../utils/images';
 
 const STATUS_LABEL = {
   CONFIRMED: 'Confirmed',
@@ -33,8 +35,12 @@ export function eventWhen(event) {
 const EventCard = ({ event }) => {
   const when = eventWhen(event);
   const yearly = event.recurrenceType && event.recurrenceType !== 'ONE_OFF';
+  const image = thingImage(event);
   return (
     <article className="flex gap-4 rounded-xl border border-gray-200 bg-white p-4">
+      {image && (
+        <OptimizedImage src={image} alt="" width={96} height={96} widths={[640]} sizes="96px" className="hidden h-16 w-24 shrink-0 rounded-lg object-cover sm:block" />
+      )}
       <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg bg-primary-800 text-white">
         {when.day ? (
           <>

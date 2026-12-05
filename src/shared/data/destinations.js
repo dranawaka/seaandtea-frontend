@@ -71,6 +71,58 @@ export const categoryToTourCategories = {
   kitesurfing: ['BEACH_TOURS', 'ADVENTURE_TOURS']
 };
 
+const SIGIRIYA_IMAGE = '/images/slider/sigiriya.jpg';
+const ELLA_IMAGE = '/images/slider/ella-nine-arch.jpg';
+const BEACH_IMAGE = '/images/slider/beach-unawatuna.jpg';
+const ELEPHANTS_IMAGE = '/images/slider/yala-elephants.jpg';
+const GALLE_IMAGE = photo('photo-1544551763-46a013bb70d5');
+const MIRISSA_IMAGE = photo('photo-1507525428034-b723cf961d3e');
+const BENTOTA_IMAGE = photo('photo-1519046904884-53103b34b206');
+const WILPATTU_IMAGE = photo('photo-1516426122078-c23e76319801');
+const EAST_COAST_IMAGE = photo('photo-1559827260-dc66d52bef19');
+const NEGOMBO_IMAGE = photo('photo-1500375592092-40eb2168fd21');
+
+/** Place photos for Things to do. An uploaded hero image still wins. */
+export const PLACE_IMAGES = {
+  colombo: COLOMBO_IMAGE,
+  kelaniya: COLOMBO_IMAGE,
+  kandy: KANDY_IMAGE,
+  sigiriya: SIGIRIYA_IMAGE,
+  anuradhapura: SIGIRIYA_IMAGE,
+  ella: ELLA_IMAGE,
+  haputale: NUWARA_ELIYA_IMAGE,
+  'adams-peak': ELLA_IMAGE,
+  'nuwara-eliya': NUWARA_ELIYA_IMAGE,
+  galle: GALLE_IMAGE,
+  unawatuna: BEACH_IMAGE,
+  hikkaduwa: BEACH_IMAGE,
+  weligama: BEACH_IMAGE,
+  mirissa: MIRISSA_IMAGE,
+  bentota: BENTOTA_IMAGE,
+  negombo: NEGOMBO_IMAGE,
+  kalpitiya: NEGOMBO_IMAGE,
+  'arugam-bay': EAST_COAST_IMAGE,
+  trincomalee: EAST_COAST_IMAGE,
+  yala: ELEPHANTS_IMAGE,
+  udawalawe: ELEPHANTS_IMAGE,
+  minneriya: ELEPHANTS_IMAGE,
+  wilpattu: WILPATTU_IMAGE
+};
+
+export const CATEGORY_IMAGES = {
+  surfing: BEACH_IMAGE,
+  'whale-watching': MIRISSA_IMAGE,
+  safari: ELEPHANTS_IMAGE,
+  hiking: ELLA_IMAGE,
+  diving: BEACH_IMAGE,
+  tea: NUWARA_ELIYA_IMAGE,
+  kitesurfing: NEGOMBO_IMAGE
+};
+
+export function placeImage(slug) {
+  return PLACE_IMAGES[slug] || null;
+}
+
 export function destinationBySlug(slug) {
   return REGIONS.find((item) => item.slug === slug)
     || DESTINATIONS.find((item) => item.slug === slug)
@@ -108,6 +160,11 @@ export function formatLkr(amount) {
   if (Number.isNaN(value)) return '';
   const lkr = Math.round(value * USD_TO_LKR);
   return `LKR ${lkr.toLocaleString('en-US')}`;
+}
+
+export function hasListedPrice(amount) {
+  const value = Number(amount);
+  return amount != null && amount !== '' && !Number.isNaN(value) && value > 0;
 }
 
 export function tourBadges(tour) {

@@ -169,7 +169,7 @@ const CreateTour = () => {
       case 2: {
         const hours = Number(tourForm.durationHours);
         if (tourForm.durationHours === '' || isNaN(hours)) newErrors.durationHours = 'Duration is required';
-        else if (hours < 1 || hours > 168) newErrors.durationHours = 'Duration must be between 1 and 168 hours';
+        else if (hours < 1 || hours > 744) newErrors.durationHours = 'Duration must be between 1 and 744 hours';
         const size = Number(tourForm.maxGroupSize);
         if (tourForm.maxGroupSize === '' || isNaN(size)) newErrors.maxGroupSize = 'Max group size is required';
         else if (size < 1 || size > 50) newErrors.maxGroupSize = 'Group size must be between 1 and 50';

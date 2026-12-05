@@ -55,8 +55,19 @@ export function buildItineraryStops(tour) {
   if (Array.isArray(tour.itinerary) && tour.itinerary.length > 0) {
     push(tour.meetingPoint);
     tour.itinerary.forEach((day) => {
-      const activities = Array.isArray(day.activities) && day.activities.length ? day.activities : [day.title];
-      activities.forEach(push);
+      if (Array.isArray(day.places) && day.places.length) {
+        day.places.forEach(push);
+        return;
+      }
+      const activities = Array.isArray(day.activities) ? day.activities : [];
+      activities.forEach((activity) => {
+        if (String(activity).length <= 80) push(activity);
+      });
+      String(day.title || '')
+        .split(/\s+[–—-]\s+/)
+        .forEach((part) => {
+          if (part.length <= 80) push(part);
+        });
     });
   } else {
     push(tour.meetingPoint);
@@ -64,7 +75,13 @@ export function buildItineraryStops(tour) {
   }
 
   if (stops.length === 0) push(destination || tour.location || 'Sri Lanka');
-  return stops;
+  if (stops.length <= 10) return stops;
+  const last = stops[stops.length - 1];
+  const trimmed = stops.slice(0, 9);
+  if (!trimmed.some((stop) => stop.label.toLowerCase() === last.label.toLowerCase())) {
+    trimmed.push(last);
+  }
+  return trimmed;
 }
 
 export function itineraryUsesWalking(tour) {

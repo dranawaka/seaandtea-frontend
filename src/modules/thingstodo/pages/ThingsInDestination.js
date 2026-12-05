@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
+import OptimizedImage from '../../../shared/components/OptimizedImage';
 import { getDestinationBundle } from '../../../shared/config/api';
+import { placeImage } from '../../../shared/data/destinations';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import ActivityThingCard from '../components/ActivityThingCard';
 import EventCard from '../components/EventCard';
@@ -31,8 +33,16 @@ const ThingsInDestination = () => {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="text-4xl font-bold text-gray-900">Things to do in {data.destination?.name}</h1>
+    <div>
+      {placeImage(data.destination?.slug) && (
+        <div className="relative h-56 bg-gray-800">
+          <OptimizedImage src={placeImage(data.destination.slug)} alt="" priority className="h-full w-full object-cover" width={1600} height={560} />
+          <div className="absolute inset-0 bg-black/40" />
+          <h1 className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-7xl px-4 pb-8 text-4xl font-bold text-white sm:px-6 lg:px-8">Things to do in {data.destination?.name}</h1>
+        </div>
+      )}
+      <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
+      {!placeImage(data.destination?.slug) && <h1 className="text-4xl font-bold text-gray-900">Things to do in {data.destination?.name}</h1>}
       <section>
         <h2 className="mb-4 text-2xl font-semibold">Activities</h2>
         {data.activities?.length ? (
@@ -53,6 +63,7 @@ const ThingsInDestination = () => {
           </div>
         ) : <EmptyState title="No restaurants in this place yet" />}
       </section>
+      </div>
     </div>
   );
 };

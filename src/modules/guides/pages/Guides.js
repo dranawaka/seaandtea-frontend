@@ -86,16 +86,18 @@ const Guides = () => {
             });
           }
           
+          const personName = guide.fullName || `${guide.userFirstName || ''} ${guide.userLastName || ''}`.trim();
           return {
             id: guide.id,
-            name: guide.fullName || `${guide.userFirstName || ''} ${guide.userLastName || ''}`.trim() || 'Guide Name',
+            name: guide.companyName || personName || 'Guide Name',
+            personName: guide.companyName ? personName : '',
             image: profilePicture || PLACEHOLDER_IMAGES.GUIDE,
-            location: guide.location || 'Location not specified',
+            location: guide.address || guide.location || 'Sri Lanka',
             rating: guide.averageRating || 0,
             reviews: guide.totalReviews || 0,
             tours: guide.totalTours || 0,
-            hourlyRate: guide.hourlyRate || 0,
-            dailyRate: guide.dailyRate || 0,
+            hourlyRate: guide.hourlyRate ?? null,
+            dailyRate: guide.dailyRate ?? null,
             languages: Array.isArray(guide.languages) ? guide.languages : [],
             specialties: Array.isArray(guide.specialties) ? guide.specialties : [],
             bio: guide.bio || 'No bio available',
@@ -329,9 +331,14 @@ const Guides = () => {
                   <h4 className="text-sm font-semibold text-gray-700 mb-3 border-b border-gray-200 pb-1">Basic Information</h4>
                   
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-xl font-semibold text-gray-900">
-                      {guide.name}
-                    </h3>
+                    <div>
+                      <h3 className="text-xl font-semibold text-gray-900">
+                        {guide.name}
+                      </h3>
+                      {guide.personName && (
+                        <p className="text-sm text-gray-500">{guide.personName}</p>
+                      )}
+                    </div>
                     <div className="flex items-center space-x-2">
                       {guide.verified && (
                         <div className="flex items-center text-green-600">
@@ -380,7 +387,7 @@ const Guides = () => {
                 <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
                   <h4 className="text-sm font-semibold text-gray-700 mb-3 border-b border-gray-200 pb-1">Professional Details</h4>
                   
-                  {/* Pricing Information */}
+                  {(guide.hourlyRate > 0 || guide.dailyRate > 0) && (
                   <div className="bg-gray-50 rounded-lg p-3 mb-4">
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center text-gray-600">
@@ -397,6 +404,7 @@ const Guides = () => {
                       <span className="font-semibold text-primary-600">${guide.dailyRate}/day</span>
                     </div>
                   </div>
+                  )}
                   
                   <div className="mb-4">
                     <div className="flex items-center mb-2">

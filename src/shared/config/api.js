@@ -661,6 +661,15 @@ export const getGuideTours = async (guideId, page = 0, size = 10, token = null) 
   }
 };
 
+export const listPublicGuideTours = async (guideId) => {
+  const url = buildApiUrl('/tours/guide/:guideId/cards', { guideId });
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch guide tours: ${response.status} ${response.statusText}`);
+  }
+  return response.json();
+};
+
 /**
  * Create a new tour (GUIDE or ADMIN). Requires JWT. Tour is created for the authenticated guide.
  * @param {Object} body - Tour create payload
