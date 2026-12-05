@@ -366,7 +366,7 @@ const Register = () => {
 
   return (
     <div className="min-h-screen auth-shell flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+      <div className="sm:mx-auto sm:w-full sm:max-w-xl">
         <div className="text-center">
           <div className="flex justify-center mb-4">
             <Globe className="h-12 w-12 text-primary-600" />
@@ -380,7 +380,7 @@ const Register = () => {
         </div>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-xl">
         <div className="bg-white py-8 px-4 shadow-card rounded-3xl border border-primary-100 sm:px-10">
           {/* API Error Display */}
           {apiError && (
@@ -396,7 +396,7 @@ const Register = () => {
                 I am a...
               </label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <label className="relative cursor-pointer">
+                <label className="relative flex cursor-pointer">
                   <input
                     type="radio"
                     name="userType"
@@ -405,18 +405,18 @@ const Register = () => {
                     onChange={(event) => { setAgencyIntent(false); sessionStorage.removeItem('agencyIntent'); handleChange(event); }}
                     className="sr-only"
                   />
-                  <div className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
+                  <div className={`flex h-full w-full flex-col items-center rounded-lg border-2 p-3 text-center transition-all duration-200 ${
                     formData.userType === 'traveler' && !agencyIntent
                       ? 'border-primary-500 bg-primary-50 text-primary-700'
                       : 'border-gray-300 hover:border-gray-400'
                   }`}>
-                    <User className="h-6 w-6 mx-auto mb-2" />
-                    <div className="font-medium">Traveler</div>
-                    <div className="text-xs">Register and message local guides</div>
+                    <User className="mb-2 h-6 w-6" />
+                    <div className="text-sm font-medium leading-tight">Traveler</div>
+                    <div className="mt-1 text-xs leading-snug">Register and message local guides</div>
                   </div>
                 </label>
                 
-                <label className="relative cursor-pointer">
+                <label className="relative flex cursor-pointer">
                   <input
                     type="radio"
                     name="userType"
@@ -425,17 +425,17 @@ const Register = () => {
                     onChange={(event) => { setAgencyIntent(false); sessionStorage.removeItem('agencyIntent'); handleChange(event); }}
                     className="sr-only"
                   />
-                  <div className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
+                  <div className={`flex h-full w-full flex-col items-center rounded-lg border-2 p-3 text-center transition-all duration-200 ${
                     formData.userType === 'guide' && !agencyIntent
                       ? 'border-primary-500 bg-primary-50 text-primary-700'
                       : 'border-gray-300 hover:border-gray-400'
                   }`}>
-                    <Globe className="h-6 w-6 mx-auto mb-2" />
-                    <div className="font-medium">Guide</div>
-                    <div className="text-xs">One-time fee to join and be listed</div>
+                    <Globe className="mb-2 h-6 w-6" />
+                    <div className="text-sm font-medium leading-tight">Guide</div>
+                    <div className="mt-1 text-xs leading-snug">One-time fee to join and be listed</div>
                   </div>
                 </label>
-                <label className="relative cursor-pointer">
+                <label className="relative flex cursor-pointer">
                   <input
                     type="radio"
                     name="userType"
@@ -448,14 +448,14 @@ const Register = () => {
                     }}
                     className="sr-only"
                   />
-                  <div className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
+                  <div className={`flex h-full w-full flex-col items-center rounded-lg border-2 p-3 text-center transition-all duration-200 ${
                     agencyIntent
                       ? 'border-primary-500 bg-primary-50 text-primary-700'
                       : 'border-gray-300 hover:border-gray-400'
                   }`}>
-                    <Globe className="h-6 w-6 mx-auto mb-2" />
-                    <div className="font-medium">Travel agency</div>
-                    <div className="text-xs">List your agency and the guides who work with you</div>
+                    <Globe className="mb-2 h-6 w-6" />
+                    <div className="text-sm font-medium leading-tight">Agency</div>
+                    <div className="mt-1 text-xs leading-snug">List your agency and its guides</div>
                   </div>
                 </label>
               </div>
