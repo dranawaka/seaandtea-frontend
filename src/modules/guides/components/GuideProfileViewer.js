@@ -255,8 +255,14 @@ const GuideProfileViewer = () => {
                     </h1>
                     {companyName && personName && (
                       <p className="text-sm font-medium text-gray-600 mt-1">
-                        {personName}{companyName === 'Ceylon My Dream' ? ', Founder and CEO' : ''}
+                        {personName}
                       </p>
+                    )}
+                    {guideData.agencyName && (
+                      <p className="text-sm text-gray-700 mt-1">{guideData.agencyName}</p>
+                    )}
+                    {guideData.publicLicenceLabel && (
+                      <p className="text-sm text-gray-700 mt-1">{guideData.publicLicenceLabel}</p>
                     )}
                   </div>
                   {guideData.verificationStatus === 'VERIFIED' && (

@@ -4,9 +4,10 @@ import { Menu, X, User, LogOut, UserCircle, Settings, Plus, MapPin, ChevronDown,
 import SearchBar from './SearchBar';
 import ThemeToggle from './ThemeToggle';
 import { useAuth } from '../context/AuthContext';
+import { useAccount } from '../context/AccountContext';
 import { useTheme } from '../context/ThemeContext';
 import { getUnreadCountApi } from '../config/api';
-import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_THINGS_TO_DO_ENABLED } from '../config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED } from '../config/features';
 import { TOUR_CATEGORIES } from '../data/destinations';
 
 const Navbar = () => {
@@ -15,6 +16,7 @@ const Navbar = () => {
   const [exploreOpen, setExploreOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const { isAuthenticated, user, token, logout } = useAuth();
+  const { mode, can } = useAccount();
   const { theme } = useTheme();
   const location = useLocation();
   const profileDropdownRef = useRef(null);
@@ -271,6 +273,18 @@ const Navbar = () => {
                           Guide Dashboard
                         </Link>
                       )}
+                      {user?.role === 'GUIDE' && (
+                        <Link to="/guide/bookings" className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2" onClick={() => setIsProfileDropdownOpen(false)}>Bookings</Link>
+                      )}
+                      {user?.role === 'GUIDE' && (
+                        <Link to="/guide/calendar" className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2" onClick={() => setIsProfileDropdownOpen(false)}>Calendar</Link>
+                      )}
+                      {user?.role === 'GUIDE' && (
+                        <Link to="/guide/earnings" className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2" onClick={() => setIsProfileDropdownOpen(false)}>Earnings</Link>
+                      )}
+                      {FEATURE_AGENCIES_ENABLED && can('agency.view') && (
+                        <Link to="/agency" className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2" onClick={() => setIsProfileDropdownOpen(false)}>Agency</Link>
+                      )}
                       {user?.role === 'GUIDE' && FEATURE_TOURS_ENABLED && (
                         <>
                           <Link
@@ -497,6 +511,12 @@ const Navbar = () => {
                         <LayoutDashboard className="h-4 w-4 inline mr-2" />
                         Guide Dashboard
                       </Link>
+                      <Link to="/guide/bookings" className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>Bookings</Link>
+                      <Link to="/guide/calendar" className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>Calendar</Link>
+                      <Link to="/guide/earnings" className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>Earnings</Link>
+                      {FEATURE_AGENCIES_ENABLED && (mode === 'AGENCY_OWNER' || mode === 'AGENCY_MANAGER' || mode === 'AGENCY_GUIDE') && (
+                        <Link to="/agency" className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>Agency</Link>
+                      )}
                       <Link
                         to="/guide-profile"
                         className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"

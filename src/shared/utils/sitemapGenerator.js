@@ -24,6 +24,12 @@ const STATIC_ROUTES = [
     lastmod: new Date().toISOString().split('T')[0]
   },
   {
+    url: '/agencies',
+    changefreq: 'weekly',
+    priority: '0.7',
+    lastmod: new Date().toISOString().split('T')[0]
+  },
+  {
     url: '/about',
     changefreq: 'monthly',
     priority: '0.7',

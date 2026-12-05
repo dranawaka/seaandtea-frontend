@@ -25,6 +25,15 @@ Disallow: /guide-profile/
 Disallow: /guide-tours/
 Disallow: /create-tour/
 Disallow: /edit-tour/
+Disallow: /agency/
+Disallow: /guide/dashboard
+Disallow: /guide/bookings
+Disallow: /guide/calendar
+Disallow: /guide/earnings
+Disallow: /guide/reviews
+Disallow: /guide/verification
+Disallow: /guide/invitations
+Allow: /agencies/
 
 # Allow important public pages
 Allow: /tours/

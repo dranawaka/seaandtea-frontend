@@ -29,6 +29,7 @@ const Messages = () => {
   const location = useLocation();
   const { user, token, isAuthenticated } = useAuth();
   const [conversations, setConversations] = useState([]);
+  const [inboxFilter, setInboxFilter] = useState('all');
   const [selectedPartner, setSelectedPartner] = useState(null);
   const [startConversationApplied, setStartConversationApplied] = useState(false);
   const [messages, setMessages] = useState({ content: [], totalElements: 0, totalPages: 0, number: 0 });
@@ -43,6 +44,7 @@ const Messages = () => {
 
   useEffect(() => {
     if (!isAuthenticated) {
+      sessionStorage.setItem('postLoginPath', window.location.pathname + window.location.search);
       navigate('/login');
       return;
     }
@@ -202,6 +204,13 @@ const Messages = () => {
           <div className="w-full md:w-80 border-b md:border-b-0 md:border-r border-white/20 flex flex-col bg-white/30">
             <div className="p-3 border-b border-white/20 bg-white/50">
               <h2 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Conversations</h2>
+              <div className="mt-2 flex gap-2">
+                {['all', 'personal', 'agency'].map((item) => (
+                  <button key={item} type="button" className={`rounded-full px-3 py-1 text-xs ${inboxFilter === item ? 'bg-primary-900 text-white' : 'bg-white text-gray-800'}`} onClick={() => setInboxFilter(item)}>
+                    {item === 'all' ? 'All' : item === 'personal' ? 'Personal' : 'Agency'}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto">
               {loadingConversations ? (
@@ -212,7 +221,7 @@ const Messages = () => {
                 <p className="p-4 text-gray-500 text-sm text-center">No conversations yet.</p>
               ) : (
                 <ul className="divide-y divide-white/20">
-                  {conversations.map((conv) => (
+                  {conversations.filter((conv) => inboxFilter === 'agency' ? conv.agencyId : inboxFilter === 'personal' ? !conv.agencyId : true).map((conv) => (
                     <li key={conv.partnerId}>
                       <button
                         type="button"

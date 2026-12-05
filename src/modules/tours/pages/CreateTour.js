@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Plus, X, ArrowLeft, Save, Image as ImageIcon } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, getTourById, createTour as createTourApi } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { useAccount } from '../../../shared/context/AccountContext';
 import ImagePicker from '../../../shared/components/ImagePicker';
 import { DESTINATIONS, TOUR_CATEGORIES } from '../../../shared/data/destinations';
 import { FEATURE_SITE_PAYMENTS } from '../../../shared/config/features';
@@ -26,6 +27,7 @@ const CreateTour = () => {
   const { id: tourId } = useParams();
   const isEditMode = Boolean(tourId);
   const { user, token, isAuthenticated } = useAuth();
+  const { can } = useAccount();
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadingTour, setLoadingTour] = useState(isEditMode);
@@ -305,6 +307,7 @@ const CreateTour = () => {
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">{isEditMode ? 'Edit Tour' : 'Create New Tour'}</h1>
                 <p className="mt-2 text-gray-600">{isEditMode ? 'Update tour details' : 'Share your expertise with travelers'}</p>
+                {can('agency.tours') && <p className="mt-1 text-sm text-gray-700">Agency tours are run by the agency. A tour without an agency stays owned by you.</p>}
               </div>
             </div>
           </div>

@@ -1803,3 +1803,42 @@ export const uploadThingImage = async (type, id, file, token) => {
     method: 'POST', token, formData
   });
 };
+
+export const apiRequest = thingsRequest;
+
+export const getAccountContext = (token, signal) => apiRequest('/me/context', { token, signal });
+export const getGuideMeBookings = (token, query, signal) => apiRequest('/guides/me/bookings', { token, query, signal });
+export const getProviderBooking = (id, token, signal) => apiRequest(`/bookings/${id}/manage`, { token, signal });
+export const confirmBooking = (id, token) => apiRequest(`/bookings/${id}/confirm`, { method: 'POST', token });
+export const declineBooking = (id, reason, token) => apiRequest(`/bookings/${id}/decline`, { method: 'POST', token, body: { reason } });
+export const completeBooking = (id, token) => apiRequest(`/bookings/${id}/complete`, { method: 'POST', token });
+export const markBookingPaid = (id, token) => apiRequest(`/bookings/${id}/mark-paid`, { method: 'POST', token, body: {} });
+export const getGuideCalendar = (token, query, signal) => apiRequest('/guides/me/calendar', { token, query, signal });
+export const createAvailabilityBlock = (body, token) => apiRequest('/guides/me/availability-blocks', { method: 'POST', token, body });
+export const deleteAvailabilityBlock = (id, token) => apiRequest(`/guides/me/availability-blocks/${id}`, { method: 'DELETE', token });
+export const getGuideEarnings = (token, signal) => apiRequest('/guides/me/earnings', { token, signal });
+export const getMyGuideReviews = (token, signal) => apiRequest('/guides/me/reviews', { token, signal });
+export const listMyLicences = (token, signal) => apiRequest('/guides/my-profile/licences', { token, signal });
+export const updatePublicContact = (body, token) => apiRequest('/guides/my-profile/public-contact', { method: 'PUT', token, body });
+export const getInvitePreview = (token, signal) => apiRequest(`/invites/${encodeURIComponent(token)}`, { signal });
+export const acceptInvite = (token, body, authToken) => apiRequest(`/invites/${encodeURIComponent(token)}/accept`, { method: 'POST', token: authToken, body });
+export const declineInvite = (token, authToken) => apiRequest(`/invites/${encodeURIComponent(token)}/decline`, { method: 'POST', token: authToken });
+export const createAgency = (body, token) => apiRequest('/agencies', { method: 'POST', token, body });
+export const getMyAgency = (token, signal) => apiRequest('/agencies/mine', { token, signal, nullOn404: true });
+export const updateAgency = (id, body, token) => apiRequest(`/agencies/${id}`, { method: 'PUT', token, body });
+export const submitAgency = (id, token) => apiRequest(`/agencies/${id}/submit`, { method: 'POST', token });
+export const listAgencyMembers = (id, token, signal) => apiRequest(`/agencies/${id}/members`, { token, signal });
+export const createAgencyInvite = (id, body, token) => apiRequest(`/agencies/${id}/invites`, { method: 'POST', token, body });
+export const removeAgencyMember = (id, memberId, body, token) => apiRequest(`/agencies/${id}/members/${memberId}/remove`, { method: 'POST', token, body });
+export const listPublicAgencies = (query, signal) => apiRequest('/agencies/public', { query, signal });
+export const getPublicAgency = (slug, signal) => apiRequest(`/agencies/public/${encodeURIComponent(slug)}`, { signal, nullOn404: true });
+export const getAgencyBookings = (id, token, signal) => apiRequest(`/agencies/${id}/bookings`, { token, signal });
+export const getAgencyEarnings = (id, token, signal) => apiRequest(`/agencies/${id}/earnings`, { token, signal });
+export const getAgencyInbox = (id, token, signal) => apiRequest(`/agencies/${id}/conversations`, { token, signal });
+export const assignBooking = (id, body, token) => apiRequest(`/bookings/${id}/assign`, { method: 'POST', token, body });
+export const createCommissionRule = (id, body, token) => apiRequest(`/agencies/${id}/commission-rules`, { method: 'POST', token, body });
+export const adminListAgencies = (token, query, signal) => apiRequest('/admin/agencies', { token, query, signal });
+export const adminApproveAgency = (id, token) => apiRequest(`/admin/agencies/${id}/approve`, { method: 'POST', token });
+export const adminRejectAgency = (id, reason, token) => apiRequest(`/admin/agencies/${id}/reject`, { method: 'POST', token, body: { reason } });
+export const leaveAgency = (id, token) => apiRequest(`/agencies/${id}/leave`, { method: 'POST', token });
+export const transferAgencyOwnership = (id, toMemberId, token) => apiRequest(`/agencies/${id}/transfer-ownership`, { method: 'POST', token, body: { toMemberId } });

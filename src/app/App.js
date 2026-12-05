@@ -1,7 +1,9 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED } from '../shared/config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_GUIDE_DASHBOARD_V2_ENABLED, FEATURE_AGENCIES_ENABLED } from '../shared/config/features';
 import { AuthProvider } from '../shared/context/AuthContext';
+import { AccountProvider } from '../shared/context/AccountContext';
+import RequireAccount from '../shared/components/RequireAccount';
 import { ThemeProvider } from '../shared/context/ThemeContext';
 import Navbar from '../shared/components/Navbar';
 import Footer from '../shared/components/Footer';
@@ -28,6 +30,28 @@ import {
 } from '../modules/thingstodo';
 import './App.css';
 
+const GuideDashboardV2 = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideDashboardV2 })));
+const GuideBookings = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideBookings })));
+const GuideBookingDetail = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideBookingDetail })));
+const GuideCalendar = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideCalendar })));
+const GuideEarnings = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideEarnings })));
+const GuideReviews = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideReviews })));
+const GuideVerification = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideVerification })));
+const GuideInvitations = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideInvitations })));
+const AgencyPublicPage = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyPublicPage })));
+const InviteConsent = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.InviteConsent })));
+const AgencyNewWizard = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyNewWizard })));
+const AgencyOverview = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyOverview })));
+const AgencyTeam = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyTeam })));
+const AgencyBookingsPage = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyBookings })));
+const AgencyCalendarPage = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyCalendar })));
+const AgencyToursPage = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyTours })));
+const AgencyInbox = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyInbox })));
+const AgencyEarningsPage = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyEarnings })));
+const AgencyPayouts = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencyPayouts })));
+const AgencySettings = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencySettings })));
+const AgenciesDirectory = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgenciesDirectory })));
+const AdminAgencies = lazy(() => import('../modules/admin/pages/AdminAgencies'));
 const AdminThingsToDo = lazy(() => import('../modules/admin/pages/AdminThingsToDo'));
 const AdminThingEdit = lazy(() => import('../modules/admin/pages/AdminThingEdit'));
 
@@ -37,6 +61,7 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <AccountProvider>
         <Router>
         <div className="App min-h-screen flex flex-col">
           <Navbar />
@@ -50,7 +75,27 @@ function App() {
               <Route path="/contact" element={<Contact />} />
               <Route path="/profile" element={<UserProfile />} />
               <Route path="/guide-profile" element={<UserProfile />} />
-              <Route path="/guide/dashboard" element={<GuideDashboardPage />} />
+              <Route path="/guide/dashboard" element={FEATURE_GUIDE_DASHBOARD_V2_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideDashboardV2 /></RequireAccount></Suspense> : <GuideDashboardPage />} />
+              <Route path="/guide/bookings" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideBookings /></RequireAccount></Suspense>} />
+              <Route path="/guide/bookings/:id" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideBookingDetail /></RequireAccount></Suspense>} />
+              <Route path="/guide/calendar" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideCalendar /></RequireAccount></Suspense>} />
+              <Route path="/guide/earnings" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideEarnings /></RequireAccount></Suspense>} />
+              <Route path="/guide/reviews" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideReviews /></RequireAccount></Suspense>} />
+              <Route path="/guide/verification" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideVerification /></RequireAccount></Suspense>} />
+              <Route path="/guide/invitations" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideInvitations /></RequireAccount></Suspense>} />
+              <Route path="/invite/:token" element={<Suspense fallback={<p className="p-8">Loading…</p>}><InviteConsent /></Suspense>} />
+              <Route path="/agency/new" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><AgencyNewWizard /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.view"><AgencyOverview /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency/team" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.view"><AgencyTeam /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency/bookings" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.bookings"><AgencyBookingsPage /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency/calendar" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.calendar"><AgencyCalendarPage /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency/tours" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.tours"><AgencyToursPage /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency/inbox" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.inbox"><AgencyInbox /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency/earnings" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.earnings"><AgencyEarningsPage /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency/payouts" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><AgencyPayouts /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agency/settings" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.view"><AgencySettings /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agencies" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><AgenciesDirectory /></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/agencies/:slug" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><AgencyPublicPage /></Suspense> : <Navigate to="/" replace />} />
               <Route path="/guide/tours" element={FEATURE_TOURS_ENABLED ? <GuideTours /> : <Navigate to="/" replace />} />
               <Route path="/guide-tours" element={FEATURE_TOURS_ENABLED ? <GuideTours /> : <Navigate to="/" replace />} />
               <Route path="/create-tour" element={FEATURE_TOURS_ENABLED ? <CreateTour /> : <Navigate to="/" replace />} />
@@ -64,6 +109,8 @@ function App() {
               <Route path="/admin/guides" element={<AdminGuides />} />
               <Route path="/admin/users" element={<AdminUsers />} />
               <Route path="/admin/bookings" element={<AdminBookings />} />
+              <Route path="/admin/agencies" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminAgencies /></Suspense>} />
+              <Route path="/admin/verification" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminAgencies /></Suspense>} />
               <Route path="/admin/guide/:id/edit" element={<AdminEditGuide />} />
               <Route path="/admin/product/new" element={<AdminEditProduct />} />
               <Route path="/admin/product/:id/edit" element={<AdminEditProduct />} />
@@ -95,6 +142,7 @@ function App() {
           <Footer />
         </div>
         </Router>
+        </AccountProvider>
       </AuthProvider>
     </ThemeProvider>
   );

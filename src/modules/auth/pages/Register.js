@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Eye, EyeOff, UserPlus, Globe, Phone, Calendar, MapPin } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
@@ -15,13 +15,19 @@ const Register = () => {
     phone: '',
     dateOfBirth: '',
     location: '',
-    userType: 'traveler'
+    userType: new URLSearchParams(window.location.search).get('agency') === '1' ? 'guide' : 'traveler'
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
+  const [agencyIntent, setAgencyIntent] = useState(() => new URLSearchParams(window.location.search).get('agency') === '1');
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('agency') === '1') {
+      sessionStorage.setItem('agencyIntent', '1');
+    }
+  }, []);
 
   const handleChange = (e) => {
     setFormData({
@@ -141,6 +147,13 @@ const Register = () => {
       console.log('Registration successful:', data);
       
       // Redirect to login page
+      if (sessionStorage.getItem('agencyIntent') === '1') {
+        sessionStorage.setItem('postLoginPath', '/agency/new');
+      }
+      const invite = new URLSearchParams(window.location.search).get('invite');
+      if (invite) {
+        sessionStorage.setItem('postLoginPath', `/invite/${invite}`);
+      }
       navigate('/login');
       
     } catch (error) {
@@ -382,18 +395,18 @@ const Register = () => {
               <label className="block text-sm font-medium text-gray-700 mb-3">
                 I am a...
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="relative cursor-pointer">
                   <input
                     type="radio"
                     name="userType"
                     value="traveler"
-                    checked={formData.userType === 'traveler'}
-                    onChange={handleChange}
+                    checked={formData.userType === 'traveler' && !agencyIntent}
+                    onChange={(event) => { setAgencyIntent(false); sessionStorage.removeItem('agencyIntent'); handleChange(event); }}
                     className="sr-only"
                   />
                   <div className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
-                    formData.userType === 'traveler'
+                    formData.userType === 'traveler' && !agencyIntent
                       ? 'border-primary-500 bg-primary-50 text-primary-700'
                       : 'border-gray-300 hover:border-gray-400'
                   }`}>
@@ -408,18 +421,41 @@ const Register = () => {
                     type="radio"
                     name="userType"
                     value="guide"
-                    checked={formData.userType === 'guide'}
-                    onChange={handleChange}
+                    checked={formData.userType === 'guide' && !agencyIntent}
+                    onChange={(event) => { setAgencyIntent(false); sessionStorage.removeItem('agencyIntent'); handleChange(event); }}
                     className="sr-only"
                   />
                   <div className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
-                    formData.userType === 'guide'
+                    formData.userType === 'guide' && !agencyIntent
                       ? 'border-primary-500 bg-primary-50 text-primary-700'
                       : 'border-gray-300 hover:border-gray-400'
                   }`}>
                     <Globe className="h-6 w-6 mx-auto mb-2" />
                     <div className="font-medium">Guide</div>
                     <div className="text-xs">One-time fee to join and be listed</div>
+                  </div>
+                </label>
+                <label className="relative cursor-pointer">
+                  <input
+                    type="radio"
+                    name="userType"
+                    value="guide"
+                    checked={agencyIntent}
+                    onChange={() => {
+                      setAgencyIntent(true);
+                      sessionStorage.setItem('agencyIntent', '1');
+                      setFormData((current) => ({ ...current, userType: 'guide' }));
+                    }}
+                    className="sr-only"
+                  />
+                  <div className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
+                    agencyIntent
+                      ? 'border-primary-500 bg-primary-50 text-primary-700'
+                      : 'border-gray-300 hover:border-gray-400'
+                  }`}>
+                    <Globe className="h-6 w-6 mx-auto mb-2" />
+                    <div className="font-medium">Travel agency</div>
+                    <div className="text-xs">List your agency and the guides who work with you</div>
                   </div>
                 </label>
               </div>

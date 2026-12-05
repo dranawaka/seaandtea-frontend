@@ -30,6 +30,7 @@ const Tours = () => {
   const sort = searchParams.get('sort') || 'bookings';
   const date = searchParams.get('date') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
+  const operator = searchParams.get('operator') || '';
 
   useEffect(() => {
     setPage(Number(searchParams.get('page') || 0));
@@ -134,6 +135,14 @@ const Tours = () => {
               </select>
               <p className="text-xs text-ink/60 mt-1">LKR uses 1 USD = 300. The filter matches the USD price stored on each tour.</p>
             </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-800 mb-1">Operator</label>
+              <select className="input-field" value={operator} onChange={(event) => updateParam('operator', event.target.value)}>
+                <option value="">Guides and agencies</option>
+                <option value="guide">Guides</option>
+                <option value="agency">Agencies</option>
+              </select>
+            </div>
             <button type="button" className="text-sm font-semibold text-primary-700" onClick={() => setSearchParams(date ? { date } : {})}>
               Clear filters
             </button>
@@ -147,11 +156,11 @@ const Tours = () => {
             {error && <p className="text-red-600 mb-4">{error}</p>}
             {loading ? (
               <div className="flex justify-center py-16"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" /></div>
-            ) : tours.length === 0 ? (
+            ) : tours.filter((tour) => operator === 'agency' ? (tour.ownerType === 'AGENCY' || tour.agencyName) : operator === 'guide' ? (!tour.ownerType || tour.ownerType === 'GUIDE') : true).length === 0 ? (
               <div className="card-modern p-10 text-center text-gray-600">No experiences match those filters.</div>
             ) : (
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {tours.map((tour) => (
+                {tours.filter((tour) => operator === 'agency' ? (tour.ownerType === 'AGENCY' || tour.agencyName) : operator === 'guide' ? (!tour.ownerType || tour.ownerType === 'GUIDE') : true).map((tour) => (
                   <ActivityCard key={tour.id} tour={tour} date={date} saved={saved.has(tour.id)} onToggleSave={toggleSave} />
                 ))}
               </div>

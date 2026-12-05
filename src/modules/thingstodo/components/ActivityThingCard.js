@@ -33,6 +33,7 @@ const ActivityThingCard = ({ activity }) => {
           </Link>
         </h3>
         <p className="text-sm text-gray-800">{activity.destination?.name}</p>
+        {activity.operatorName && <p className="text-sm text-gray-700">by {activity.operatorName}</p>}
         {activity.difficulty && (
           <span className="w-fit rounded-full border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-800">
             {pretty(activity.difficulty)}

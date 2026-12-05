@@ -52,6 +52,9 @@ const ActivityCard = ({ tour, date, saved = false, onToggleSave }) => {
         <Link to={href} className="block font-bold text-ink line-clamp-2 hover:text-primary-700">
           {tour.title}
         </Link>
+        {(tour.agencyName || tour.guideName) && (
+          <p className="mt-1 text-sm text-ink/70">by {tour.agencyName || tour.guideName}</p>
+        )}
         <div className="mt-2 flex items-center text-sm text-ink/80">
           <Star className="h-4 w-4 text-accent-500 fill-accent-500 mr-1" />
           <span className="font-bold text-ink">{rating.toFixed(1)}</span>

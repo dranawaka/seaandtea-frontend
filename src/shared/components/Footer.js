@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react';
-import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED } from '../config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED } from '../config/features';
 
 const Footer = () => {
   const year = new Date().getFullYear();
@@ -54,6 +54,9 @@ const Footer = () => {
             <ul className="mt-4 space-y-2.5">
               <li><Link to="/" className="text-primary-100 hover:text-white">Home</Link></li>
               <li><Link to="/guides" className="text-primary-100 hover:text-white">Guides</Link></li>
+              {FEATURE_AGENCIES_ENABLED && (
+                <li><Link to="/agencies" className="text-primary-100 hover:text-white">For agencies</Link></li>
+              )}
               {FEATURE_TOURS_ENABLED && (
                 <li><Link to="/tours" className="text-primary-100 hover:text-white">Experiences</Link></li>
               )}
