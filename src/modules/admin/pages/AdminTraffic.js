@@ -214,7 +214,16 @@ const AdminTraffic = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="bg-white shadow rounded-lg p-5">
+          <p className="text-sm font-medium text-gray-500">Home views</p>
+          <p className="text-2xl font-semibold text-gray-900">{pagesLoading && !pages ? '…' : (pages?.homeViews ?? 0)}</p>
+          <p className="mt-2 text-xs text-gray-500">{countryLine(pages?.homeCountries) || 'No home visits in this period.'}</p>
+        </div>
+        <div className="bg-white shadow rounded-lg p-5">
+          <p className="text-sm font-medium text-gray-500">Article views</p>
+          <p className="text-2xl font-semibold text-gray-900">{pagesLoading && !pages ? '…' : (pages?.articleViews ?? 0)}</p>
+        </div>
         <div className="bg-white shadow rounded-lg p-5">
           <p className="text-sm font-medium text-gray-500">Tour views</p>
           <p className="text-2xl font-semibold text-gray-900">{pagesLoading && !pages ? '…' : (pages?.tourViews ?? 0)}</p>
@@ -226,6 +235,11 @@ const AdminTraffic = () => {
       </div>
 
       <div className="space-y-6">
+        <PageTable
+          title="Articles"
+          rows={pages?.articles || []}
+          empty={pagesLoading ? 'Loading article views...' : 'No article views in this period.'}
+        />
         <PageTable
           title="Tours"
           rows={pages?.tours || []}

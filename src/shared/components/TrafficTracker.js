@@ -19,6 +19,9 @@ const visitorKey = () => {
 };
 
 const pageTarget = (pathname) => {
+  if (pathname === '/') return { pageType: 'HOME', pageId: 1 };
+  const article = pathname.match(/^\/(?:articles|news)\/(\d+)$/);
+  if (article) return { pageType: 'ARTICLE', pageId: Number(article[1]) };
   const tour = pathname.match(/^\/tour\/(\d+)$/);
   if (tour) return { pageType: 'TOUR', pageId: Number(tour[1]) };
   const guide = pathname.match(/^\/guide\/(\d+)$/);

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, User } from 'lucide-react';
+import { ArrowLeft, Calendar, Eye, User } from 'lucide-react';
 import { getNewsByIdApi } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
@@ -120,6 +120,10 @@ const NewsPostDetail = () => {
                 {post.authorDisplayName}
               </span>
             )}
+            <span className="flex items-center gap-1">
+              <Eye className="h-4 w-4" />
+              {post.viewCount || 0} {(post.viewCount || 0) === 1 ? 'view' : 'views'}
+            </span>
           </div>
           <h1 className="font-display text-4xl md:text-5xl font-medium text-primary-900 mb-4">
             {post.title}

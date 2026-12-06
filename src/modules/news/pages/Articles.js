@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, ChevronLeft, ChevronRight, Newspaper } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Eye, Newspaper } from 'lucide-react';
 import { listPublishedNewsApi } from '../../../shared/config/api';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 
@@ -84,12 +84,18 @@ const Articles = () => {
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-ink/70 line-clamp-3">
                     {post.excerpt || post.bodySummary || 'Read the article'}
                   </p>
-                  {post.createdAt && (
-                    <p className="mt-4 flex items-center gap-1.5 text-xs text-gray-500">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {new Date(post.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
-                    </p>
-                  )}
+                  <p className="mt-4 flex flex-wrap items-center gap-3 text-xs text-gray-500">
+                    {post.createdAt && (
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5" />
+                        {new Date(post.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1.5">
+                      <Eye className="h-3.5 w-3.5" />
+                      {post.viewCount || 0} {(post.viewCount || 0) === 1 ? 'view' : 'views'}
+                    </span>
+                  </p>
                 </div>
               </Link>
             ))}
