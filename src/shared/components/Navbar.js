@@ -7,7 +7,8 @@ import { useAuth } from '../context/AuthContext';
 import { useAccount } from '../context/AccountContext';
 import { useTheme } from '../context/ThemeContext';
 import { getUnreadCountApi } from '../config/api';
-import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED } from '../config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED } from '../config/features';
+import { useUnread } from '../context/UnreadContext';
 import { TOUR_CATEGORIES } from '../data/destinations';
 
 const Navbar = () => {
@@ -15,6 +16,8 @@ const Navbar = () => {
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const liveUnread = useUnread();
+  const badgeCount = FEATURE_ENQUIRIES_ENABLED ? liveUnread.total : unreadMessages;
   const { isAuthenticated, user, token, logout } = useAuth();
   const { mode, can } = useAccount();
   const { theme } = useTheme();
@@ -26,13 +29,14 @@ const Navbar = () => {
     || location.pathname.startsWith('/destinations');
 
   useEffect(() => {
-    if (isAuthenticated && token) {
-      getUnreadCountApi(token)
-        .then((res) => setUnreadMessages(res.unreadCount ?? 0))
-        .catch(() => setUnreadMessages(0));
-    } else {
-      setUnreadMessages(0);
+    if (FEATURE_ENQUIRIES_ENABLED || !isAuthenticated || !token) {
+      if (!isAuthenticated) setUnreadMessages(0);
+      return undefined;
     }
+    getUnreadCountApi(token)
+      .then((res) => setUnreadMessages(res.unreadCount ?? 0))
+      .catch(() => setUnreadMessages(0));
+    return undefined;
   }, [isAuthenticated, token]);
 
   const navigation = [
@@ -257,9 +261,9 @@ const Navbar = () => {
                       >
                         <MessageCircle className="h-4 w-4 mr-3" />
                         Inbox
-                        {unreadMessages > 0 && (
+                        {badgeCount > 0 && (
                           <span className="ml-auto rounded-full bg-primary-600 text-white text-xs font-semibold min-w-[1.25rem] h-5 flex items-center justify-center px-1.5">
-                            {unreadMessages > 99 ? '99+' : unreadMessages}
+                            {badgeCount > 99 ? '99+' : badgeCount}
                           </span>
                         )}
                       </Link>
@@ -495,9 +499,9 @@ const Navbar = () => {
                   >
                     <MessageCircle className="h-4 w-4 inline mr-2" />
                     Inbox
-                    {unreadMessages > 0 && (
+                    {badgeCount > 0 && (
                       <span className="ml-2 rounded-full bg-primary-600 text-white text-xs font-semibold px-1.5">
-                        {unreadMessages > 99 ? '99+' : unreadMessages}
+                        {badgeCount > 99 ? '99+' : badgeCount}
                       </span>
                     )}
                   </Link>

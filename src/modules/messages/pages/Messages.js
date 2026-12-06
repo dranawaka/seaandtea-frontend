@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { MessageCircle, Send, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
+import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import ChatPage from './ChatPage';
 import { useAuth } from '../../../shared/context/AuthContext';
 import {
   getConversationsApi,
@@ -24,7 +26,7 @@ const formatMessageTime = (iso) => {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
 
-const Messages = () => {
+const LegacyMessages = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, token, isAuthenticated } = useAuth();
@@ -352,4 +354,6 @@ const Messages = () => {
   );
 };
 
-export default Messages;
+export default function Messages() {
+  return FEATURE_ENQUIRIES_ENABLED ? <ChatPage /> : <LegacyMessages />;
+}
