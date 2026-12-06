@@ -42,14 +42,6 @@ const Messages = () => {
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      sessionStorage.setItem('postLoginPath', window.location.pathname + window.location.search);
-      navigate('/login');
-      return;
-    }
-  }, [isAuthenticated, navigate]);
-
   const loadConversations = async () => {
     if (!token) return;
     setLoadingConversations(true);
@@ -82,7 +74,6 @@ const Messages = () => {
           setSelectedPartner({
             partnerId: startConv.partnerId,
             partnerName: startConv.partnerName || 'Guide',
-            partnerEmail: startConv.partnerEmail || '',
             partnerRole: startConv.partnerRole || 'GUIDE'
           });
           setMessages({ content: [], totalElements: 0, totalPages: 0, number: 0 });
@@ -272,7 +263,7 @@ const Messages = () => {
                   <div>
                     <p className="font-semibold text-gray-900">{selectedPartner.partnerName}</p>
                     <p className="text-xs text-gray-500">
-                      {[selectedPartner.partnerEmail, selectedPartner.partnerRole].filter(Boolean).join(' · ')}
+                      {selectedPartner.partnerRole || ''}
                     </p>
                   </div>
                 </div>

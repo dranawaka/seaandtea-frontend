@@ -1806,6 +1806,8 @@ export const uploadThingImage = async (type, id, file, token) => {
 
 export const apiRequest = thingsRequest;
 
+export const getPublicConfig = (signal) => apiRequest('/config/public', { signal });
+
 export const getAccountContext = (token, signal) => apiRequest('/me/context', { token, signal });
 export const getGuideMeBookings = (token, query, signal) => apiRequest('/guides/me/bookings', { token, query, signal });
 export const getProviderBooking = (id, token, signal) => apiRequest(`/bookings/${id}/manage`, { token, signal });

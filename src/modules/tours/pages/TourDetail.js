@@ -231,8 +231,6 @@ const TourDetail = () => {
               reviews: guideData.totalReviews ?? current?.reviews ?? 0,
               tours: guideData.tourCount ?? guideData.totalTours ?? current?.tours ?? 0,
               bio: guideData.bio || guideData.shortBio || current?.bio || '',
-              phone: [guideData.publicPhone, guideData.publicPhoneSecondary].filter(Boolean).join(' · '),
-              email: guideData.publicEmail || '',
               website: guideData.website || '',
               verified: guideData.verificationStatus === 'VERIFIED' || current?.verified || false
             }));
@@ -740,8 +738,6 @@ const TourDetail = () => {
                     </div>
                     <p className="text-sm text-ink/70">{guide.location} · {guide.tours} experiences</p>
                     {guide.bio && <p className="text-sm text-ink/80 mt-2">{guide.bio}</p>}
-                    {guide.phone && <p className="text-sm text-ink/80 mt-2">{guide.phone}</p>}
-                    {guide.email && <p className="text-sm text-ink/80">{guide.email}</p>}
                     {guide.id && <Link to={`/guide/${guide.id}`} className="inline-block mt-3 text-sm font-bold text-primary-700">View profile</Link>}
                   </div>
                 </div>
