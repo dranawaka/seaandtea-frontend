@@ -6,6 +6,9 @@ import DashboardShell, { Widget } from '../../../shared/components/dashboard/Das
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { useAsync } from '../../../shared/hooks/useAsync';
 import { EmptyState } from '../../../shared/components/StateBlocks';
+import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import EnquiryInbox from '../../bookings/pages/EnquiryInbox';
+import { DISCLAIMER } from '../../bookings/utils/policy';
 import {
   getInvitePreview,
   acceptInvite,
@@ -176,7 +179,7 @@ export function AgencyTours() {
   return <DashboardShell title="Agency tours"><p>Agency tours are run by the agency. Member tours stay owned by the guide.</p><Link className="btn-primary mt-4 inline-flex min-h-[44px] items-center" to="/create-tour">Add agency tour</Link></DashboardShell>;
 }
 
-export function AgencyInbox() {
+function LegacyAgencyInbox() {
   const { token } = useAuth();
   const agency = useAsync((signal) => getMyAgency(token, signal), [token]);
   const inbox = useAsync((signal) => (agency.data?.id ? getAgencyInbox(agency.data.id, token, signal) : Promise.resolve([])), [agency.data?.id, token]);
@@ -189,6 +192,13 @@ export function AgencyInbox() {
       </Widget>
     </DashboardShell>
   );
+}
+
+export function AgencyInbox() {
+  const { token } = useAuth();
+  const agency = useAsync((signal) => getMyAgency(token, signal), [token]);
+  if (!FEATURE_ENQUIRIES_ENABLED) return <LegacyAgencyInbox />;
+  return <EnquiryInbox scope="agency" agencyId={agency.data?.id} />;
 }
 
 export function AgencyEarnings() {
@@ -213,7 +223,7 @@ export function AgencyPayouts() {
 
 export function AgencySettings() {
   usePageMeta({ title: 'Agency settings | Sea & Tea', noindex: true });
-  return <DashboardShell title="Settings"><p>Public page, policies, documents, and ownership transfer live here.</p></DashboardShell>;
+  return <DashboardShell title="Settings"><p>Public page, policies, documents, and ownership transfer live here.</p><p className="mt-3 text-sm text-gray-700">{DISCLAIMER}</p></DashboardShell>;
 }
 
 export function AgenciesDirectory() {
@@ -241,7 +251,7 @@ export function AgencyPublicPage() {
       <p className="mt-4">{agency.data.description}</p>
       <div className="mt-6 flex gap-3">
         <Link className="btn-primary min-h-[44px] inline-flex items-center" to="/tours">View tours</Link>
-        <Link className="btn-outline min-h-[44px] inline-flex items-center" to="/messages">Message the agency</Link>
+        <Link className="btn-outline min-h-[44px] inline-flex items-center" to={FEATURE_ENQUIRIES_ENABLED ? `/messages/new?providerType=AGENCY&providerId=${agency.data.id}` : '/messages'}>Message the agency</Link>
       </div>
       {!agency.data.tours?.length && <p className="mt-6">This agency hasn't published tours yet. Send them a message.</p>}
     </article>
