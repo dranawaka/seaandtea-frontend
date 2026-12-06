@@ -7,8 +7,8 @@ import {
 import SearchBar from '../../../shared/components/SearchBar';
 import ActivityCard from '../../../shared/components/ActivityCard';
 import ImageSlider from '../../../shared/components/ImageSlider';
-import OptimizedImage from '../../../shared/components/OptimizedImage';
-import { REGIONS, TOUR_CATEGORIES } from '../../../shared/data/destinations';
+import { TOUR_CATEGORIES } from '../../../shared/data/destinations';
+import SriLankaMap from '../components/SriLankaMap';
 import { searchTours, listPublishedNewsApi, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 
@@ -158,24 +158,11 @@ const Home = () => {
       </div>
       <div className="h-16 sm:h-14" aria-hidden="true" />
 
-      <section className="py-10">
+      <section className="py-10" aria-labelledby="popular-regions-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="font-display text-3xl md:text-4xl font-medium text-primary-900 mb-6">Popular regions</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {REGIONS.map((place) => (
-              <Link key={place.slug} to={`/destinations/${place.slug}`} className="relative h-40 sm:h-52 rounded-2xl overflow-hidden group">
-                <OptimizedImage
-                  src={place.image}
-                  alt={place.name}
-                  sizes="(min-width: 640px) 33vw, 50vw"
-                  widths={[640, 960]}
-                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/80 to-transparent" />
-                <span className="absolute bottom-3 left-3 right-3 text-white font-bold">{place.name}</span>
-              </Link>
-            ))}
-          </div>
+          <h2 id="popular-regions-heading" className="font-display text-3xl md:text-4xl font-medium text-primary-900">Popular regions</h2>
+          <p className="mt-2 mb-6 max-w-2xl text-ink/70">Select a place to preview it, then open its experiences.</p>
+          <SriLankaMap />
         </div>
       </section>
 
