@@ -7,6 +7,9 @@ import { MonthGrid, AgendaList } from '../../../shared/components/dashboard/Mont
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { useAsync } from '../../../shared/hooks/useAsync';
 import { formatMoney } from '../../../shared/utils/money';
+import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import EnquiryInbox from '../../bookings/pages/EnquiryInbox';
+import EnquiryDetail from '../../bookings/pages/EnquiryDetail';
 import {
   getGuideDashboard,
   getGuideMeBookings,
@@ -68,7 +71,7 @@ export function GuideDashboardV2() {
   );
 }
 
-export function GuideBookings() {
+function LegacyGuideBookings() {
   const { token } = useAuth();
   usePrivateTitle('Bookings | Sea & Tea');
   const [tab, setTab] = useState('PENDING');
@@ -95,7 +98,11 @@ export function GuideBookings() {
   );
 }
 
-export function GuideBookingDetail() {
+export function GuideBookings() {
+  return FEATURE_ENQUIRIES_ENABLED ? <EnquiryInbox scope="mine" /> : <LegacyGuideBookings />;
+}
+
+function LegacyGuideBookingDetail() {
   const { id } = useParams();
   const { token } = useAuth();
   usePrivateTitle('Booking | Sea & Tea');
@@ -137,6 +144,10 @@ export function GuideBookingDetail() {
       </Widget>
     </DashboardShell>
   );
+}
+
+export function GuideBookingDetail() {
+  return FEATURE_ENQUIRIES_ENABLED ? <EnquiryDetail /> : <LegacyGuideBookingDetail />;
 }
 
 export function GuideCalendar() {

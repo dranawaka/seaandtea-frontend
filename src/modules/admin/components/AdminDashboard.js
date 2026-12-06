@@ -280,6 +280,30 @@ const AdminDashboard = () => {
               </div>
             </div>
           </Link>
+          <Link to="/admin/enquiries" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
+            <div className="p-5">
+              <dt className="text-sm font-medium text-gray-500">Waiting for a reply</dt>
+              <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.enquiriesPending)}</dd>
+            </div>
+          </Link>
+          <Link to="/admin/enquiries" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
+            <div className="p-5">
+              <dt className="text-sm font-medium text-gray-500">In conversation</dt>
+              <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.enquiriesReplied)}</dd>
+            </div>
+          </Link>
+          <Link to="/admin/enquiries" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
+            <div className="p-5">
+              <dt className="text-sm font-medium text-gray-500">Arranged</dt>
+              <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.enquiriesArranged)}</dd>
+            </div>
+          </Link>
+          <Link to="/admin/enquiries" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
+            <div className="p-5">
+              <dt className="text-sm font-medium text-gray-500">Open reports</dt>
+              <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.openReports)}</dd>
+            </div>
+          </Link>
         </div>
 
         <GuideApprovalQueue

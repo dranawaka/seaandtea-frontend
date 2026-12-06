@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
-import { loadStripe } from '@stripe/stripe-js';
+import { loadStripe } from '@stripe/stripe-js/pure';
 import { confirmPayment, createPaymentIntent, getBooking } from '../../../shared/config/api';
 import { FEATURE_SITE_PAYMENTS } from '../../../shared/config/features';
+import { useAppConfig } from '../../../shared/context/AppConfigContext';
 import { formatLkr, formatPrice, formatUsd } from '../../../shared/data/destinations';
 import { useAuth } from '../../../shared/context/AuthContext';
 
@@ -60,6 +61,7 @@ const PayForm = ({ booking, token, onPaid }) => {
 };
 
 const Checkout = () => {
+  const { paymentsMode } = useAppConfig();
   const { bookingId } = useParams();
   const navigate = useNavigate();
   const { token, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -102,17 +104,8 @@ const Checkout = () => {
     return () => { cancelled = true; };
   }, [token, bookingId]);
 
-  if (!FEATURE_SITE_PAYMENTS) {
-    return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-3xl font-bold text-gray-900 mb-3">Payments stay off the site</h1>
-        <p className="text-gray-600 mb-6">Guides pay a one-time fee to join. Travelers register and message a guide. You pay the guide directly for the trip.</p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link to="/guides" className="btn-primary">Find a guide</Link>
-          <Link to="/messages" className="btn-outline">Messages</Link>
-        </div>
-      </div>
-    );
+  if (!FEATURE_SITE_PAYMENTS || paymentsMode === 'OFFSITE') {
+    return <Navigate to="/trips" replace />;
   }
 
   if (loading) {

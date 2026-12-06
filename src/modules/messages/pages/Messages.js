@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { MessageCircle, Send, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
+import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import ChatPage from './ChatPage';
 import { useAuth } from '../../../shared/context/AuthContext';
 import {
   getConversationsApi,
@@ -24,7 +26,7 @@ const formatMessageTime = (iso) => {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
 
-const Messages = () => {
+const LegacyMessages = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, token, isAuthenticated } = useAuth();
@@ -41,14 +43,6 @@ const Messages = () => {
   const [unreadTotal, setUnreadTotal] = useState(0);
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      sessionStorage.setItem('postLoginPath', window.location.pathname + window.location.search);
-      navigate('/login');
-      return;
-    }
-  }, [isAuthenticated, navigate]);
 
   const loadConversations = async () => {
     if (!token) return;
@@ -82,7 +76,6 @@ const Messages = () => {
           setSelectedPartner({
             partnerId: startConv.partnerId,
             partnerName: startConv.partnerName || 'Guide',
-            partnerEmail: startConv.partnerEmail || '',
             partnerRole: startConv.partnerRole || 'GUIDE'
           });
           setMessages({ content: [], totalElements: 0, totalPages: 0, number: 0 });
@@ -272,7 +265,7 @@ const Messages = () => {
                   <div>
                     <p className="font-semibold text-gray-900">{selectedPartner.partnerName}</p>
                     <p className="text-xs text-gray-500">
-                      {[selectedPartner.partnerEmail, selectedPartner.partnerRole].filter(Boolean).join(' · ')}
+                      {selectedPartner.partnerRole || ''}
                     </p>
                   </div>
                 </div>
@@ -361,4 +354,6 @@ const Messages = () => {
   );
 };
 
-export default Messages;
+export default function Messages() {
+  return FEATURE_ENQUIRIES_ENABLED ? <ChatPage /> : <LegacyMessages />;
+}

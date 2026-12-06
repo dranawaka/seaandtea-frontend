@@ -9,6 +9,7 @@ const LINKS = [
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/bookings', label: 'Bookings' },
   { to: '/admin/traffic', label: 'Traffic' },
+  { to: '/admin/enquiries', label: 'Enquiries' },
   { to: '/admin/agencies', label: 'Agencies' },
   { to: '/admin/verification', label: 'Verification' },
   { to: '/admin/things-to-do', label: 'Things to do' },

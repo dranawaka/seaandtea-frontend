@@ -1,6 +1,8 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAccount } from '../../context/AccountContext';
+import { useUnread } from '../../context/UnreadContext';
+import { FEATURE_ENQUIRIES_ENABLED } from '../../config/features';
 
 const SOLO = [
   { to: '/guide/dashboard', label: 'Home' },
@@ -52,6 +54,8 @@ export function StatTile({ label, value }) {
 
 export default function DashboardShell({ title, children }) {
   const { mode, can } = useAccount();
+  const unread = useUnread();
+  const messageBadge = FEATURE_ENQUIRIES_ENABLED && unread.total > 0 ? ` (${unread.total})` : '';
   const agencyMode = mode === 'AGENCY_OWNER' || mode === 'AGENCY_MANAGER' || mode === 'AGENCY_GUIDE';
   const links = [
     ...SOLO,
@@ -72,7 +76,7 @@ export default function DashboardShell({ title, children }) {
           <nav aria-label="Dashboard" className="space-y-1">
             {links.map((link) => (
               <NavLink key={link.to} to={link.to} className={({ isActive }) => `block rounded px-3 py-2 text-sm ${isActive ? 'bg-primary-900 text-white' : 'text-gray-800 hover:bg-gray-100'}`}>
-                {link.label}
+                {link.label}{link.to === '/messages' ? messageBadge : ''}
               </NavLink>
             ))}
           </nav>
@@ -86,7 +90,7 @@ export default function DashboardShell({ title, children }) {
       <nav aria-label="Dashboard tabs" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-gray-200 bg-white lg:hidden">
         {tabs.map((tab) => (
           <NavLink key={tab.to} to={tab.to} className="flex min-h-[44px] items-center justify-center text-xs text-gray-800">
-            {tab.label}
+            {tab.label}{tab.to === '/messages' ? messageBadge : ''}
           </NavLink>
         ))}
       </nav>

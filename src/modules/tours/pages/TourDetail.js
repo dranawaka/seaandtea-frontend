@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, Star, Calendar as CalendarIcon, Users, Clock, Check, X, Heart, Share2, Languages, ShieldCheck, ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
-import { FEATURE_SITE_PAYMENTS } from '../../../shared/config/features';
+import { FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
 import { getTourById, getTourReviews, getReviewsRating, submitReview, listBookings, getGuideProfileById, getTourAvailability, createBooking, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { categoryLabel, formatDuration, formatLkr, formatUsd, hasListedPrice } from '../../../shared/data/destinations';
@@ -231,8 +231,6 @@ const TourDetail = () => {
               reviews: guideData.totalReviews ?? current?.reviews ?? 0,
               tours: guideData.tourCount ?? guideData.totalTours ?? current?.tours ?? 0,
               bio: guideData.bio || guideData.shortBio || current?.bio || '',
-              phone: [guideData.publicPhone, guideData.publicPhoneSecondary].filter(Boolean).join(' · '),
-              email: guideData.publicEmail || '',
               website: guideData.website || '',
               verified: guideData.verificationStatus === 'VERIFIED' || current?.verified || false
             }));
@@ -355,6 +353,15 @@ const TourDetail = () => {
       navigate('/login');
       return;
     }
+    if (FEATURE_ENQUIRIES_ENABLED && guide?.id) {
+      if (!token) {
+        sessionStorage.setItem('postLoginPath', `/messages/new?providerType=GUIDE&providerId=${guide.id}`);
+        navigate('/login');
+        return;
+      }
+      navigate(`/messages/new?providerType=GUIDE&providerId=${guide.id}`);
+      return;
+    }
     navigate('/messages', {
       state: {
         startConversation: {
@@ -367,6 +374,15 @@ const TourDetail = () => {
   };
 
   const handleBooking = async () => {
+    if (FEATURE_ENQUIRIES_ENABLED) {
+      if (!token) {
+        sessionStorage.setItem('postLoginPath', `/tour/${id}/enquiry`);
+        navigate('/login');
+        return;
+      }
+      navigate(`/tour/${id}/enquiry`);
+      return;
+    }
     if (!selectedDate) {
       document.getElementById('book-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -740,8 +756,6 @@ const TourDetail = () => {
                     </div>
                     <p className="text-sm text-ink/70">{guide.location} · {guide.tours} experiences</p>
                     {guide.bio && <p className="text-sm text-ink/80 mt-2">{guide.bio}</p>}
-                    {guide.phone && <p className="text-sm text-ink/80 mt-2">{guide.phone}</p>}
-                    {guide.email && <p className="text-sm text-ink/80">{guide.email}</p>}
                     {guide.id && <Link to={`/guide/${guide.id}`} className="inline-block mt-3 text-sm font-bold text-primary-700">View profile</Link>}
                   </div>
                 </div>

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { MapPin, Star, CheckCircle, Phone, Calendar, MessageSquare, X, ArrowLeft, Briefcase, Mail, Globe } from 'lucide-react';
+import { MapPin, Star, CheckCircle, Calendar, MessageSquare, X, ArrowLeft, Briefcase, Globe } from 'lucide-react';
 import { getPublicGuideProfile, getGuideReviews, getReviewsRating, submitReview, listBookings, listPublicGuideTours } from '../../../shared/config/api';
 import ActivityCard from '../../../shared/components/ActivityCard';
 import { useAuth } from '../../../shared/context/AuthContext';
-import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
 
 const GuideProfileViewer = () => {
   const { id } = useParams();
@@ -205,9 +205,6 @@ const GuideProfileViewer = () => {
   const lastName = guideData.lastName || guideData.userLastName || '';
   const personName = [firstName, lastName].filter(Boolean).join(' ');
   const companyName = guideData.companyName || '';
-  const phone = guideData.publicPhone || guideData.phone || guideData.userPhone || null;
-  const secondaryPhone = guideData.publicPhoneSecondary || null;
-  const publicEmail = guideData.publicEmail || null;
   const website = guideData.website || null;
   const location = guideData.address || guideData.location || guideData.userLocation || null;
   const guideUserId = guideData.userId ?? guideData.user?.id ?? null;
@@ -285,7 +282,9 @@ const GuideProfileViewer = () => {
                     isAuthenticated ? (
                       <button
                         type="button"
-                        onClick={() => navigate('/messages', {
+                        onClick={() => navigate(FEATURE_ENQUIRIES_ENABLED
+                          ? `/messages/new?providerType=GUIDE&providerId=${id}`
+                          : '/messages', FEATURE_ENQUIRIES_ENABLED ? undefined : {
                           state: {
                             startConversation: {
                               partnerId: guideUserId,
@@ -368,24 +367,6 @@ const GuideProfileViewer = () => {
               Contact & location
             </h2>
             <ul className="space-y-3">
-              {phone && (
-                <li className="flex items-center gap-3 text-gray-700">
-                  <Phone className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                  <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-primary-700">{phone}</a>
-                </li>
-              )}
-              {secondaryPhone && (
-                <li className="flex items-center gap-3 text-gray-700">
-                  <Phone className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                  <a href={`tel:${secondaryPhone.replace(/\s/g, '')}`} className="hover:text-primary-700">{secondaryPhone}</a>
-                </li>
-              )}
-              {publicEmail && (
-                <li className="flex items-center gap-3 text-gray-700">
-                  <Mail className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                  <a href={`mailto:${publicEmail}`} className="hover:text-primary-700">{publicEmail}</a>
-                </li>
-              )}
               {website && (
                 <li className="flex items-center gap-3 text-gray-700">
                   <Globe className="h-4 w-4 text-gray-400 flex-shrink-0" />
@@ -404,7 +385,7 @@ const GuideProfileViewer = () => {
                   <span>{new Date(guideData.dateOfBirth).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                 </li>
               )}
-              {!phone && !secondaryPhone && !publicEmail && !location && !guideData.dateOfBirth && (
+              {!website && !location && !guideData.dateOfBirth && (
                 <li className="text-gray-500 text-sm">Message this guide to get in touch.</li>
               )}
             </ul>

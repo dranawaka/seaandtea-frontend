@@ -4,6 +4,7 @@ import { MapPin, Star, Users, Globe, Filter, Search, Clock, Shield, CheckCircle,
 import { buildApiUrl, API_CONFIG, logApiCall, getGuidesByVerificationStatus, getAllGuides, getVerifiedGuidesPaginated } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { PLACEHOLDER_IMAGES, handleImageError } from '../../../shared/utils/imageUtils';
+import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
 
 const Guides = () => {
   const navigate = useNavigate();
@@ -474,7 +475,9 @@ const Guides = () => {
                     isAuthenticated ? (
                       <button
                         type="button"
-                        onClick={() => navigate('/messages', {
+                        onClick={() => navigate(FEATURE_ENQUIRIES_ENABLED
+                          ? `/messages/new?providerType=GUIDE&providerId=${guide.id}`
+                          : '/messages', FEATURE_ENQUIRIES_ENABLED ? undefined : {
                           state: {
                             startConversation: {
                               partnerId: guide.userId,
