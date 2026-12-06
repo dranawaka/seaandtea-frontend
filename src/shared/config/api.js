@@ -1806,6 +1806,15 @@ export const uploadThingImage = async (type, id, file, token) => {
 
 export const apiRequest = thingsRequest;
 
+export const recordPageView = (body) => apiRequest('/traffic/view', { method: 'POST', body });
+
+export const recordPresence = (body) => apiRequest('/traffic/presence', { method: 'POST', body });
+
+export const getAdminTrafficLive = (token, signal) => apiRequest('/admin/traffic/live', { token, signal });
+
+export const getAdminTrafficPages = (token, range, signal) =>
+  apiRequest('/admin/traffic/pages', { token, query: { range }, signal });
+
 export const getAccountContext = (token, signal) => apiRequest('/me/context', { token, signal });
 export const getGuideMeBookings = (token, query, signal) => apiRequest('/guides/me/bookings', { token, query, signal });
 export const getProviderBooking = (id, token, signal) => apiRequest(`/bookings/${id}/manage`, { token, signal });

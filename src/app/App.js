@@ -7,6 +7,7 @@ import RequireAccount from '../shared/components/RequireAccount';
 import { ThemeProvider } from '../shared/context/ThemeContext';
 import Navbar from '../shared/components/Navbar';
 import Footer from '../shared/components/Footer';
+import TrafficTracker from '../shared/components/TrafficTracker';
 import { Home, About, Contact } from '../modules/home';
 import { Guides, GuideProfileViewer, GuideDashboardPage } from '../modules/guides';
 import { Tours, GuideTours, CreateTour, TourDetail, Destination, Wishlist, Checkout } from '../modules/tours';
@@ -52,6 +53,7 @@ const AgencyPayouts = lazy(() => import('../modules/agencies/pages/AgencyPages')
 const AgencySettings = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgencySettings })));
 const AgenciesDirectory = lazy(() => import('../modules/agencies/pages/AgencyPages').then((module) => ({ default: module.AgenciesDirectory })));
 const AdminAgencies = lazy(() => import('../modules/admin/pages/AdminAgencies'));
+const AdminTraffic = lazy(() => import('../modules/admin/pages/AdminTraffic'));
 const AdminThingsToDo = lazy(() => import('../modules/admin/pages/AdminThingsToDo'));
 const AdminThingEdit = lazy(() => import('../modules/admin/pages/AdminThingEdit'));
 
@@ -63,6 +65,7 @@ function App() {
       <AuthProvider>
         <AccountProvider>
         <Router>
+        <TrafficTracker />
         <div className="App min-h-screen flex flex-col">
           <Navbar />
           <main className="flex-grow">
@@ -109,6 +112,7 @@ function App() {
               <Route path="/admin/guides" element={<AdminGuides />} />
               <Route path="/admin/users" element={<AdminUsers />} />
               <Route path="/admin/bookings" element={<AdminBookings />} />
+              <Route path="/admin/traffic" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminTraffic /></Suspense>} />
               <Route path="/admin/agencies" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminAgencies /></Suspense>} />
               <Route path="/admin/verification" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminAgencies /></Suspense>} />
               <Route path="/admin/guide/:id/edit" element={<AdminEditGuide />} />

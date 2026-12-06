@@ -345,6 +345,14 @@ const Navbar = () => {
                             <Shield className="h-4 w-4 mr-3" />
                             Bookings
                           </Link>
+                          <Link
+                            to="/admin/traffic"
+                            className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2"
+                            onClick={() => setIsProfileDropdownOpen(false)}
+                          >
+                            <Shield className="h-4 w-4 mr-3" />
+                            Traffic
+                          </Link>
                           {FEATURE_THINGS_TO_DO_ENABLED && (
                             <Link
                               to="/admin/things-to-do"
@@ -586,6 +594,14 @@ const Navbar = () => {
                       >
                         <Shield className="h-4 w-4 inline mr-2" />
                         Bookings
+                      </Link>
+                      <Link
+                        to="/admin/traffic"
+                        className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
+                        onClick={() => setIsOpen(false)}
+                      >
+                        <Shield className="h-4 w-4 inline mr-2" />
+                        Traffic
                       </Link>
                       {FEATURE_THINGS_TO_DO_ENABLED && (
                         <Link
