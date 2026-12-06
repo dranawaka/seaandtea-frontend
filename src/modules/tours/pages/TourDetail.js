@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, Star, Calendar as CalendarIcon, Users, Clock, Check, X, Heart, Share2, Languages, ShieldCheck, ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
-import { FEATURE_SITE_PAYMENTS } from '../../../shared/config/features';
+import { FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
 import { getTourById, getTourReviews, getReviewsRating, submitReview, listBookings, getGuideProfileById, getTourAvailability, createBooking, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { categoryLabel, formatDuration, formatLkr, formatUsd, hasListedPrice } from '../../../shared/data/destinations';
@@ -353,6 +353,15 @@ const TourDetail = () => {
       navigate('/login');
       return;
     }
+    if (FEATURE_ENQUIRIES_ENABLED && guide?.id) {
+      if (!token) {
+        sessionStorage.setItem('postLoginPath', `/messages/new?providerType=GUIDE&providerId=${guide.id}`);
+        navigate('/login');
+        return;
+      }
+      navigate(`/messages/new?providerType=GUIDE&providerId=${guide.id}`);
+      return;
+    }
     navigate('/messages', {
       state: {
         startConversation: {
@@ -365,6 +374,15 @@ const TourDetail = () => {
   };
 
   const handleBooking = async () => {
+    if (FEATURE_ENQUIRIES_ENABLED) {
+      if (!token) {
+        sessionStorage.setItem('postLoginPath', `/tour/${id}/enquiry`);
+        navigate('/login');
+        return;
+      }
+      navigate(`/tour/${id}/enquiry`);
+      return;
+    }
     if (!selectedDate) {
       document.getElementById('book-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;

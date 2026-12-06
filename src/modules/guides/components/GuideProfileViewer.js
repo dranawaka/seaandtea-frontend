@@ -4,7 +4,7 @@ import { MapPin, Star, CheckCircle, Calendar, MessageSquare, X, ArrowLeft, Brief
 import { getPublicGuideProfile, getGuideReviews, getReviewsRating, submitReview, listBookings, listPublicGuideTours } from '../../../shared/config/api';
 import ActivityCard from '../../../shared/components/ActivityCard';
 import { useAuth } from '../../../shared/context/AuthContext';
-import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
 
 const GuideProfileViewer = () => {
   const { id } = useParams();
@@ -282,7 +282,9 @@ const GuideProfileViewer = () => {
                     isAuthenticated ? (
                       <button
                         type="button"
-                        onClick={() => navigate('/messages', {
+                        onClick={() => navigate(FEATURE_ENQUIRIES_ENABLED
+                          ? `/messages/new?providerType=GUIDE&providerId=${id}`
+                          : '/messages', FEATURE_ENQUIRIES_ENABLED ? undefined : {
                           state: {
                             startConversation: {
                               partnerId: guideUserId,
