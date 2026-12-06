@@ -1670,14 +1670,20 @@ const thingsRequest = async (path, options = {}) => {
     if (response.status === 404 && nullOn404) return null;
     if (!response.ok) {
       let message = 'Something went wrong. Please try again.';
+      let errorCode = null;
+      let errorFlags = null;
       try {
         const data = await response.json();
         if (data && data.message) message = data.message;
+        if (data && data.code) errorCode = data.code;
+        if (data && data.flags) errorFlags = data.flags;
       } catch (parseError) {
         message = 'Something went wrong. Please try again.';
       }
       const error = new Error(message);
       error.status = response.status;
+      if (errorCode) error.code = errorCode;
+      if (errorFlags) error.flags = errorFlags;
       throw error;
     }
     if (response.status === 204) return null;
@@ -1844,3 +1850,24 @@ export const adminApproveAgency = (id, token) => apiRequest(`/admin/agencies/${i
 export const adminRejectAgency = (id, reason, token) => apiRequest(`/admin/agencies/${id}/reject`, { method: 'POST', token, body: { reason } });
 export const leaveAgency = (id, token) => apiRequest(`/agencies/${id}/leave`, { method: 'POST', token });
 export const transferAgencyOwnership = (id, toMemberId, token) => apiRequest(`/agencies/${id}/transfer-ownership`, { method: 'POST', token, body: { toMemberId } });
+
+export const getUnreadSummaryApi = (token, signal) => apiRequest('/unread', { token, signal });
+export const listThreadsApi = (token, query, signal) => apiRequest('/threads', { token, query, signal });
+export const openThreadApi = (body, token) => apiRequest('/threads', { method: 'POST', token, body });
+export const getThreadApi = (id, token, signal) => apiRequest(`/threads/${id}`, { token, signal });
+export const listThreadMessagesApi = (id, query, token, signal) => apiRequest(`/threads/${id}/messages`, { token, query, signal });
+export const sendThreadMessageApi = (id, body, token) => apiRequest(`/threads/${id}/messages`, { method: 'POST', token, body });
+export const markThreadReadApi = (id, lastMessageId, token) => apiRequest(`/threads/${id}/read`, { method: 'POST', token, body: { lastMessageId } });
+export const reportThreadApi = (id, body, token) => apiRequest(`/threads/${id}/report`, { method: 'POST', token, body });
+export const blockThreadApi = (id, on, token) => apiRequest(`/threads/${id}/block`, { method: 'POST', token, body: { on } });
+export const assignThreadApi = (id, assigneeId, token) => apiRequest(`/threads/${id}/assign`, { method: 'POST', token, body: { assigneeId } });
+export const bookingActionApi = (id, action, body, token) => apiRequest(`/bookings/${id}/${action}`, { method: 'POST', token, body: body || {} });
+export const reviewEligibilityApi = (id, token, signal) => apiRequest(`/bookings/${id}/review-eligibility`, { token, signal });
+export const listAdminEnquiriesApi = (token, query, signal) => apiRequest('/admin/enquiries', { token, query, signal });
+export const listAdminReportsApi = (token, signal) => apiRequest('/admin/reports', { token, signal });
+export const loadReportThreadApi = (id, reason, token) => apiRequest(`/admin/reports/${id}/thread`, { method: 'POST', token, body: { reason } });
+export const getAdminSettingApi = (key, token, signal) => apiRequest(`/admin/settings/${encodeURIComponent(key)}`, { token, signal });
+export const putAdminSettingApi = (key, value, token) => apiRequest(`/admin/settings/${encodeURIComponent(key)}`, { method: 'PUT', token, body: { value } });
+export const addEnquiryNoteApi = (id, body, token) => apiRequest(`/admin/enquiries/${id}/notes`, { method: 'POST', token, body: { body } });
+export const markEnquirySpamApi = (id, token) => apiRequest(`/admin/enquiries/${id}/spam`, { method: 'POST', token });
+export const overrideEnquiryApi = (id, status, reason, token) => apiRequest(`/admin/enquiries/${id}/override`, { method: 'POST', token, body: { status, reason } });
