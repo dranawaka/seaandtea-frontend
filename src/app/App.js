@@ -1,9 +1,10 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_GUIDE_DASHBOARD_V2_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_SITE_PAYMENTS } from '../shared/config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_GUIDE_DASHBOARD_V2_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED } from '../shared/config/features';
 import { AuthProvider } from '../shared/context/AuthContext';
 import { AccountProvider } from '../shared/context/AccountContext';
 import { AppConfigProvider } from '../shared/context/AppConfigContext';
+import { UnreadProvider } from '../shared/context/UnreadContext';
 import RequireAccount from '../shared/components/RequireAccount';
 import RequireAuth from '../shared/components/RequireAuth';
 import { ThemeProvider } from '../shared/context/ThemeContext';
@@ -56,6 +57,11 @@ const AgenciesDirectory = lazy(() => import('../modules/agencies/pages/AgencyPag
 const AdminAgencies = lazy(() => import('../modules/admin/pages/AdminAgencies'));
 const AdminThingsToDo = lazy(() => import('../modules/admin/pages/AdminThingsToDo'));
 const AdminThingEdit = lazy(() => import('../modules/admin/pages/AdminThingEdit'));
+const AdminEnquiries = lazy(() => import('../modules/admin/pages/AdminEnquiries'));
+const EnquiryForm = lazy(() => import('../modules/bookings/pages/EnquiryForm'));
+const TripsPage = lazy(() => import('../modules/bookings/pages/TripsPage'));
+const TripDetail = lazy(() => import('../modules/bookings/pages/TripDetail'));
+const HowEnquiriesWork = lazy(() => import('../modules/bookings/pages/HowEnquiriesWork'));
 const Checkout = lazy(() => import('../modules/tours/pages/Checkout'));
 
 const thing = (element) => (FEATURE_THINGS_TO_DO_ENABLED ? element : <Navigate to="/" replace />);
@@ -65,6 +71,7 @@ function App() {
     <ThemeProvider>
       <AuthProvider>
         <AppConfigProvider>
+        <UnreadProvider>
         <AccountProvider>
         <Router>
         <div className="App min-h-screen flex flex-col">
@@ -104,6 +111,7 @@ function App() {
               <Route path="/guide-tours" element={FEATURE_TOURS_ENABLED ? <GuideTours /> : <Navigate to="/" replace />} />
               <Route path="/create-tour" element={FEATURE_TOURS_ENABLED ? <CreateTour /> : <Navigate to="/" replace />} />
               <Route path="/edit-tour/:id" element={FEATURE_TOURS_ENABLED ? <CreateTour /> : <Navigate to="/" replace />} />
+              <Route path="/tour/:id/enquiry" element={FEATURE_ENQUIRIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAuth><EnquiryForm /></RequireAuth></Suspense> : <Navigate to="/messages" replace />} />
               <Route path="/tour/:id" element={FEATURE_TOURS_ENABLED ? <TourDetail /> : <Navigate to="/" replace />} />
               <Route path="/destinations/:slug" element={FEATURE_TOURS_ENABLED ? <Destination /> : <Navigate to="/" replace />} />
               <Route path="/wishlist" element={FEATURE_TOURS_ENABLED ? <Wishlist /> : <Navigate to="/" replace />} />
@@ -136,7 +144,13 @@ function App() {
               <Route path="/admin/things-to-do" element={thing(<Suspense fallback={<p className="p-8">Loading…</p>}><AdminThingsToDo /></Suspense>)} />
               <Route path="/admin/things-to-do/:type/new" element={thing(<Suspense fallback={<p className="p-8">Loading…</p>}><AdminThingEdit /></Suspense>)} />
               <Route path="/admin/things-to-do/:type/:id/edit" element={thing(<Suspense fallback={<p className="p-8">Loading…</p>}><AdminThingEdit /></Suspense>)} />
+              <Route path="/messages/new" element={<RequireAuth><Messages /></RequireAuth>} />
+              <Route path="/messages/t/:threadId" element={<RequireAuth><Messages /></RequireAuth>} />
               <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+              <Route path="/trips/:reference" element={<RequireAuth><Suspense fallback={<p className="p-8">Loading…</p>}><TripDetail /></Suspense></RequireAuth>} />
+              <Route path="/trips" element={<RequireAuth><Suspense fallback={<p className="p-8">Loading…</p>}><TripsPage /></Suspense></RequireAuth>} />
+              <Route path="/how-enquiries-work" element={<Suspense fallback={<p className="p-8">Loading…</p>}><HowEnquiriesWork /></Suspense>} />
+              <Route path="/admin/enquiries" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminEnquiries /></Suspense>} />
               <Route path="/sitemap-generator" element={<SitemapGenerator />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -147,6 +161,7 @@ function App() {
         </div>
         </Router>
         </AccountProvider>
+        </UnreadProvider>
         </AppConfigProvider>
       </AuthProvider>
     </ThemeProvider>
