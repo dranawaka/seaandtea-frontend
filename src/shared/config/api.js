@@ -119,6 +119,10 @@ export const API_CONFIG = {
       EVENTS: '/events',
       EVENT: '/events/:slug',
       EVENT_TOURS: '/events/:slug/tours',
+      EVENT_RELATED: '/events/:slug/related',
+      EVENT_CALENDAR: '/events/calendar',
+      EVENT_INTEREST: '/events/:slug/interest',
+      EVENT_SITEMAP: '/events/sitemap',
       RESTAURANTS: '/restaurants',
       RESTAURANT: '/restaurants/:slug',
       RESTAURANT_TOURS: '/restaurants/:slug/tours',
@@ -1740,6 +1744,25 @@ export const getEvent = (slug, signal) =>
 export const getEventTours = (slug, params = {}, signal) =>
   thingsRequest(fillPath(thingEndpoints.EVENT_TOURS, { slug }), { query: params, signal });
 
+export const getEvents = listEvents;
+
+export const getEventDetail = getEvent;
+
+export const getEventRelated = (slug, size = 3, signal) =>
+  thingsRequest(fillPath(thingEndpoints.EVENT_RELATED, { slug }), { query: { size }, signal });
+
+export const getEventCalendar = (month, type, signal) =>
+  thingsRequest(thingEndpoints.EVENT_CALENDAR, { query: { month, type }, signal });
+
+export const saveEventInterest = (slug, token) =>
+  thingsRequest(fillPath(thingEndpoints.EVENT_INTEREST, { slug }), { method: 'POST', token });
+
+export const removeEventInterest = (slug, token) =>
+  thingsRequest(fillPath(thingEndpoints.EVENT_INTEREST, { slug }), { method: 'DELETE', token });
+
+export const getTourThingLinks = (tourId, token) =>
+  thingsRequest(fillPath(thingEndpoints.TOUR_LINKS, { id: tourId }), { token });
+
 export const listRestaurants = (params = {}, signal) =>
   thingsRequest(thingEndpoints.RESTAURANTS, { query: params, signal });
 
@@ -1822,6 +1845,15 @@ export const getAdminTrafficPages = (token, range, signal) =>
   apiRequest('/admin/traffic/pages', { token, query: { range }, signal });
 
 export const getPublicConfig = (signal) => apiRequest('/config/public', { signal });
+
+export const recordPageView = (body) => apiRequest('/traffic/view', { method: 'POST', body });
+
+export const recordPresence = (body) => apiRequest('/traffic/presence', { method: 'POST', body });
+
+export const getAdminTrafficLive = (token, signal) => apiRequest('/admin/traffic/live', { token, signal });
+
+export const getAdminTrafficPages = (token, range, signal) =>
+  apiRequest('/admin/traffic/pages', { token, query: { range }, signal });
 
 export const getAccountContext = (token, signal) => apiRequest('/me/context', { token, signal });
 export const getGuideMeBookings = (token, query, signal) => apiRequest('/guides/me/bookings', { token, query, signal });

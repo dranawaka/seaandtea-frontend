@@ -5,6 +5,7 @@ import { buildApiUrl, API_CONFIG, getTourById, createTour as createTourApi } fro
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useAccount } from '../../../shared/context/AccountContext';
 import ImagePicker from '../../../shared/components/ImagePicker';
+import EventTourLinks from '../../events/components/EventTourLinks';
 import { DESTINATIONS, TOUR_CATEGORIES } from '../../../shared/data/destinations';
 import { FEATURE_SITE_PAYMENTS } from '../../../shared/config/features';
 
@@ -650,6 +651,7 @@ const CreateTour = () => {
                 {errors.imageUrls && (
                   <p className="mt-1 text-sm text-red-600">{errors.imageUrls}</p>
                 )}
+                <EventTourLinks tourId={isEditMode && tourId ? Number(tourId) : null} readOnly={false} />
               </div>
             )}
 

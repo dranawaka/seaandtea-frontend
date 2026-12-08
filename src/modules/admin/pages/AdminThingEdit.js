@@ -28,11 +28,40 @@ import {
   pretty,
   slugify
 } from '../../thingstodo/utils/labels';
+import { monthName } from '../../thingstodo/utils/season';
 
 const blank = (type) => {
   const shared = { slug: '', summary: '', description: '', destinationSlug: '', heroImageUrl: '', seoTitle: '', seoDescription: '', needsVerification: '', status: 'DRAFT', sources: [], latitude: '', longitude: '' };
   if (type === 'events') {
-    return { ...shared, name: '', type: 'CULTURAL', tradition: 'SECULAR', recurrenceType: 'TYPICAL_MONTH', typicalStartMonth: '', typicalEndMonth: '', venueName: '', officialUrl: '', etiquetteNote: '', crowdNote: '', free: false, occurrences: [] };
+    return {
+      ...shared,
+      name: '',
+      type: 'CULTURAL',
+      tradition: 'SECULAR',
+      recurrenceType: 'TYPICAL_MONTH',
+      typicalStartMonth: '',
+      typicalEndMonth: '',
+      typicalDurationDays: '',
+      poyaName: '',
+      venueName: '',
+      venueAddress: '',
+      mapQuery: '',
+      islandWide: false,
+      organizerName: '',
+      organizerUrl: '',
+      organizerType: '',
+      priceNote: '',
+      priceFrom: '',
+      priceCurrency: '',
+      tags: '',
+      heroImageAlt: '',
+      heroImageCredit: '',
+      officialUrl: '',
+      etiquetteNote: '',
+      crowdNote: '',
+      free: '',
+      occurrences: []
+    };
   }
   if (type === 'restaurants') {
     return { ...shared, name: '', cuisines: [], priceTier: 'MID', addressLine: '', neighbourhood: '', phone: '', openingHoursText: '', dietary: [], googlePlaceId: '', guideTip: '', reservationsEmail: '' };
@@ -62,17 +91,29 @@ function fromEntity(type, entity) {
       year: item.year,
       startDate: dateOnly(item.startDate),
       endDate: dateOnly(item.endDate),
+      startTime: item.startTime ? String(item.startTime).slice(0, 5) : '',
+      endTime: item.endTime ? String(item.endTime).slice(0, 5) : '',
+      timeNote: item.timeNote || '',
+      previousStartDate: dateOnly(item.previousStartDate),
       dateStatus: item.dateStatus,
       statusSourceUrl: item.statusSourceUrl || '',
       ticketUrl: item.ticketUrl || '',
+      ticketNote: item.ticketNote || '',
       notes: item.notes || ''
     }));
+    base.tags = Array.isArray(entity.tags) ? entity.tags.join(', ') : (entity.tags || '');
   }
   if (type === 'restaurants') {
     base.cuisines = entity.cuisines || [];
     base.dietary = entity.dietary || [];
   }
   return base;
+}
+
+function coordinate(value) {
+  if (value === '' || value == null) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 }
 
 function payload(type, form) {
@@ -88,8 +129,8 @@ function payload(type, form) {
     needsVerification: form.needsVerification,
     status: form.status || 'DRAFT',
     sources,
-    latitude: form.latitude === '' ? null : Number(form.latitude),
-    longitude: form.longitude === '' ? null : Number(form.longitude)
+    latitude: coordinate(form.latitude),
+    longitude: coordinate(form.longitude)
   };
   if (type === 'events') {
     return {
@@ -100,16 +141,35 @@ function payload(type, form) {
       recurrenceType: form.recurrenceType,
       typicalStartMonth: form.typicalStartMonth ? Number(form.typicalStartMonth) : null,
       typicalEndMonth: form.typicalEndMonth ? Number(form.typicalEndMonth) : null,
+      typicalDurationDays: form.typicalDurationDays === '' || form.typicalDurationDays == null ? null : Number(form.typicalDurationDays),
+      poyaName: form.poyaName || null,
       venueName: form.venueName,
+      venueAddress: form.venueAddress || null,
+      mapQuery: form.mapQuery || null,
+      islandWide: Boolean(form.islandWide),
+      organizerName: form.organizerName || null,
+      organizerUrl: form.organizerUrl || null,
+      organizerType: form.organizerType || null,
+      priceNote: form.priceNote || null,
+      priceFrom: form.priceFrom === '' || form.priceFrom == null ? null : Number(form.priceFrom),
+      priceCurrency: form.priceCurrency || null,
+      tags: String(form.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean),
+      heroImageAlt: form.heroImageAlt || null,
+      heroImageCredit: form.heroImageCredit || null,
       officialUrl: form.officialUrl,
       etiquetteNote: form.etiquetteNote,
       crowdNote: form.crowdNote,
-      free: Boolean(form.free),
+      free: form.free === '' || form.free == null ? null : form.free === true || form.free === 'true',
       occurrences: (form.occurrences || []).map((item) => ({
         ...item,
         year: Number(item.year),
         startDate: item.startDate || null,
-        endDate: item.endDate || null
+        endDate: item.endDate || null,
+        startTime: item.startTime || null,
+        endTime: item.endTime || null,
+        previousStartDate: item.previousStartDate || null,
+        ticketNote: item.ticketNote || null,
+        timeNote: item.timeNote || null
       }))
     };
   }
@@ -319,6 +379,100 @@ const AdminThingEdit = () => {
                 <select id="thing-recurrence" className={inputClass} value={form.recurrenceType} onChange={(event) => set('recurrenceType', event.target.value)}>
                   {RECURRENCE.map((item) => <option key={item} value={item}>{pretty(item)}</option>)}
                 </select>
+              </Field>
+              <Field id="thing-typical-start" label="Typical start month">
+                <select id="thing-typical-start" className={inputClass} value={form.typicalStartMonth || ''} onChange={(event) => set('typicalStartMonth', event.target.value)}>
+                  <option value="">Not set</option>
+                  {Array.from({ length: 12 }, (_, index) => (
+                    <option key={index + 1} value={index + 1}>{monthName(index + 1)}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="thing-typical-end" label="Typical end month">
+                <select id="thing-typical-end" className={inputClass} value={form.typicalEndMonth || ''} onChange={(event) => set('typicalEndMonth', event.target.value)}>
+                  <option value="">Not set</option>
+                  {Array.from({ length: 12 }, (_, index) => (
+                    <option key={index + 1} value={index + 1}>{monthName(index + 1)}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="thing-duration" label="Typical duration (days)">
+                <input id="thing-duration" className={inputClass} type="number" min="1" value={form.typicalDurationDays ?? ''} onChange={(event) => set('typicalDurationDays', event.target.value)} />
+              </Field>
+              <Field id="thing-poya" label="Poya name">
+                <input id="thing-poya" className={inputClass} value={form.poyaName || ''} onChange={(event) => set('poyaName', event.target.value)} />
+              </Field>
+              <Field id="thing-venue" label="Venue name">
+                <input id="thing-venue" className={inputClass} value={form.venueName || ''} onChange={(event) => set('venueName', event.target.value)} />
+              </Field>
+              <Field id="thing-venue-address" label="Venue address">
+                <input id="thing-venue-address" className={inputClass} value={form.venueAddress || ''} onChange={(event) => set('venueAddress', event.target.value)} />
+              </Field>
+              <label className="flex items-center gap-2 text-sm text-gray-900">
+                <input type="checkbox" checked={Boolean(form.islandWide)} onChange={(event) => set('islandWide', event.target.checked)} />
+                Held across the island
+              </label>
+              <Field id="thing-map" label="Map query">
+                <input id="thing-map" className={inputClass} value={form.mapQuery || ''} onChange={(event) => set('mapQuery', event.target.value)} />
+              </Field>
+              <Field id="thing-organiser" label="Organiser name">
+                <input id="thing-organiser" className={inputClass} value={form.organizerName || ''} onChange={(event) => set('organizerName', event.target.value)} />
+              </Field>
+              <Field id="thing-organiser-type" label="Organiser type">
+                <select id="thing-organiser-type" className={inputClass} value={form.organizerType || ''} onChange={(event) => set('organizerType', event.target.value)}>
+                  <option value="">Not set</option>
+                  {['TEMPLE', 'FESTIVAL_ORGANISER', 'SPORTS_BODY', 'VENUE', 'COMMUNITY', 'OTHER'].map((item) => <option key={item} value={item}>{pretty(item)}</option>)}
+                </select>
+              </Field>
+              <Field id="thing-organiser-url" label="Organiser URL (https)">
+                <input id="thing-organiser-url" className={inputClass} value={form.organizerUrl || ''} onChange={(event) => set('organizerUrl', event.target.value)} />
+              </Field>
+              <Field id="thing-free" label="Price">
+                <select id="thing-free" className={inputClass} value={form.free === true || form.free === 'true' ? 'true' : form.free === false || form.free === 'false' ? 'false' : ''} onChange={(event) => set('free', event.target.value)}>
+                  <option value="">Price not published</option>
+                  <option value="true">Free</option>
+                  <option value="false">Ticketed</option>
+                </select>
+              </Field>
+              <Field id="thing-price-from" label="Price from">
+                <input id="thing-price-from" className={inputClass} type="number" value={form.priceFrom ?? ''} onChange={(event) => set('priceFrom', event.target.value)} />
+              </Field>
+              <Field id="thing-currency" label="Currency">
+                <input id="thing-currency" className={inputClass} maxLength={3} value={form.priceCurrency || ''} onChange={(event) => set('priceCurrency', event.target.value.toUpperCase())} />
+              </Field>
+              <Field id="thing-price-note" label="Price note">
+                <input id="thing-price-note" className={inputClass} value={form.priceNote || ''} onChange={(event) => set('priceNote', event.target.value)} />
+              </Field>
+              <Field id="thing-tags" label="Tags">
+                <input id="thing-tags" className={inputClass} value={form.tags || ''} onChange={(event) => set('tags', event.target.value)} placeholder="procession, family-friendly" />
+              </Field>
+              <Field id="thing-alt" label="Cover alt text">
+                <input id="thing-alt" className={inputClass} value={form.heroImageAlt || ''} onChange={(event) => set('heroImageAlt', event.target.value)} />
+              </Field>
+              <Field id="thing-credit" label="Cover credit">
+                <input id="thing-credit" className={inputClass} value={form.heroImageCredit || ''} onChange={(event) => set('heroImageCredit', event.target.value)} />
+              </Field>
+              {form.slug && <a className="text-sm underline" href={`/events/${form.slug}`} target="_blank" rel="noreferrer">Open public page</a>}
+              <Field id="thing-official" label="Official URL">
+                <input id="thing-official" className={inputClass} value={form.officialUrl || ''} onChange={(event) => set('officialUrl', event.target.value)} />
+              </Field>
+              <Field id="thing-etiquette" label="Etiquette note">
+                <textarea id="thing-etiquette" className={inputClass} rows={3} value={form.etiquetteNote || ''} onChange={(event) => set('etiquetteNote', event.target.value)} />
+              </Field>
+              <Field id="thing-crowd" label="Crowd note">
+                <textarea id="thing-crowd" className={inputClass} rows={3} value={form.crowdNote || ''} onChange={(event) => set('crowdNote', event.target.value)} />
+              </Field>
+              <Field id="thing-latitude" label="Latitude">
+                <input id="thing-latitude" className={inputClass} type="number" step="any" value={form.latitude ?? ''} onChange={(event) => set('latitude', event.target.value)} />
+              </Field>
+              <Field id="thing-longitude" label="Longitude">
+                <input id="thing-longitude" className={inputClass} type="number" step="any" value={form.longitude ?? ''} onChange={(event) => set('longitude', event.target.value)} />
+              </Field>
+              <Field id="thing-seo-title" label="SEO title">
+                <input id="thing-seo-title" className={inputClass} maxLength={120} value={form.seoTitle || ''} onChange={(event) => set('seoTitle', event.target.value)} />
+              </Field>
+              <Field id="thing-seo-description" label="SEO description">
+                <textarea id="thing-seo-description" className={inputClass} maxLength={300} rows={3} value={form.seoDescription || ''} onChange={(event) => set('seoDescription', event.target.value)} />
               </Field>
               <EventOccurrencesEditor occurrences={form.occurrences || []} error={errors.occurrences} onChange={(occurrences) => set('occurrences', occurrences)} />
             </>

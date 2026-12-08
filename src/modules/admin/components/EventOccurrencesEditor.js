@@ -1,7 +1,7 @@
 import React from 'react';
 import { DATE_STATUSES, pretty } from '../../thingstodo/utils/labels';
 
-const empty = () => ({ year: new Date().getFullYear(), startDate: '', endDate: '', dateStatus: 'EXPECTED', statusSourceUrl: '', ticketUrl: '', notes: '' });
+const empty = () => ({ year: new Date().getFullYear(), startDate: '', endDate: '', startTime: '', endTime: '', timeNote: '', previousStartDate: '', dateStatus: 'EXPECTED', statusSourceUrl: '', ticketUrl: '', ticketNote: '', notes: '' });
 
 const EventOccurrencesEditor = ({ occurrences, onChange, error }) => {
   const update = (index, field, value) => {
@@ -22,6 +22,15 @@ const EventOccurrencesEditor = ({ occurrences, onChange, error }) => {
             </label>
             <label className="text-sm text-gray-900">End
               <input className="mt-1 w-full rounded-md border px-3 py-2" type="date" value={item.endDate || ''} onChange={(event) => update(index, 'endDate', event.target.value)} />
+            </label>
+            <label className="text-sm text-gray-900">Start time
+              <input className="mt-1 w-full rounded-md border px-3 py-2" type="time" value={item.startTime ? String(item.startTime).slice(0, 5) : ''} onChange={(event) => update(index, 'startTime', event.target.value)} />
+            </label>
+            <label className="text-sm text-gray-900">End time
+              <input className="mt-1 w-full rounded-md border px-3 py-2" type="time" value={item.endTime ? String(item.endTime).slice(0, 5) : ''} onChange={(event) => update(index, 'endTime', event.target.value)} />
+            </label>
+            <label className="text-sm text-gray-900">Moved from
+              <input className="mt-1 w-full rounded-md border px-3 py-2" type="date" value={item.previousStartDate || ''} onChange={(event) => update(index, 'previousStartDate', event.target.value)} />
             </label>
             <label className="text-sm text-gray-900">Status
               <select className="mt-1 w-full rounded-md border px-3 py-2" value={item.dateStatus || 'EXPECTED'} onChange={(event) => update(index, 'dateStatus', event.target.value)}>

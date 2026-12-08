@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "create-react-app",
   "installCommand": "npm ci",
-  "buildCommand": "CI=false NODE_OPTIONS=--openssl-legacy-provider react-scripts build && node scripts/prerender-things-to-do.js",
+  "buildCommand": "CI=false NODE_OPTIONS=--openssl-legacy-provider react-scripts build && node scripts/prerender-things-to-do.js && node scripts/prerender-events.js",
   "outputDirectory": "build",
   "headers": [
     {
@@ -23,6 +23,10 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    { "source": "/things-to-do/events", "destination": "/events", "permanent": true },
+    { "source": "/things-to-do/events/:slug", "destination": "/events/:slug", "permanent": true }
   ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }

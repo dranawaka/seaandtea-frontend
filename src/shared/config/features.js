@@ -23,3 +23,6 @@ export const FEATURE_AGENCIES_ENABLED =
 
 export const FEATURE_ENQUIRIES_ENABLED =
   process.env.REACT_APP_FEATURE_ENQUIRIES_ENABLED !== 'false';
+
+export const FEATURE_EVENTS_ENABLED =
+  process.env.REACT_APP_FEATURE_EVENTS_ENABLED !== 'false';

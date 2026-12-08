@@ -12,7 +12,7 @@ const loaders = {
   restaurants: getRestaurantTours
 };
 
-const DoThisWithAGuide = ({ kind, slug, destinationName, tourCategory }) => {
+const DoThisWithAGuide = ({ kind, slug, destinationName, tourCategory, onMessage }) => {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [saved, setSaved] = useState(new Set());
@@ -33,7 +33,7 @@ const DoThisWithAGuide = ({ kind, slug, destinationName, tourCategory }) => {
 
   const toggleSave = async (tourId) => {
     if (!token) {
-      sessionStorage.setItem('postLoginPath', window.location.pathname);
+      sessionStorage.setItem('postLoginPath', window.location.pathname + window.location.search);
       navigate('/login');
       return;
     }
@@ -92,7 +92,11 @@ const DoThisWithAGuide = ({ kind, slug, destinationName, tourCategory }) => {
           )}
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to={viewAll} className="btn-outline min-h-[44px]">View tours</Link>
-            <Link to="/guides" className="btn-primary min-h-[44px]">Message a guide</Link>
+            {kind === 'events' ? (
+              <button type="button" className="btn-primary min-h-[44px]" onClick={() => (onMessage ? onMessage() : navigate(`/events/${slug}/plan`))}>Message a guide</button>
+            ) : (
+              <Link to="/guides" className="btn-primary min-h-[44px]">Message a guide</Link>
+            )}
           </div>
         </>
       )}

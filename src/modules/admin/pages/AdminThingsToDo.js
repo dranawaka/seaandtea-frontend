@@ -90,7 +90,11 @@ const AdminThingsToDo = () => {
           <tbody>
             {rows.map((row) => (
               <tr key={`${row.type}-${row.id}`} className="border-b">
-                <td className="p-3 font-medium">{row.title}</td>
+                <td className="p-3 font-medium">{row.title}
+                  {row.needsCoordinates && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs">Needs coordinates</span>}
+                  {row.missingCover && <span className="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs">No cover image</span>}
+                  {row.needsVerification && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs">Needs verification</span>}
+                </td>
                 <td>{row.destination}</td>
                 <td><span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold">{pretty(row.status)}</span></td>
                 <td>{row.needsVerification ? 'Yes' : 'No'}</td>

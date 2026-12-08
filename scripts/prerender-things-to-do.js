@@ -4,6 +4,10 @@ const seo = require('../src/modules/thingstodo/utils/seo');
 
 const HOST = 'https://www.seaandtea.com';
 
+function escapeJsonLd(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c').replace(/&/g, '\\u0026');
+}
+
 function escapeHtml(value) {
   return String(value == null ? '' : value)
     .replace(/&/g, '&amp;')
@@ -42,7 +46,7 @@ function withMeta(template, { title, description, canonical, jsonLd, fallback })
     `<meta property="og:title" content="${escapeHtml(title)}">`,
     `<meta property="og:description" content="${escapeHtml(description)}">`,
     `<meta property="og:url" content="${escapeHtml(canonical)}">`,
-    jsonLd ? `<script type="application/ld+json">${escapeHtml(JSON.stringify(jsonLd))}</script>` : ''
+    jsonLd ? `<script type="application/ld+json">${escapeJsonLd(jsonLd)}</script>` : ''
   ].join('');
   html = html.replace('</head>', `${block}</head>`);
   return html.replace('<div id="root">', `<div id="root">${fallback}`);
@@ -89,7 +93,8 @@ async function main() {
   const details = [];
   await mapPool(entries, 5, async (entry) => {
     const type = String(entry.type || '').toUpperCase();
-    const folder = type === 'ACTIVITY' ? 'activities' : type === 'EVENT' ? 'events' : 'restaurants';
+    if (type === 'EVENT') return;
+    const folder = type === 'ACTIVITY' ? 'activities' : 'restaurants';
     try {
       const item = await fetchJson(`${base}/${folder}/${entry.slug}`);
       details.push({ type, item });
@@ -101,7 +106,7 @@ async function main() {
   const pages = [
     { file: 'things-to-do', title: 'Things to do in Sri Lanka | Sea & Tea', description: 'Activities, events and restaurants in Sri Lanka.', path: '/things-to-do' }
   ];
-  ['activities', 'events', 'restaurants'].forEach((folder) => {
+  ['activities', 'restaurants'].forEach((folder) => {
     pages.push({
       file: `things-to-do/${folder}`,
       title: `${folder[0].toUpperCase()}${folder.slice(1)} in Sri Lanka | Sea & Tea`,
@@ -144,7 +149,6 @@ async function main() {
   const urls = [
     `${HOST}/things-to-do`,
     `${HOST}/things-to-do/activities`,
-    `${HOST}/things-to-do/events`,
     `${HOST}/things-to-do/restaurants`,
     ...details.map(({ type, item }) => absoluteUrl(type, item.slug))
   ];

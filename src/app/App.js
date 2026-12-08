@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_GUIDE_DASHBOARD_V2_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED } from '../shared/config/features';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_GUIDE_DASHBOARD_V2_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../shared/config/features';
 import { AuthProvider } from '../shared/context/AuthContext';
 import { AccountProvider } from '../shared/context/AccountContext';
 import { AppConfigProvider } from '../shared/context/AppConfigContext';
@@ -25,14 +25,18 @@ import {
   ActivitiesList,
   ActivityCategory,
   ActivityDetail,
-  EventDetail,
-  EventsList,
   RestaurantDetail,
   RestaurantsList,
   ThingsInDestination,
   ThingsToDoHub
 } from '../modules/thingstodo';
+import { EventPage, EventsCalendarPage, EventsPage } from '../modules/events';
 import './App.css';
+
+function LegacyEventRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/events/${slug}`} replace />;
+}
 
 const GuideDashboardV2 = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideDashboardV2 })));
 const GuideBookings = lazy(() => import('../modules/guides/pages/GuideDeskPages').then((module) => ({ default: module.GuideBookings })));
@@ -140,8 +144,12 @@ function App() {
               <Route path="/things-to-do/activities" element={thing(<ActivitiesList />)} />
               <Route path="/things-to-do/activities/category/:category" element={thing(<ActivityCategory />)} />
               <Route path="/things-to-do/activities/:slug" element={thing(<ActivityDetail />)} />
-              <Route path="/things-to-do/events" element={thing(<EventsList />)} />
-              <Route path="/things-to-do/events/:slug" element={thing(<EventDetail />)} />
+              <Route path="/events/calendar" element={FEATURE_EVENTS_ENABLED ? <EventsCalendarPage /> : <Navigate to="/" replace />} />
+              <Route path="/events" element={FEATURE_EVENTS_ENABLED ? <EventsPage /> : <Navigate to="/" replace />} />
+              <Route path="/events/:slug/plan" element={FEATURE_EVENTS_ENABLED ? <EventPage /> : <Navigate to="/" replace />} />
+              <Route path="/events/:slug" element={FEATURE_EVENTS_ENABLED ? <EventPage /> : <Navigate to="/" replace />} />
+              <Route path="/things-to-do/events" element={<Navigate to="/events" replace />} />
+              <Route path="/things-to-do/events/:slug" element={<LegacyEventRedirect />} />
               <Route path="/things-to-do/restaurants" element={thing(<RestaurantsList />)} />
               <Route path="/things-to-do/restaurants/:slug" element={thing(<RestaurantDetail />)} />
               <Route path="/things-to-do/in/:destinationSlug" element={thing(<ThingsInDestination />)} />

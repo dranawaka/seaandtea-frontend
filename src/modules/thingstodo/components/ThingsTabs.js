@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 
 const TABS = [
   { href: '/things-to-do/activities', label: 'Activities' },
-  { href: '/things-to-do/events', label: 'Events' },
+  { href: '/events', label: 'Events' },
   { href: '/things-to-do/restaurants', label: 'Restaurants' }
 ];
 

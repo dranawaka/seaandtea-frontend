@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAccount } from '../context/AccountContext';
 import { useTheme } from '../context/ThemeContext';
 import { getUnreadCountApi } from '../config/api';
-import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED } from '../config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
 import { useUnread } from '../context/UnreadContext';
 import { TOUR_CATEGORIES } from '../data/destinations';
 
@@ -42,6 +42,7 @@ const Navbar = () => {
   const navigation = [
     { name: 'Articles', href: '/articles' },
     ...(FEATURE_THINGS_TO_DO_ENABLED ? [{ name: 'Things to do', href: '/things-to-do' }] : []),
+    ...(FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : []),
     { name: 'Shop', href: '/shop' },
   ];
 

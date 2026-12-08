@@ -1,11 +1,5 @@
 const HOST = 'https://www.seaandtea.com';
 
-const STATUS = {
-  CONFIRMED: 'https://schema.org/EventScheduled',
-  CANCELLED: 'https://schema.org/EventCancelled',
-  RESCHEDULED: 'https://schema.org/EventRescheduled'
-};
-
 const PRICE = { BUDGET: '$', MID: '$$', UPSCALE: '$$$' };
 
 function compact(value) {
@@ -20,32 +14,7 @@ function compact(value) {
 }
 
 function buildEventJsonLd(event, occurrence) {
-  if (!occurrence || occurrence.dateStatus !== 'CONFIRMED' || !occurrence.startDate) return null;
-  const start = occurrence.startTime
-    ? `${occurrence.startDate}T${occurrence.startTime}+05:30`
-    : occurrence.startDate;
-  return compact({
-    '@context': 'https://schema.org',
-    '@type': 'Event',
-    name: event.name,
-    startDate: start,
-    endDate: occurrence.endDate || undefined,
-    eventStatus: STATUS[occurrence.dateStatus] || STATUS.CONFIRMED,
-    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    location: {
-      '@type': 'Place',
-      name: event.venueName || (event.destination && event.destination.name) || 'Sri Lanka',
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: event.destination && event.destination.name,
-        addressCountry: 'LK'
-      }
-    },
-    description: event.description || event.summary,
-    image: event.heroImageUrl,
-    url: `${HOST}/things-to-do/events/${event.slug}`,
-    offers: occurrence.ticketUrl ? { '@type': 'Offer', url: occurrence.ticketUrl } : undefined
-  });
+  return require('../../events/utils/seo').buildEventJsonLd(event, occurrence);
 }
 
 function buildAttractionJsonLd(activity) {

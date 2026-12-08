@@ -53,7 +53,7 @@ const EventCard = ({ event }) => {
       </div>
       <div className="min-w-0">
         <h3 className="text-lg font-semibold text-gray-900">
-          <Link to={`/things-to-do/events/${event.slug}`} className="focus-visible:ring-2 focus-visible:ring-primary-500">
+          <Link to={`/events/${event.slug}`} className="focus-visible:ring-2 focus-visible:ring-primary-500">
             {event.name}
           </Link>
         </h3>
