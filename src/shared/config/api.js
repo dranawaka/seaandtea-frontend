@@ -1,3 +1,11 @@
+import {
+  clearCatalogCache,
+  isCatalogRead,
+  isCatalogWrite,
+  readCatalogCache,
+  writeCatalogCache
+} from './readCache';
+
 // API Configuration
 // Swagger UI: http://localhost:8080/api/v1/swagger-ui/index.html
 const localBaseUrl = 'http://localhost:8080/api/v1';
@@ -1650,6 +1658,18 @@ const appendQuery = (query) => {
 const thingsRequest = async (path, options = {}) => {
   const { method = 'GET', token, body, signal, query, nullOn404 = false, formData } = options;
   const url = `${API_CONFIG.BASE_URL}${path}${appendQuery(query)}`;
+  const cacheable = isCatalogRead(method, url, token);
+  if (cacheable) {
+    const cached = readCatalogCache(url);
+    if (cached !== undefined) {
+      if (signal?.aborted) {
+        const aborted = new Error('Aborted');
+        aborted.name = 'AbortError';
+        throw aborted;
+      }
+      return cached;
+    }
+  }
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -1669,7 +1689,8 @@ const thingsRequest = async (path, options = {}) => {
       method,
       headers,
       body: formData || (body !== undefined ? JSON.stringify(body) : undefined),
-      signal: controller.signal
+      signal: controller.signal,
+      cache: cacheable ? 'no-store' : 'default'
     });
     if (response.status === 404 && nullOn404) return null;
     if (!response.ok) {
@@ -1690,9 +1711,15 @@ const thingsRequest = async (path, options = {}) => {
       if (errorFlags) error.flags = errorFlags;
       throw error;
     }
-    if (response.status === 204) return null;
+    if (response.status === 204) {
+      if (isCatalogWrite(method, url)) clearCatalogCache();
+      return null;
+    }
     const text = await response.text();
-    return text ? JSON.parse(text) : null;
+    const parsed = text ? JSON.parse(text) : null;
+    if (cacheable) writeCatalogCache(url, parsed);
+    if (isCatalogWrite(method, url)) clearCatalogCache();
+    return parsed;
   } catch (error) {
     if (error.name === 'AbortError') {
       if (!timedOut) {
