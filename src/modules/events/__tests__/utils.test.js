@@ -1,4 +1,5 @@
 const dates = require('../utils/dates');
+const presentation = require('../utils/presentation');
 const calendar = require('../utils/calendar');
 const maps = require('../utils/maps');
 const price = require('../utils/price');
@@ -140,4 +141,23 @@ test('JSON-LD is valid only for confirmed, cancelled and rescheduled dates', () 
   expect(JSON.parse(script).name).toBe('Vesak');
   const island = seo.buildEventJsonLd({ ...event, islandWide: true, venueName: 'Ignored' }, { dateStatus: 'CONFIRMED', startDate: '2027-05-19' });
   expect(island.location.name).toBe('Sri Lanka');
+});
+
+test('listing cards read the next occurrence when the full list is absent', () => {
+  const facts = presentation.eventCardFacts({
+    name: 'Vesak',
+    type: 'RELIGIOUS_FESTIVAL',
+    free: true,
+    islandWide: true,
+    nextOccurrence: { startDate: '2027-05-19', dateStatus: 'CONFIRMED', startTime: '18:30' }
+  });
+  expect(facts.badge).toEqual({ month: 'MAY', day: '19', year: '2027' });
+  expect(facts.when).toContain('19');
+  expect(facts.place).toBe('Island-wide');
+  expect(facts.priceLabel).toBe('Free');
+  expect(facts.view.chip).toBe('Confirmed');
+  const open = presentation.eventCardFacts({ name: 'Perahera', type: 'CULTURAL', typicalStartMonth: 8, nextOccurrence: { dateStatus: 'EXPECTED' } });
+  expect(open.badge.month).toBe('USUAL');
+  expect(open.badge.day).toBe('Aug');
+  expect(open.view.showDate).toBe(false);
 });
