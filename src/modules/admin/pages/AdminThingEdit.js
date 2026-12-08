@@ -54,6 +54,7 @@ const blank = (type) => {
       heroImageCredit: '',
       heroFocusX: 50,
       heroFocusY: 50,
+      images: [],
       officialUrl: '',
       etiquetteNote: '',
       crowdNote: '',
@@ -102,6 +103,21 @@ function fromEntity(type, entity) {
     base.tags = Array.isArray(entity.tags) ? entity.tags.join(', ') : (entity.tags || '');
     base.heroFocusX = entity.heroFocusX == null ? 50 : Number(entity.heroFocusX);
     base.heroFocusY = entity.heroFocusY == null ? 50 : Number(entity.heroFocusY);
+    const images = (entity.images || []).map((item) => ({
+      url: item.url,
+      altText: item.altText || '',
+      credit: item.credit || '',
+      displayWidth: item.displayWidth == null ? 100 : Number(item.displayWidth)
+    })).filter((item) => item.url);
+    if (entity.heroImageUrl && !images.some((item) => item.url === entity.heroImageUrl)) {
+      images.unshift({
+        url: entity.heroImageUrl,
+        altText: entity.heroImageAlt || '',
+        credit: entity.heroImageCredit || '',
+        displayWidth: 100
+      });
+    }
+    base.images = images;
     base.free = entity.free == null ? '' : entity.free;
   }
   if (type === 'restaurants') {
@@ -157,6 +173,12 @@ function payload(type, form) {
       tags: String(form.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean),
       heroImageAlt: form.heroImageAlt || null,
       heroImageCredit: form.heroImageCredit || null,
+      images: (form.images || []).filter((item) => item.url).slice(0, 8).map((item) => ({
+        url: item.url,
+        altText: item.altText || null,
+        credit: item.credit || null,
+        displayWidth: item.displayWidth == null ? 100 : Number(item.displayWidth)
+      })),
       heroFocusX: form.heroFocusX == null || form.heroFocusX === '' ? 50 : Number(form.heroFocusX),
       heroFocusY: form.heroFocusY == null || form.heroFocusY === '' ? 50 : Number(form.heroFocusY),
       officialUrl: form.officialUrl,
@@ -315,14 +337,19 @@ const AdminThingEdit = () => {
   };
 
   return (
-    <AdminShell title={isNew ? 'New item' : 'Edit item'} description={pretty(type)}>
+    <AdminShell
+      title={type === 'events' ? (isNew ? 'New event' : 'Manage event') : (isNew ? 'New item' : 'Edit item')}
+      description={type === 'events' ? 'Festivals, concerts, and matches in Sri Lanka' : pretty(type)}
+    >
       <Link to="/admin/things-to-do" className="mb-4 inline-flex items-center text-sm font-semibold text-primary-800">
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" /> Back
       </Link>
       {loading ? <p>Loading…</p> : (
-        <form className="space-y-4 rounded-xl bg-white p-5" onSubmit={(event) => { event.preventDefault(); save(type === 'events' ? 'keep' : false); }}>
+        <form className={type === 'events' ? 'space-y-4' : 'space-y-4 rounded-xl bg-white p-5'} onSubmit={(event) => { event.preventDefault(); save(type === 'events' ? 'keep' : false); }}>
           {message && <p className="text-sm text-gray-900" role="status">{message}</p>}
           {form.needsVerification && <p className="rounded-md bg-amber-100 px-3 py-2 text-sm text-gray-900">{form.needsVerification}</p>}
+          {type !== 'events' && (
+          <>
           <Field id="thing-title" label={type === 'activities' ? 'Title' : 'Name'} error={errors.title}>
             <input id="thing-title" aria-describedby={errors.title ? 'thing-title-error' : undefined} className={inputClass} value={title || ''} onChange={(event) => {
               const value = event.target.value;
@@ -348,6 +375,8 @@ const AdminThingEdit = () => {
           <Field id="thing-description" label="Description">
             <textarea id="thing-description" className={inputClass} rows={8} value={form.description || ''} onChange={(event) => set('description', event.target.value)} />
           </Field>
+          </>
+          )}
           {type === 'activities' && (
             <>
               <Field id="thing-category" label="Category">
@@ -373,7 +402,20 @@ const AdminThingEdit = () => {
             </>
           )}
           {type === 'events' && (
-            <EventFields form={form} set={set} errors={errors} savedId={savedId} token={token} />
+            <EventFields
+              form={form}
+              set={set}
+              errors={errors}
+              places={places}
+              savedId={savedId}
+              token={token}
+              saving={saving}
+              hasSource={hasSource}
+              markVerified={markVerified}
+              onMarkVerified={setMarkVerified}
+              onDraft={() => save('draft')}
+              onPublish={() => save(true)}
+            />
           )}
           {type === 'restaurants' && (
             <>
@@ -407,27 +449,28 @@ const AdminThingEdit = () => {
               </Field>
             </>
           )}
-          <SourcesEditor sources={form.sources || []} onChange={(sources) => set('sources', sources)} />
-          {errors.sources && <p className="text-sm text-red-700">{errors.sources}</p>}
           {type !== 'events' && (
-            <ImagePicker
-              value={form.heroImageUrl ? [form.heroImageUrl] : []}
-              onChange={(urls) => set('heroImageUrl', urls[0] || '')}
-              maxFiles={1}
-              enableUpload={Boolean(savedId)}
-              onUpload={savedId ? (file) => uploadThingImage(type, savedId, file, token) : null}
-              label="Image"
-            />
+            <>
+              <SourcesEditor sources={form.sources || []} onChange={(sources) => set('sources', sources)} />
+              {errors.sources && <p className="text-sm text-red-700">{errors.sources}</p>}
+              <ImagePicker
+                value={form.heroImageUrl ? [form.heroImageUrl] : []}
+                onChange={(urls) => set('heroImageUrl', urls[0] || '')}
+                maxFiles={1}
+                enableUpload={Boolean(savedId)}
+                onUpload={savedId ? (file) => uploadThingImage(type, savedId, file, token) : null}
+                label="Image"
+              />
+              <label className="flex items-center gap-2 text-sm text-gray-900">
+                <input type="checkbox" checked={markVerified} onChange={(event) => setMarkVerified(event.target.checked)} />
+                Mark as verified today
+              </label>
+              <div className="flex flex-wrap gap-3">
+                <button type="submit" className="btn-outline min-h-[44px]" disabled={saving}>Save as draft</button>
+                <button type="button" className="btn-primary min-h-[44px]" disabled={saving || !hasSource} onClick={() => save(true)}>Publish</button>
+              </div>
+            </>
           )}
-          <label className="flex items-center gap-2 text-sm text-gray-900">
-            <input type="checkbox" checked={markVerified} onChange={(event) => setMarkVerified(event.target.checked)} />
-            Mark as verified today
-          </label>
-          <div className="flex flex-wrap gap-3">
-            {type === 'events' && <button type="submit" className="btn-primary min-h-[44px]" disabled={saving}>Save</button>}
-            <button type={type === 'events' ? 'button' : 'submit'} className="btn-outline min-h-[44px]" disabled={saving} onClick={type === 'events' ? () => save('draft') : undefined}>Save as draft</button>
-            <button type="button" className="btn-primary min-h-[44px]" disabled={saving || !hasSource} onClick={() => save(true)}>Publish</button>
-          </div>
         </form>
       )}
     </AdminShell>

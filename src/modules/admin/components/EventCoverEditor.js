@@ -3,7 +3,7 @@ import { coverPosition } from '../../events/utils/cover';
 
 const clamp = (value) => Math.min(100, Math.max(0, Math.round(Number(value) || 0)));
 
-const EventCoverEditor = ({ url, alt, focusX, focusY, onChange }) => {
+const EventCoverEditor = ({ url, alt, focusX, focusY, displayWidth = 100, onChange }) => {
   const frame = useRef(null);
   const onPointerDown = (event) => {
     if (!url || !frame.current) return;
@@ -25,13 +25,12 @@ const EventCoverEditor = ({ url, alt, focusX, focusY, onChange }) => {
   };
   return (
     <div>
-      <p className="text-sm font-medium text-gray-900">Cover</p>
-      <p className="mt-1 text-sm text-gray-600">Drag the photo, or use the sliders, to choose what stays in the public frame.</p>
+      <p className="text-sm text-gray-600">Drag the cover, or use the sliders, to choose what stays in the public frame. Click a photo below to see the whole image.</p>
       <div
         ref={frame}
-        className="relative mt-2 aspect-[5/2] overflow-hidden rounded-xl bg-gradient-to-br from-primary-900 to-primary-600"
+        className="relative mt-2 aspect-[5/2] max-w-full overflow-hidden rounded-xl bg-gradient-to-br from-primary-900 to-primary-600"
         onPointerDown={onPointerDown}
-        style={{ touchAction: 'none', cursor: url ? 'grab' : 'default' }}
+        style={{ width: `${displayWidth}%`, touchAction: 'none', cursor: url ? 'grab' : 'default' }}
       >
         {url ? (
           <img src={url} alt={alt || ''} className="pointer-events-none h-full w-full select-none object-cover" style={{ objectPosition: coverPosition({ heroFocusX: focusX, heroFocusY: focusY }) }} draggable="false" />

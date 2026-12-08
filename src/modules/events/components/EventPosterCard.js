@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays } from 'lucide-react';
 import { pickOccurrence } from '../utils/dates';
@@ -8,15 +8,19 @@ import PriceChip from './PriceChip';
 import StatusChip from './StatusChip';
 import TypePill from './TypePill';
 import { coverPosition } from '../utils/cover';
+import Lightbox from './Lightbox';
 
 const EventPosterCard = ({ event }) => {
+  const [open, setOpen] = useState(false);
   const occurrence = pickOccurrence(event);
   const view = statusView(event, occurrence);
   return (
     <article className="card-modern overflow-hidden">
       <div className="relative aspect-[4/3] bg-gradient-to-br from-primary-900 to-primary-600">
         {event.heroImageUrl ? (
-          <img src={event.heroImageUrl} alt={event.heroImageAlt || ''} width="640" height="480" className="h-full w-full object-cover" style={{ objectPosition: coverPosition(event) }} />
+          <button type="button" className="block h-full w-full" onClick={() => setOpen(true)} aria-label={`View complete image of ${event.name}`}>
+            <img src={event.heroImageUrl} alt="" width="640" height="480" className="h-full w-full object-cover" style={{ objectPosition: coverPosition(event) }} />
+          </button>
         ) : (
           <CalendarDays aria-hidden="true" className="absolute left-4 top-4 h-10 w-10 text-white/80" />
         )}
@@ -33,6 +37,14 @@ const EventPosterCard = ({ event }) => {
           <PriceChip event={event} />
         </div>
       </div>
+      {open && event.heroImageUrl && (
+        <Lightbox
+          images={[{ url: event.heroImageUrl, alt: event.heroImageAlt || event.name, credit: event.heroImageCredit }]}
+          index={0}
+          onClose={() => setOpen(false)}
+          onIndex={() => {}}
+        />
+      )}
     </article>
   );
 };

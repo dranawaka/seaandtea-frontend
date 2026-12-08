@@ -66,6 +66,8 @@ test('event editor loads the saved event and keeps the cover position on save', 
   renderEditor();
 
   expect(await screen.findByDisplayValue('Ravenz 2.0')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Event information' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Your progress' })).toBeInTheDocument();
   expect(screen.getByDisplayValue('Chill Bay Restaurant')).toBeInTheDocument();
   expect(screen.getByLabelText('Destination')).toHaveValue('wennappuwa');
   expect(screen.getByRole('img', { name: 'Poster for Ravenz 2.0' })).toHaveAttribute('src', '/images/events/ravenz-2-wennappuwa.jpg');
@@ -73,6 +75,7 @@ test('event editor loads the saved event and keeps the cover position on save', 
   expect(screen.getByDisplayValue('2026-12-12')).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Horizontal'), { target: { value: '20' } });
+  fireEvent.change(screen.getByLabelText('Display size'), { target: { value: '70' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
   expect(await screen.findByText('Saved.')).toBeInTheDocument();
@@ -83,4 +86,7 @@ test('event editor loads the saved event and keeps the cover position on save', 
   expect(body.venueName).toBe('Chill Bay Restaurant');
   expect(body.destinationSlug).toBe('wennappuwa');
   expect(body.occurrences[0].startTime).toBe('11:30');
+  expect(body.images).toEqual([
+    expect.objectContaining({ url: '/images/events/ravenz-2-wennappuwa.jpg', displayWidth: 70 })
+  ]);
 });

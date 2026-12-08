@@ -15,15 +15,15 @@ const SourcesEditor = ({ sources, onChange }) => {
           <div key={index} className="grid gap-2 rounded-md border border-gray-200 p-3 md:grid-cols-4">
             <label className="text-sm text-gray-900 md:col-span-2">
               URL
-              <input aria-label={`Source ${index + 1} URL`} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2" value={source.url} onChange={(event) => update(index, 'url', event.target.value)} />
+              <input aria-label={`Source ${index + 1} URL`} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5" value={source.url} onChange={(event) => update(index, 'url', event.target.value)} />
             </label>
             <label className="text-sm text-gray-900">
               Label
-              <input aria-label={`Source ${index + 1} label`} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2" value={source.label || ''} onChange={(event) => update(index, 'label', event.target.value)} />
+              <input aria-label={`Source ${index + 1} label`} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5" value={source.label || ''} onChange={(event) => update(index, 'label', event.target.value)} />
             </label>
             <label className="text-sm text-gray-900">
               Kind
-              <select aria-label={`Source ${index + 1} kind`} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2" value={source.kind || 'PRIMARY'} onChange={(event) => update(index, 'kind', event.target.value)}>
+              <select aria-label={`Source ${index + 1} kind`} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5" value={source.kind || 'PRIMARY'} onChange={(event) => update(index, 'kind', event.target.value)}>
                 <option value="PRIMARY">Primary</option>
                 <option value="SECONDARY">Secondary</option>
               </select>
