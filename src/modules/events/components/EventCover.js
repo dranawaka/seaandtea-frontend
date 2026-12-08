@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import OptimizedImage from '../../../shared/components/OptimizedImage';
+import { coverPosition } from '../utils/cover';
 import DateBlock from './DateBlock';
 import Lightbox from './Lightbox';
 
@@ -21,7 +22,7 @@ const EventCover = ({ event, occurrence }) => {
   return (
     <div>
       <button type="button" className="block w-full text-left" onClick={() => images.length > 1 && setOpen(true)} aria-label={images.length > 1 ? 'View larger image' : event.heroImageAlt || event.name}>
-        <OptimizedImage src={event.heroImageUrl} alt={event.heroImageAlt || event.name} width={1280} height={512} priority className="aspect-[4/3] w-full rounded-2xl object-cover lg:aspect-[5/2]" />
+        <OptimizedImage src={event.heroImageUrl} alt={event.heroImageAlt || event.name} width={1280} height={512} priority className="aspect-[4/3] w-full rounded-2xl object-cover lg:aspect-[5/2]" style={{ objectPosition: coverPosition(event) }} />
       </button>
       {event.heroImageCredit && <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">{event.heroImageCredit}</p>}
       {open && <Lightbox images={images} index={0} onClose={() => setOpen(false)} onIndex={() => {}} />}

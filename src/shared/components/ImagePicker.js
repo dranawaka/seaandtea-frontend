@@ -41,8 +41,8 @@ const ImagePicker = ({
   const addUrl = (url) => {
     const trimmed = (url || '').trim();
     if (!trimmed) return;
-    if (!/^https?:\/\//i.test(trimmed)) {
-      setUploadError('Please enter a valid URL (http or https)');
+    if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith('/')) {
+      setUploadError('Use an https URL or a site path starting with /');
       return;
     }
     if (urls.length >= maxFiles) {
@@ -247,7 +247,7 @@ const ImagePicker = ({
             className="flex items-center gap-3 p-2 bg-gray-50 rounded-md"
           >
             <div className="flex-shrink-0 w-14 h-14 rounded border border-gray-200 bg-white overflow-hidden">
-              {url.startsWith('data:') || url.startsWith('http') ? (
+              {url.startsWith('data:') || url.startsWith('http') || url.startsWith('/') ? (
                 <img src={url} alt="" className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">

@@ -24,6 +24,7 @@ const OptimizedImage = ({
   height,
   onLoad,
   onError,
+  style,
 }) => {
   const srcSet = sliderWebpSrcSet(src, widths);
   const imageLoading = loading || (priority ? 'eager' : 'lazy');
@@ -41,6 +42,7 @@ const OptimizedImage = ({
       fetchpriority={fetchpriority}
       onLoad={onLoad}
       onError={onError}
+      style={style}
     />
   );
 

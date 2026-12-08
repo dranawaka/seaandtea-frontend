@@ -42,6 +42,8 @@ Changesets:
 - `014-event-interest`
 - `014-booking-event-occurrence`
 
+Admin event and activity pages return the record itself. A Hibernate proxy in that JSON made the editor request fail, so the form stayed empty. The destination is now plain `slug` and `name` fields. Cover position is `hero_focus_x` and `hero_focus_y` on `events` (0–100), changeset `015-event-hero-focus` in `015-event-hero-focus.xml`. Liquibase has to run once so those columns exist before the new API starts.
+
 ## Seed
 
 Classpath file: `seaandtea-thingstodo/src/main/resources/seed/events-seed.json`

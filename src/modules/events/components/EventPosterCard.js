@@ -7,6 +7,7 @@ import DateBlock from './DateBlock';
 import PriceChip from './PriceChip';
 import StatusChip from './StatusChip';
 import TypePill from './TypePill';
+import { coverPosition } from '../utils/cover';
 
 const EventPosterCard = ({ event }) => {
   const occurrence = pickOccurrence(event);
@@ -15,7 +16,7 @@ const EventPosterCard = ({ event }) => {
     <article className="card-modern overflow-hidden">
       <div className="relative aspect-[4/3] bg-gradient-to-br from-primary-900 to-primary-600">
         {event.heroImageUrl ? (
-          <img src={event.heroImageUrl} alt={event.heroImageAlt || ''} width="640" height="480" className="h-full w-full object-cover" />
+          <img src={event.heroImageUrl} alt={event.heroImageAlt || ''} width="640" height="480" className="h-full w-full object-cover" style={{ objectPosition: coverPosition(event) }} />
         ) : (
           <CalendarDays aria-hidden="true" className="absolute left-4 top-4 h-10 w-10 text-white/80" />
         )}

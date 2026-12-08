@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import AdminShell from '../components/AdminShell';
-import EventOccurrencesEditor from '../components/EventOccurrencesEditor';
+import EventFields from '../components/EventFields';
 import MonthPicker from '../components/MonthPicker';
 import SourcesEditor from '../components/SourcesEditor';
 import ImagePicker from '../../../shared/components/ImagePicker';
@@ -21,14 +21,10 @@ import {
   CUISINES,
   DIFFICULTIES,
   DIETARY,
-  EVENT_TYPES,
   PRICE_TIERS,
-  RECURRENCE,
-  TRADITIONS,
   pretty,
   slugify
 } from '../../thingstodo/utils/labels';
-import { monthName } from '../../thingstodo/utils/season';
 
 const blank = (type) => {
   const shared = { slug: '', summary: '', description: '', destinationSlug: '', heroImageUrl: '', seoTitle: '', seoDescription: '', needsVerification: '', status: 'DRAFT', sources: [], latitude: '', longitude: '' };
@@ -56,6 +52,8 @@ const blank = (type) => {
       tags: '',
       heroImageAlt: '',
       heroImageCredit: '',
+      heroFocusX: 50,
+      heroFocusY: 50,
       officialUrl: '',
       etiquetteNote: '',
       crowdNote: '',
@@ -102,6 +100,9 @@ function fromEntity(type, entity) {
       notes: item.notes || ''
     }));
     base.tags = Array.isArray(entity.tags) ? entity.tags.join(', ') : (entity.tags || '');
+    base.heroFocusX = entity.heroFocusX == null ? 50 : Number(entity.heroFocusX);
+    base.heroFocusY = entity.heroFocusY == null ? 50 : Number(entity.heroFocusY);
+    base.free = entity.free == null ? '' : entity.free;
   }
   if (type === 'restaurants') {
     base.cuisines = entity.cuisines || [];
@@ -156,6 +157,8 @@ function payload(type, form) {
       tags: String(form.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean),
       heroImageAlt: form.heroImageAlt || null,
       heroImageCredit: form.heroImageCredit || null,
+      heroFocusX: form.heroFocusX == null || form.heroFocusX === '' ? 50 : Number(form.heroFocusX),
+      heroFocusY: form.heroFocusY == null || form.heroFocusY === '' ? 50 : Number(form.heroFocusY),
       officialUrl: form.officialUrl,
       etiquetteNote: form.etiquetteNote,
       crowdNote: form.crowdNote,
@@ -277,13 +280,15 @@ const AdminThingEdit = () => {
     return Object.keys(next).length === 0;
   };
 
-  const save = async (publishing) => {
-    if (!validate(publishing)) return;
+  const save = async (mode) => {
+    const publishing = mode === true || mode === 'publish';
+    const drafting = mode === false || mode === 'draft';
+    const nextStatus = publishing ? 'PUBLISHED' : drafting ? 'DRAFT' : (form.status || 'DRAFT');
+    if (!validate(nextStatus === 'PUBLISHED')) return;
     setSaving(true);
     setMessage('');
     try {
-      const body = payload(type, { ...form, status: publishing ? form.status : (form.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT') });
-      if (!publishing) body.status = 'DRAFT';
+      const body = payload(type, { ...form, status: nextStatus });
       const saved = isNew && !savedId
         ? await adminCreateThing(type, body, token)
         : await adminUpdateThing(type, savedId || id, body, token);
@@ -294,7 +299,8 @@ const AdminThingEdit = () => {
       } else if (markVerified) {
         await adminSetThingStatus(type, nextId, { status: body.status || 'DRAFT', markVerified: true }, token);
       }
-      setMessage(publishing ? 'Published.' : 'Saved as draft.');
+      setForm((current) => ({ ...current, status: nextStatus }));
+      setMessage(publishing ? 'Published.' : drafting ? 'Saved as draft.' : 'Saved.');
       if (isNew) navigate(`/admin/things-to-do/${type}/${nextId}/edit`, { replace: true });
     } catch (error) {
       if (error.status === 401) {
@@ -314,7 +320,7 @@ const AdminThingEdit = () => {
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" /> Back
       </Link>
       {loading ? <p>Loading…</p> : (
-        <form className="space-y-4 rounded-xl bg-white p-5" onSubmit={(event) => { event.preventDefault(); save(false); }}>
+        <form className="space-y-4 rounded-xl bg-white p-5" onSubmit={(event) => { event.preventDefault(); save(type === 'events' ? 'keep' : false); }}>
           {message && <p className="text-sm text-gray-900" role="status">{message}</p>}
           {form.needsVerification && <p className="rounded-md bg-amber-100 px-3 py-2 text-sm text-gray-900">{form.needsVerification}</p>}
           <Field id="thing-title" label={type === 'activities' ? 'Title' : 'Name'} error={errors.title}>
@@ -331,6 +337,9 @@ const AdminThingEdit = () => {
             <select id="thing-destination" className={inputClass} value={form.destinationSlug} onChange={(event) => set('destinationSlug', event.target.value)}>
               <option value="">Choose</option>
               {places.map((place) => <option key={place.slug} value={place.slug}>{place.name}</option>)}
+              {form.destinationSlug && !places.some((place) => place.slug === form.destinationSlug) && (
+                <option value={form.destinationSlug}>{form.destinationSlug}</option>
+              )}
             </select>
           </Field>
           <Field id="thing-summary" label="Summary" error={errors.summary}>
@@ -364,118 +373,7 @@ const AdminThingEdit = () => {
             </>
           )}
           {type === 'events' && (
-            <>
-              <Field id="thing-type" label="Type">
-                <select id="thing-type" className={inputClass} value={form.type} onChange={(event) => set('type', event.target.value)}>
-                  {EVENT_TYPES.map((item) => <option key={item} value={item}>{pretty(item)}</option>)}
-                </select>
-              </Field>
-              <Field id="thing-tradition" label="Tradition">
-                <select id="thing-tradition" className={inputClass} value={form.tradition} onChange={(event) => set('tradition', event.target.value)}>
-                  {TRADITIONS.map((item) => <option key={item} value={item}>{pretty(item)}</option>)}
-                </select>
-              </Field>
-              <Field id="thing-recurrence" label="Recurrence">
-                <select id="thing-recurrence" className={inputClass} value={form.recurrenceType} onChange={(event) => set('recurrenceType', event.target.value)}>
-                  {RECURRENCE.map((item) => <option key={item} value={item}>{pretty(item)}</option>)}
-                </select>
-              </Field>
-              <Field id="thing-typical-start" label="Typical start month">
-                <select id="thing-typical-start" className={inputClass} value={form.typicalStartMonth || ''} onChange={(event) => set('typicalStartMonth', event.target.value)}>
-                  <option value="">Not set</option>
-                  {Array.from({ length: 12 }, (_, index) => (
-                    <option key={index + 1} value={index + 1}>{monthName(index + 1)}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field id="thing-typical-end" label="Typical end month">
-                <select id="thing-typical-end" className={inputClass} value={form.typicalEndMonth || ''} onChange={(event) => set('typicalEndMonth', event.target.value)}>
-                  <option value="">Not set</option>
-                  {Array.from({ length: 12 }, (_, index) => (
-                    <option key={index + 1} value={index + 1}>{monthName(index + 1)}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field id="thing-duration" label="Typical duration (days)">
-                <input id="thing-duration" className={inputClass} type="number" min="1" value={form.typicalDurationDays ?? ''} onChange={(event) => set('typicalDurationDays', event.target.value)} />
-              </Field>
-              <Field id="thing-poya" label="Poya name">
-                <input id="thing-poya" className={inputClass} value={form.poyaName || ''} onChange={(event) => set('poyaName', event.target.value)} />
-              </Field>
-              <Field id="thing-venue" label="Venue name">
-                <input id="thing-venue" className={inputClass} value={form.venueName || ''} onChange={(event) => set('venueName', event.target.value)} />
-              </Field>
-              <Field id="thing-venue-address" label="Venue address">
-                <input id="thing-venue-address" className={inputClass} value={form.venueAddress || ''} onChange={(event) => set('venueAddress', event.target.value)} />
-              </Field>
-              <label className="flex items-center gap-2 text-sm text-gray-900">
-                <input type="checkbox" checked={Boolean(form.islandWide)} onChange={(event) => set('islandWide', event.target.checked)} />
-                Held across the island
-              </label>
-              <Field id="thing-map" label="Map query">
-                <input id="thing-map" className={inputClass} value={form.mapQuery || ''} onChange={(event) => set('mapQuery', event.target.value)} />
-              </Field>
-              <Field id="thing-organiser" label="Organiser name">
-                <input id="thing-organiser" className={inputClass} value={form.organizerName || ''} onChange={(event) => set('organizerName', event.target.value)} />
-              </Field>
-              <Field id="thing-organiser-type" label="Organiser type">
-                <select id="thing-organiser-type" className={inputClass} value={form.organizerType || ''} onChange={(event) => set('organizerType', event.target.value)}>
-                  <option value="">Not set</option>
-                  {['TEMPLE', 'FESTIVAL_ORGANISER', 'SPORTS_BODY', 'VENUE', 'COMMUNITY', 'OTHER'].map((item) => <option key={item} value={item}>{pretty(item)}</option>)}
-                </select>
-              </Field>
-              <Field id="thing-organiser-url" label="Organiser URL (https)">
-                <input id="thing-organiser-url" className={inputClass} value={form.organizerUrl || ''} onChange={(event) => set('organizerUrl', event.target.value)} />
-              </Field>
-              <Field id="thing-free" label="Price">
-                <select id="thing-free" className={inputClass} value={form.free === true || form.free === 'true' ? 'true' : form.free === false || form.free === 'false' ? 'false' : ''} onChange={(event) => set('free', event.target.value)}>
-                  <option value="">Price not published</option>
-                  <option value="true">Free</option>
-                  <option value="false">Ticketed</option>
-                </select>
-              </Field>
-              <Field id="thing-price-from" label="Price from">
-                <input id="thing-price-from" className={inputClass} type="number" value={form.priceFrom ?? ''} onChange={(event) => set('priceFrom', event.target.value)} />
-              </Field>
-              <Field id="thing-currency" label="Currency">
-                <input id="thing-currency" className={inputClass} maxLength={3} value={form.priceCurrency || ''} onChange={(event) => set('priceCurrency', event.target.value.toUpperCase())} />
-              </Field>
-              <Field id="thing-price-note" label="Price note">
-                <input id="thing-price-note" className={inputClass} value={form.priceNote || ''} onChange={(event) => set('priceNote', event.target.value)} />
-              </Field>
-              <Field id="thing-tags" label="Tags">
-                <input id="thing-tags" className={inputClass} value={form.tags || ''} onChange={(event) => set('tags', event.target.value)} placeholder="procession, family-friendly" />
-              </Field>
-              <Field id="thing-alt" label="Cover alt text">
-                <input id="thing-alt" className={inputClass} value={form.heroImageAlt || ''} onChange={(event) => set('heroImageAlt', event.target.value)} />
-              </Field>
-              <Field id="thing-credit" label="Cover credit">
-                <input id="thing-credit" className={inputClass} value={form.heroImageCredit || ''} onChange={(event) => set('heroImageCredit', event.target.value)} />
-              </Field>
-              {form.slug && <a className="text-sm underline" href={`/events/${form.slug}`} target="_blank" rel="noreferrer">Open public page</a>}
-              <Field id="thing-official" label="Official URL">
-                <input id="thing-official" className={inputClass} value={form.officialUrl || ''} onChange={(event) => set('officialUrl', event.target.value)} />
-              </Field>
-              <Field id="thing-etiquette" label="Etiquette note">
-                <textarea id="thing-etiquette" className={inputClass} rows={3} value={form.etiquetteNote || ''} onChange={(event) => set('etiquetteNote', event.target.value)} />
-              </Field>
-              <Field id="thing-crowd" label="Crowd note">
-                <textarea id="thing-crowd" className={inputClass} rows={3} value={form.crowdNote || ''} onChange={(event) => set('crowdNote', event.target.value)} />
-              </Field>
-              <Field id="thing-latitude" label="Latitude">
-                <input id="thing-latitude" className={inputClass} type="number" step="any" value={form.latitude ?? ''} onChange={(event) => set('latitude', event.target.value)} />
-              </Field>
-              <Field id="thing-longitude" label="Longitude">
-                <input id="thing-longitude" className={inputClass} type="number" step="any" value={form.longitude ?? ''} onChange={(event) => set('longitude', event.target.value)} />
-              </Field>
-              <Field id="thing-seo-title" label="SEO title">
-                <input id="thing-seo-title" className={inputClass} maxLength={120} value={form.seoTitle || ''} onChange={(event) => set('seoTitle', event.target.value)} />
-              </Field>
-              <Field id="thing-seo-description" label="SEO description">
-                <textarea id="thing-seo-description" className={inputClass} maxLength={300} rows={3} value={form.seoDescription || ''} onChange={(event) => set('seoDescription', event.target.value)} />
-              </Field>
-              <EventOccurrencesEditor occurrences={form.occurrences || []} error={errors.occurrences} onChange={(occurrences) => set('occurrences', occurrences)} />
-            </>
+            <EventFields form={form} set={set} errors={errors} savedId={savedId} token={token} />
           )}
           {type === 'restaurants' && (
             <>
@@ -511,20 +409,23 @@ const AdminThingEdit = () => {
           )}
           <SourcesEditor sources={form.sources || []} onChange={(sources) => set('sources', sources)} />
           {errors.sources && <p className="text-sm text-red-700">{errors.sources}</p>}
-          <ImagePicker
-            value={form.heroImageUrl ? [form.heroImageUrl] : []}
-            onChange={(urls) => set('heroImageUrl', urls[0] || '')}
-            maxFiles={1}
-            enableUpload={Boolean(savedId)}
-            onUpload={savedId ? (file) => uploadThingImage(type, savedId, file, token) : null}
-            label="Image"
-          />
+          {type !== 'events' && (
+            <ImagePicker
+              value={form.heroImageUrl ? [form.heroImageUrl] : []}
+              onChange={(urls) => set('heroImageUrl', urls[0] || '')}
+              maxFiles={1}
+              enableUpload={Boolean(savedId)}
+              onUpload={savedId ? (file) => uploadThingImage(type, savedId, file, token) : null}
+              label="Image"
+            />
+          )}
           <label className="flex items-center gap-2 text-sm text-gray-900">
             <input type="checkbox" checked={markVerified} onChange={(event) => setMarkVerified(event.target.checked)} />
             Mark as verified today
           </label>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" className="btn-outline min-h-[44px]" disabled={saving}>Save as draft</button>
+            {type === 'events' && <button type="submit" className="btn-primary min-h-[44px]" disabled={saving}>Save</button>}
+            <button type={type === 'events' ? 'button' : 'submit'} className="btn-outline min-h-[44px]" disabled={saving} onClick={type === 'events' ? () => save('draft') : undefined}>Save as draft</button>
             <button type="button" className="btn-primary min-h-[44px]" disabled={saving || !hasSource} onClick={() => save(true)}>Publish</button>
           </div>
         </form>
