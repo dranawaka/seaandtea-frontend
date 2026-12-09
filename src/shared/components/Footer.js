@@ -61,9 +61,16 @@ const Footer = () => {
                 <li><Link to="/tours" className="text-primary-100 hover:text-white">Experiences</Link></li>
               )}
               {FEATURE_THINGS_TO_DO_ENABLED && (
-                <li><Link to="/things-to-do" className="text-primary-100 hover:text-white">Things to do</Link></li>
+                <li>
+                  <Link to="/things-to-do" className="text-primary-100 hover:text-white">Things to do</Link>
+                  {FEATURE_EVENTS_ENABLED && (
+                    <ul className="mt-2 space-y-2 pl-3">
+                      <li><Link to="/events" className="text-primary-100 hover:text-white">Events</Link></li>
+                    </ul>
+                  )}
+                </li>
               )}
-              {FEATURE_EVENTS_ENABLED && (
+              {!FEATURE_THINGS_TO_DO_ENABLED && FEATURE_EVENTS_ENABLED && (
                 <li><Link to="/events" className="text-primary-100 hover:text-white">Events</Link></li>
               )}
               <li><Link to="/articles" className="text-primary-100 hover:text-white">Articles</Link></li>

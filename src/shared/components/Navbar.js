@@ -15,6 +15,7 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
+  const [thingsOpen, setThingsOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const liveUnread = useUnread();
   const badgeCount = FEATURE_ENQUIRIES_ENABLED ? liveUnread.total : unreadMessages;
@@ -24,6 +25,7 @@ const Navbar = () => {
   const location = useLocation();
   const profileDropdownRef = useRef(null);
   const exploreRef = useRef(null);
+  const thingsRef = useRef(null);
   const exploreActive = location.pathname.startsWith('/tours')
     || location.pathname.startsWith('/tour')
     || location.pathname.startsWith('/destinations');
@@ -41,10 +43,20 @@ const Navbar = () => {
 
   const navigation = [
     { name: 'Articles', href: '/articles' },
-    ...(FEATURE_THINGS_TO_DO_ENABLED ? [{ name: 'Things to do', href: '/things-to-do' }] : []),
-    ...(FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : []),
+    ...(FEATURE_THINGS_TO_DO_ENABLED ? [{
+      name: 'Things to do',
+      href: '/things-to-do',
+      activePrefix: ['/things-to-do', ...(FEATURE_EVENTS_ENABLED ? ['/events'] : [])],
+      children: FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : [],
+    }] : []),
+    ...(!FEATURE_THINGS_TO_DO_ENABLED && FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : []),
     { name: 'Shop', href: '/shop' },
   ];
+
+  const itemActive = (item) => {
+    const prefixes = item.activePrefix || [item.href];
+    return prefixes.some((prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`));
+  };
 
   // Close profile dropdown when clicking outside
   useEffect(() => {
@@ -54,6 +66,9 @@ const Navbar = () => {
       }
       if (exploreRef.current && !exploreRef.current.contains(event.target)) {
         setExploreOpen(false);
+      }
+      if (thingsRef.current && !thingsRef.current.contains(event.target)) {
+        setThingsOpen(false);
       }
     };
 
@@ -147,19 +162,58 @@ const Navbar = () => {
                 </NavLink>
               )}
               {navigation.map((item) => (
-                <NavLink
-                  key={item.name}
-                  to={item.href}
-                  className={({ isActive }) =>
-                    `px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
-                      isActive
-                        ? 'text-primary-900'
-                        : 'text-primary-700 hover:text-primary-900'
-                    }`
-                  }
-                >
-                  {item.name}
-                </NavLink>
+                item.children?.length ? (
+                  <div key={item.name} className="relative flex items-center" ref={thingsRef}>
+                    <NavLink
+                      to={item.href}
+                      className={`px-3 py-2 text-sm font-semibold ${
+                        itemActive(item) || thingsOpen ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'
+                      }`}
+                    >
+                      {item.name}
+                    </NavLink>
+                    <button
+                      type="button"
+                      onClick={() => setThingsOpen((open) => !open)}
+                      className={`inline-flex items-center py-2 pr-1 ${
+                        itemActive(item) || thingsOpen ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'
+                      }`}
+                      aria-expanded={thingsOpen}
+                      aria-haspopup="true"
+                      aria-label="Things to do menu"
+                    >
+                      <ChevronDown className={`h-4 w-4 transition-transform ${thingsOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    {thingsOpen && (
+                      <div className="absolute left-0 top-full z-50 mt-2 w-48 rounded-2xl border border-gray-100 bg-white py-2 shadow-xl">
+                        {item.children.map((child) => (
+                          <Link
+                            key={child.href}
+                            to={child.href}
+                            className="block px-4 py-2.5 text-sm font-semibold text-primary-900 hover:bg-sand"
+                            onClick={() => setThingsOpen(false)}
+                          >
+                            {child.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <NavLink
+                    key={item.name}
+                    to={item.href}
+                    className={({ isActive }) =>
+                      `px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
+                        isActive
+                          ? 'text-primary-900'
+                          : 'text-primary-700 hover:text-primary-900'
+                      }`
+                    }
+                  >
+                    {item.name}
+                  </NavLink>
+                )
               ))}
             </div>
           </div>
@@ -456,14 +510,25 @@ const Navbar = () => {
               </Link>
             )}
             {navigation.map((item) => (
-              <Link
-                key={item.name}
-                to={item.href}
-                className="text-gray-700 hover:text-primary-600 block px-4 py-3 rounded-xl text-base font-semibold transition-all duration-300 hover:bg-gray-100"
-                onClick={() => setIsOpen(false)}
-              >
-                {item.name}
-              </Link>
+              <React.Fragment key={item.name}>
+                <Link
+                  to={item.href}
+                  className="text-gray-700 hover:text-primary-600 block px-4 py-3 rounded-xl text-base font-semibold transition-all duration-300 hover:bg-gray-100"
+                  onClick={() => setIsOpen(false)}
+                >
+                  {item.name}
+                </Link>
+                {item.children?.map((child) => (
+                  <Link
+                    key={child.href}
+                    to={child.href}
+                    className="text-gray-600 hover:text-primary-600 block px-8 py-2 rounded-xl text-sm font-semibold transition-all duration-300 hover:bg-gray-100"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    {child.name}
+                  </Link>
+                ))}
+              </React.Fragment>
             ))}
             {FEATURE_TOURS_ENABLED && (
               <Link

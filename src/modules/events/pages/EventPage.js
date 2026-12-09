@@ -40,6 +40,7 @@ const EventPage = () => {
     buildEventJsonLd(data, occurrence),
     buildBreadcrumbJsonLd([
       { name: 'Home', url: 'https://www.seaandtea.com/' },
+      { name: 'Things to do', url: 'https://www.seaandtea.com/things-to-do' },
       { name: 'Events', url: 'https://www.seaandtea.com/events' },
       { name: data.name, url: `https://www.seaandtea.com/events/${data.slug}` }
     ])
@@ -66,7 +67,7 @@ const EventPage = () => {
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-24 pt-6">
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Events', to: '/events' }, { label: data.name }]} />
+      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Things to do', to: '/things-to-do' }, { label: 'Events', to: '/events' }, { label: data.name }]} />
       {view.banner && <p className="mt-4 rounded-lg bg-red-100 px-4 py-3 font-semibold text-red-900" role="status">{view.banner}</p>}
       <div className="mt-4"><EventCover event={data} occurrence={occurrence} /></div>
       <div className="mt-4 lg:grid lg:grid-cols-[1fr_340px] lg:gap-8">

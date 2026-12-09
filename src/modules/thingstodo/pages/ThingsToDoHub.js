@@ -64,7 +64,10 @@ const ThingsToDoHub = () => {
               </div>
             </section>
             <section>
-              <h2 className="mb-4 text-2xl font-bold text-gray-900">Coming up</h2>
+              <div className="mb-4 flex items-end justify-between gap-4">
+                <h2 className="text-2xl font-bold text-gray-900">Coming up</h2>
+                <Link className="text-sm font-semibold text-primary-800 underline" to="/events">All events</Link>
+              </div>
               <div className="space-y-4">
                 {(summary.data.upcomingEvents || []).map((event) => <EventCard key={event.slug} event={event} />)}
               </div>
