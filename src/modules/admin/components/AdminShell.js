@@ -10,12 +10,13 @@ const LINKS = [
   { to: '/admin/bookings', label: 'Bookings' },
   { to: '/admin/traffic', label: 'Traffic' },
   { to: '/admin/enquiries', label: 'Enquiries' },
+  { to: '/admin/contact', label: 'Contact' },
   { to: '/admin/agencies', label: 'Agencies' },
   { to: '/admin/verification', label: 'Verification' },
   { to: '/admin/things-to-do', label: 'Things to do' },
 ];
 
-const AdminShell = ({ title, description, children }) => {
+const AdminShell = ({ title, description, actions, wide, compact, children }) => {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
@@ -42,16 +43,21 @@ const AdminShell = ({ title, description, children }) => {
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
-          <div className="flex items-center">
-            <Shield className="h-8 w-8 text-primary-600 mr-3 flex-shrink-0" />
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
-              {description && <p className="mt-2 text-gray-600">{description}</p>}
+      <div className={`${wide ? 'max-w-[1440px]' : 'max-w-7xl'} mx-auto px-4 sm:px-6 lg:px-8`}>
+        <div className={compact ? 'mb-6' : 'mb-8'}>
+          {!compact && (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-center">
+                <Shield className="h-8 w-8 text-primary-600 mr-3 flex-shrink-0" />
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
+                  {description && <p className="mt-2 text-gray-600">{description}</p>}
+                </div>
+              </div>
+              {actions}
             </div>
-          </div>
-          <nav className="mt-6 flex flex-wrap gap-2" aria-label="Admin">
+          )}
+          <nav className={`${compact ? '' : 'mt-6'} flex flex-wrap gap-2`} aria-label="Admin">
             {LINKS.map((link) => (
               <NavLink
                 key={link.to}

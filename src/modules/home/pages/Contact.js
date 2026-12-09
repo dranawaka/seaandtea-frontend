@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle } from 'lucide-react';
+import { Mail, MessageCircle, MapPin, Clock, Send, CheckCircle, AlertCircle } from 'lucide-react';
 import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
+import { submitContactMessage } from '../../../shared/config/api';
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -11,8 +12,10 @@ const Contact = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
+    setError('');
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
@@ -22,16 +25,26 @@ const Contact = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setError('');
+    setIsSubmitted(false);
+
+    try {
+      await submitContactMessage({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        subject: formData.subject.trim(),
+        message: formData.message.trim()
+      });
       setIsSubmitted(true);
       setFormData({ name: '', email: '', subject: '', message: '' });
-      
-      // Reset success message after 5 seconds
-      setTimeout(() => setIsSubmitted(false), 5000);
-    }, 2000);
+    } catch (err) {
+      const unreachable = !err.status && (err.message === 'Failed to fetch' || err.message === 'The request timed out');
+      setError(unreachable || !err.message
+        ? 'We could not send your message. Please email info@seaandtea.com.'
+        : err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const contactInfo = [
@@ -42,10 +55,10 @@ const Contact = () => {
       description: 'We typically respond within 24 hours'
     },
     {
-      icon: <Phone className="h-6 w-6 text-primary-600" />,
-      title: 'Call Us',
-      details: ['+1 (555) 123-4567', '+1 (555) 987-6543'],
-      description: 'Available Monday-Friday, 9AM-6PM EST'
+      icon: <MessageCircle className="h-6 w-6 text-primary-600" />,
+      title: 'WhatsApp',
+      details: [{ label: '+357 96 816803', href: 'https://wa.me/35796816803' }],
+      description: 'Message us on WhatsApp'
     },
     {
       icon: <MapPin className="h-6 w-6 text-primary-600" />,
@@ -105,9 +118,16 @@ const Contact = () => {
               </h2>
               
               {isSubmitted && (
-                <div className="mb-6 p-4 bg-primary-50 border border-primary-200 rounded-lg flex items-center">
+                <div className="mb-6 p-4 bg-primary-50 border border-primary-200 rounded-lg flex items-center" role="status">
                   <CheckCircle className="h-5 w-5 text-primary-600 mr-2" />
-                  <span className="text-primary-800">Thank you! Your message has been sent successfully.</span>
+                  <span className="text-primary-800">Thank you. Your message is with us, and we will reply by email.</span>
+                </div>
+              )}
+
+              {error && (
+                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start" role="alert">
+                  <AlertCircle className="h-5 w-5 text-red-600 mr-2 mt-0.5 shrink-0" />
+                  <span className="text-red-800">{error}</span>
                 </div>
               )}
 
@@ -218,11 +238,25 @@ const Contact = () => {
                       <h3 className="text-lg font-semibold text-gray-900 mb-2">
                         {info.title}
                       </h3>
-                      {info.details.map((detail, detailIndex) => (
-                        <p key={detailIndex} className="text-gray-600 mb-1">
-                          {detail}
-                        </p>
-                      ))}
+                      {info.details.map((detail, detailIndex) => {
+                        const label = typeof detail === 'string' ? detail : detail.label;
+                        const href = typeof detail === 'string' ? null : detail.href;
+                        return href ? (
+                          <a
+                            key={detailIndex}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block text-gray-600 mb-1 hover:text-primary-700"
+                          >
+                            {label}
+                          </a>
+                        ) : (
+                          <p key={detailIndex} className="text-gray-600 mb-1">
+                            {label}
+                          </p>
+                        );
+                      })}
                       <p className="text-sm text-gray-500 mt-2">
                         {info.description}
                       </p>

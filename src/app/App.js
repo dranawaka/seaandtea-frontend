@@ -64,6 +64,7 @@ const AdminTraffic = lazy(() => import('../modules/admin/pages/AdminTraffic'));
 const AdminThingsToDo = lazy(() => import('../modules/admin/pages/AdminThingsToDo'));
 const AdminThingEdit = lazy(() => import('../modules/admin/pages/AdminThingEdit'));
 const AdminEnquiries = lazy(() => import('../modules/admin/pages/AdminEnquiries'));
+const AdminContact = lazy(() => import('../modules/admin/pages/AdminContact'));
 const EnquiryForm = lazy(() => import('../modules/bookings/pages/EnquiryForm'));
 const TripsPage = lazy(() => import('../modules/bookings/pages/TripsPage'));
 const TripDetail = lazy(() => import('../modules/bookings/pages/TripDetail'));
@@ -163,6 +164,7 @@ function App() {
               <Route path="/trips" element={<RequireAuth><Suspense fallback={<p className="p-8">Loading…</p>}><TripsPage /></Suspense></RequireAuth>} />
               <Route path="/how-enquiries-work" element={<Suspense fallback={<p className="p-8">Loading…</p>}><HowEnquiriesWork /></Suspense>} />
               <Route path="/admin/enquiries" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminEnquiries /></Suspense>} />
+              <Route path="/admin/contact" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminContact /></Suspense>} />
               <Route path="/sitemap-generator" element={<SitemapGenerator />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />

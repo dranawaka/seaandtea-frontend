@@ -60,7 +60,8 @@ export const API_CONFIG = {
       USER_BAN: '/admin/users/:id/ban',
       USER_UNBAN: '/admin/users/:id/unban',
       USER_REMOVE: '/admin/users/:id',
-      USER_RESET_REVIEWS: '/admin/users/:id/reviews/reset',
+      USER_RESET_VERIFICATION: '/admin/users/:id/verification/reset',
+      USER_RESET_REVIEWS: '/admin/users/:id/verification/reset',
       STATISTICS: '/admin/statistics',
       BOOKINGS: '/admin/bookings',
       UNVERIFIED_GUIDES: '/guides?verificationStatus=PENDING',
@@ -966,16 +967,35 @@ export const getAdminUserById = async (userId, token) => {
   return response.json();
 };
 
-export const resetUserReviews = async (userId, token) => {
-  const url = buildApiUrl(API_CONFIG.ENDPOINTS.ADMIN.USER_RESET_REVIEWS, { id: userId });
+export const listAdminUsers = async (token, { q, role, status, sort = 'createdAt,desc', page = 0, size = 20 } = {}) => {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (role) params.set('role', role);
+  if (status) params.set('status', status);
+  params.set('sort', sort);
+  params.set('page', String(page));
+  params.set('size', String(size));
+  const url = `${buildApiUrl(API_CONFIG.ENDPOINTS.ADMIN.USERS)}?${params.toString()}`;
+  const response = await fetch(url, { method: 'GET', headers: getDefaultHeaders(true, token) });
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.message || `Failed to load users: ${response.status}`);
+  }
+  return response.json();
+};
+
+export const resetGuideVerification = async (userId, token) => {
+  const url = buildApiUrl(API_CONFIG.ENDPOINTS.ADMIN.USER_RESET_VERIFICATION, { id: userId });
   const headers = getDefaultHeaders(true, token);
   const response = await fetch(url, { method: 'POST', headers });
   if (!response.ok) {
     const errData = await response.json().catch(() => ({}));
-    throw new Error(errData.message || `Failed to reset reviews: ${response.status}`);
+    throw new Error(errData.message || `Failed to reset guide verification: ${response.status}`);
   }
   return response.status === 204 ? null : await response.json();
 };
+
+export const resetUserReviews = resetGuideVerification;
 
 // --- Bookings (for review flow: completed bookings only) ---
 /**
@@ -1864,6 +1884,10 @@ export const uploadThingImage = async (type, id, file, token) => {
 
 export const apiRequest = thingsRequest;
 
+export const submitContactMessage = (body) => apiRequest('/contact', { method: 'POST', body });
+
+export const listAdminContactMessages = (token, signal) => apiRequest('/admin/contact-messages', { token, signal });
+
 export const recordPageView = (body) => apiRequest('/traffic/view', { method: 'POST', body });
 
 export const recordPresence = (body) => apiRequest('/traffic/presence', { method: 'POST', body });
@@ -1907,8 +1931,18 @@ export const getAgencyInbox = (id, token, signal) => apiRequest(`/agencies/${id}
 export const assignBooking = (id, body, token) => apiRequest(`/bookings/${id}/assign`, { method: 'POST', token, body });
 export const createCommissionRule = (id, body, token) => apiRequest(`/agencies/${id}/commission-rules`, { method: 'POST', token, body });
 export const adminListAgencies = (token, query, signal) => apiRequest('/admin/agencies', { token, query, signal });
-export const adminApproveAgency = (id, token) => apiRequest(`/admin/agencies/${id}/approve`, { method: 'POST', token });
-export const adminRejectAgency = (id, reason, token) => apiRequest(`/admin/agencies/${id}/reject`, { method: 'POST', token, body: { reason } });
+export const adminGetAgency = (id, token, signal) => apiRequest(`/admin/agencies/${id}`, { token, signal });
+export const adminApproveAgency = (id, token, body = {}) => apiRequest(`/admin/agencies/${id}/approve`, { method: 'POST', token, body });
+export const adminRejectAgency = (id, body, token) => apiRequest(`/admin/agencies/${id}/reject`, { method: 'POST', token, body });
+export const adminRequestAgencyChanges = (id, note, token) => apiRequest(`/admin/agencies/${id}/request-changes`, { method: 'POST', token, body: { note } });
+export const adminSuspendAgency = (id, body, token) => apiRequest(`/admin/agencies/${id}/suspend`, { method: 'POST', token, body });
+export const adminReinstateAgency = (id, token) => apiRequest(`/admin/agencies/${id}/reinstate`, { method: 'POST', token });
+export const adminReopenAgency = (id, token) => apiRequest(`/admin/agencies/${id}/reopen`, { method: 'POST', token });
+export const adminAddAgencyNote = (id, body, token) => apiRequest(`/admin/agencies/${id}/notes`, { method: 'POST', token, body: { body } });
+export const adminSetAgencyCommission = (id, bps, token) => apiRequest(`/admin/agencies/${id}/commission`, { method: 'POST', token, body: { bps } });
+export const adminInviteAgency = (body, token) => apiRequest('/admin/agencies/invites', { method: 'POST', token, body });
+export const adminSetAgencyDocumentVerified = (id, verified, token) => apiRequest(`/admin/agencies/documents/${id}/verification`, { method: 'POST', token, body: { verified } });
+export const adminAgencyDocumentUrl = (id, token) => apiRequest(`/admin/documents/agency/${id}/download`, { token });
 export const leaveAgency = (id, token) => apiRequest(`/agencies/${id}/leave`, { method: 'POST', token });
 export const transferAgencyOwnership = (id, toMemberId, token) => apiRequest(`/agencies/${id}/transfer-ownership`, { method: 'POST', token, body: { toMemberId } });
 
@@ -1925,6 +1959,12 @@ export const assignThreadApi = (id, assigneeId, token) => apiRequest(`/threads/$
 export const bookingActionApi = (id, action, body, token) => apiRequest(`/bookings/${id}/${action}`, { method: 'POST', token, body: body || {} });
 export const reviewEligibilityApi = (id, token, signal) => apiRequest(`/bookings/${id}/review-eligibility`, { token, signal });
 export const listAdminEnquiriesApi = (token, query, signal) => apiRequest('/admin/enquiries', { token, query, signal });
+export const getEnquiryDeskApi = (token, signal) => apiRequest('/admin/enquiry-desk', { token, signal });
+export const getEnquiryCaseApi = (kind, id, token, signal) => apiRequest(`/admin/enquiry-desk/${kind}/${id}`, { token, signal });
+export const revealEnquiryContactApi = (kind, id, reason, token) => apiRequest(`/admin/enquiry-desk/${kind}/${id}/reveal`, { method: 'POST', token, body: { reason } });
+export const replyEnquiryDeskApi = (kind, id, body, token) => apiRequest(`/admin/enquiry-desk/${kind}/${id}/reply`, { method: 'POST', token, body });
+export const escalateEnquiryDeskApi = (kind, id, token) => apiRequest(`/admin/enquiry-desk/${kind}/${id}/escalate`, { method: 'POST', token, body: {} });
+export const resolveEnquiryDeskApi = (kind, id, note, token) => apiRequest(`/admin/enquiry-desk/${kind}/${id}/resolve`, { method: 'POST', token, body: { note } });
 export const listAdminReportsApi = (token, signal) => apiRequest('/admin/reports', { token, signal });
 export const loadReportThreadApi = (id, reason, token) => apiRequest(`/admin/reports/${id}/thread`, { method: 'POST', token, body: { reason } });
 export const getAdminSettingApi = (key, token, signal) => apiRequest(`/admin/settings/${encodeURIComponent(key)}`, { token, signal });
