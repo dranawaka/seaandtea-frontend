@@ -78,7 +78,7 @@ function AppShell({ children }) {
   const admin = pathname.startsWith('/admin');
   return (
     <div className={`App min-h-screen flex flex-col ${admin ? 'bg-sand' : ''}`}>
-      {!admin && <Navbar />}
+      <Navbar />
       <main className="min-w-0 flex-grow">{children}</main>
       {!admin && <Footer />}
     </div>

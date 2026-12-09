@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { buildApiUrl, API_CONFIG } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { pathAfterLogin } from '../afterLogin';
 
 let capturedOAuthResult = null;
 
@@ -59,7 +60,7 @@ const OAuthCallback = () => {
         login(data, token);
         const next = sessionStorage.getItem('postLoginPath');
         sessionStorage.removeItem('postLoginPath');
-        navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
+        navigate(pathAfterLogin(data, next), { replace: true });
       } catch (err) {
         if (!cancelled) {
           setError(err.message || 'Could not finish sign-in.');

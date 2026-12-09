@@ -160,7 +160,7 @@ const AdminShell = ({ title, description, actions, wide, compact, children }) =>
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-primary-900 text-white transition-transform lg:translate-x-0 ${
+        className={`fixed bottom-0 left-0 top-[4.25rem] z-40 flex w-64 flex-col bg-primary-900 text-white transition-transform sm:top-[4.75rem] lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -224,7 +224,7 @@ const AdminShell = ({ title, description, actions, wide, compact, children }) =>
       </aside>
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-primary-100 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+        <header className="sticky top-[4.25rem] z-20 flex items-center gap-3 border-b border-primary-100 bg-white/95 px-4 py-3 backdrop-blur sm:top-[4.75rem] sm:px-6">
           <button
             type="button"
             className="rounded-lg p-2 text-ink hover:bg-primary-50 lg:hidden"

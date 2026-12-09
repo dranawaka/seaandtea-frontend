@@ -4,6 +4,7 @@ import { Mail, Lock, Eye, EyeOff, LogIn } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import SocialLoginButtons from '../components/SocialLoginButtons';
+import { pathAfterLogin } from '../afterLogin';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -91,10 +92,11 @@ const Login = () => {
       
       if (authToken) {
         // Use the auth context to handle login
-        login(data.user || {}, authToken);
+        const signedIn = data.user || {};
+        login(signedIn, authToken);
         const next = sessionStorage.getItem('postLoginPath');
         sessionStorage.removeItem('postLoginPath');
-        navigate(next && next.startsWith('/') ? next : '/');
+        navigate(pathAfterLogin(signedIn, next));
       } else {
         throw new Error('No authentication token received from server');
       }

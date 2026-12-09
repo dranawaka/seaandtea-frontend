@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAccount } from '../context/AccountContext';
 import { useTheme } from '../context/ThemeContext';
 import { getUnreadCountApi } from '../config/api';
-import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
 import { useUnread } from '../context/UnreadContext';
 import { TOUR_CATEGORIES, REGIONS } from '../data/destinations';
 
@@ -364,13 +364,9 @@ const Navbar = () => {
                         </>
                       )}
 
-                      {/* Admin Section */}
                       {user?.role === 'ADMIN' && (
                         <>
                           <div className="border-t border-gray-100 my-1"></div>
-                          <div className="px-4 py-2">
-                            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Admin</p>
-                          </div>
                           <Link
                             to="/admin"
                             className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2"
@@ -379,48 +375,6 @@ const Navbar = () => {
                             <Shield className="h-4 w-4 mr-3" />
                             Admin Dashboard
                           </Link>
-                          <Link
-                            to="/admin/guides"
-                            className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2"
-                            onClick={() => setIsProfileDropdownOpen(false)}
-                          >
-                            <Shield className="h-4 w-4 mr-3" />
-                            Guide approvals
-                          </Link>
-                          <Link
-                            to="/admin/users"
-                            className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2"
-                            onClick={() => setIsProfileDropdownOpen(false)}
-                          >
-                            <Shield className="h-4 w-4 mr-3" />
-                            Users
-                          </Link>
-                          <Link
-                            to="/admin/bookings"
-                            className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2"
-                            onClick={() => setIsProfileDropdownOpen(false)}
-                          >
-                            <Shield className="h-4 w-4 mr-3" />
-                            Bookings
-                          </Link>
-                          <Link
-                            to="/admin/traffic"
-                            className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2"
-                            onClick={() => setIsProfileDropdownOpen(false)}
-                          >
-                            <Shield className="h-4 w-4 mr-3" />
-                            Traffic
-                          </Link>
-                          {FEATURE_THINGS_TO_DO_ENABLED && (
-                            <Link
-                              to="/admin/things-to-do"
-                              className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2"
-                              onClick={() => setIsProfileDropdownOpen(false)}
-                            >
-                              <Shield className="h-4 w-4 mr-3" />
-                              Things to do
-                            </Link>
-                          )}
                         </>
                       )}
                     </div>
@@ -619,64 +573,15 @@ const Navbar = () => {
                     </>
                   )}
 
-                  {/* Admin Section - Mobile */}
                   {user?.role === 'ADMIN' && (
-                    <>
-                      <div className="border-t border-gray-200 my-2"></div>
-                      <div className="px-3 py-2">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Admin</p>
-                      </div>
-                      <Link
-                        to="/admin"
-                        className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                        onClick={() => setIsOpen(false)}
-                      >
-                        <Shield className="h-4 w-4 inline mr-2" />
-                        Admin Dashboard
-                      </Link>
-                      <Link
-                        to="/admin/guides"
-                        className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                        onClick={() => setIsOpen(false)}
-                      >
-                        <Shield className="h-4 w-4 inline mr-2" />
-                        Guide approvals
-                      </Link>
-                      <Link
-                        to="/admin/users"
-                        className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                        onClick={() => setIsOpen(false)}
-                      >
-                        <Shield className="h-4 w-4 inline mr-2" />
-                        Users
-                      </Link>
-                      <Link
-                        to="/admin/bookings"
-                        className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                        onClick={() => setIsOpen(false)}
-                      >
-                        <Shield className="h-4 w-4 inline mr-2" />
-                        Bookings
-                      </Link>
-                      <Link
-                        to="/admin/traffic"
-                        className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                        onClick={() => setIsOpen(false)}
-                      >
-                        <Shield className="h-4 w-4 inline mr-2" />
-                        Traffic
-                      </Link>
-                      {FEATURE_THINGS_TO_DO_ENABLED && (
-                        <Link
-                          to="/admin/things-to-do"
-                          className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                          onClick={() => setIsOpen(false)}
-                        >
-                          <Shield className="h-4 w-4 inline mr-2" />
-                          Things to do
-                        </Link>
-                      )}
-                    </>
+                    <Link
+                      to="/admin"
+                      className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      <Shield className="h-4 w-4 inline mr-2" />
+                      Admin Dashboard
+                    </Link>
                   )}
                   
                   <button
