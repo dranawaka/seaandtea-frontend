@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, Eye, User } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { getNewsByIdApi } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { plainTextFromHtml } from '../utils/articleHtml';
+import ArticleAuthor from '../components/ArticleAuthor';
+import { articleTopic, formatArticleDate, formatCompactCount, readingMinutes } from '../utils/articleMeta';
 import ArticleBody from '../components/ArticleBody';
 import ArticleDiscussion from '../components/ArticleDiscussion';
 import ArticleShare, { articlePublicUrl } from '../components/ArticleShare';
@@ -55,7 +57,11 @@ const NewsPostDetail = () => {
       headline: post.title,
       datePublished: post.createdAt,
       dateModified: post.updatedAt || post.createdAt,
-      author: post.authorDisplayName ? { '@type': 'Person', name: post.authorDisplayName } : undefined,
+      author: post.authorDisplayName ? {
+        '@type': 'Person',
+        name: post.authorDisplayName,
+        image: post.authorImageUrl || undefined
+      } : undefined,
       image: post.coverImageUrl || undefined
     } : null
   });
@@ -82,58 +88,52 @@ const NewsPostDetail = () => {
     );
   }
 
-  const dateStr = post.createdAt
-    ? new Date(post.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })
-    : '';
+  const topic = articleTopic(post);
+  const dateStr = formatArticleDate(post.createdAt);
+  const minutes = readingMinutes(plainTextFromHtml(post.body) || post.excerpt || '');
+  const views = formatCompactCount(post.viewCount);
   const shareUrl = articlePublicUrl(post.id);
 
   return (
-    <div className="min-h-screen bg-sand py-12">
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="journal-page min-h-screen py-10 sm:py-14">
+      <article className="mx-auto max-w-3xl px-4 sm:px-6">
         <Link
           to="/articles"
-          className="inline-flex items-center text-gray-600 hover:text-primary-700 mb-8 text-sm font-medium"
+          className="mb-8 inline-flex items-center text-sm font-medium text-gray-600 hover:text-primary-800"
         >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          All articles
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Stories
         </Link>
+
+        <header>
+          {topic && (
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-700">{topic.label}</p>
+          )}
+          <h1 className="font-display mt-2 text-4xl font-medium leading-tight text-primary-900 sm:text-5xl">
+            {post.title}
+          </h1>
+          {post.excerpt && (
+            <p className="mt-4 text-lg leading-relaxed text-ink/70">{post.excerpt}</p>
+          )}
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gray-500">
+            {(post.authorDisplayName || post.authorImageUrl) && (
+              <ArticleAuthor name={post.authorDisplayName} imageUrl={post.authorImageUrl} />
+            )}
+            <span>
+              {[dateStr, `${minutes} min read`, `${views} ${views === '1' ? 'view' : 'views'}`].filter(Boolean).join(' · ')}
+            </span>
+          </div>
+        </header>
 
         {post.coverImageUrl && (
           <img
             src={post.coverImageUrl}
             alt=""
-            className="mb-8 h-72 w-full rounded-3xl object-cover sm:h-96"
+            className="mt-8 h-72 w-full rounded-2xl object-cover shadow-card sm:h-[28rem]"
           />
         )}
 
-        <header className="mb-8">
-          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-4">
-            {dateStr && (
-              <span className="flex items-center gap-1">
-                <Calendar className="h-4 w-4" />
-                {dateStr}
-              </span>
-            )}
-            {post.authorDisplayName && (
-              <span className="flex items-center gap-1">
-                <User className="h-4 w-4" />
-                {post.authorDisplayName}
-              </span>
-            )}
-            <span className="flex items-center gap-1">
-              <Eye className="h-4 w-4" />
-              {post.viewCount || 0} {(post.viewCount || 0) === 1 ? 'view' : 'views'}
-            </span>
-          </div>
-          <h1 className="font-display text-4xl md:text-5xl font-medium text-primary-900 mb-4">
-            {post.title}
-          </h1>
-          {post.excerpt && (
-            <p className="text-lg leading-relaxed text-ink/70">{post.excerpt}</p>
-          )}
-        </header>
-
-        <ArticleBody html={post.body} />
+        <ArticleBody html={post.body} className="journal-copy mt-10" />
 
         <ArticleDiscussion post={post} onChange={setPost} />
 

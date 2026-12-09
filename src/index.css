@@ -71,6 +71,26 @@
     font-family: 'Playfair Display', Georgia, serif;
   }
 
+  .journal-page {
+    background: rgb(var(--sand));
+  }
+
+  .journal-chip-active,
+  .journal-cta {
+    background-color: #10203C;
+    color: #fff;
+  }
+
+  .journal-chip-active:hover,
+  .journal-cta:hover {
+    background-color: #152848;
+  }
+
+  .journal-copy {
+    font-size: 1.075rem;
+    line-height: 1.8;
+  }
+
   .article-body p,
   .article-body blockquote {
     margin: 0 0 1rem;
@@ -99,7 +119,7 @@
   .article-body li { margin: 0.25rem 0; }
 
   .article-body a {
-    color: #0f3d5e;
+    color: #152848;
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -113,7 +133,7 @@
   }
 
   .article-body blockquote {
-    border-left: 3px solid #c4a574;
+    border-left: 3px solid #C8961A;
     padding-left: 1rem;
     color: rgb(15 23 42 / 0.8);
     font-style: italic;
@@ -121,7 +141,7 @@
 
   .article-editor:empty:before {
     content: attr(data-placeholder);
-    color: #9ca3af;
+    color: rgb(18 32 58 / 0.4);
     pointer-events: none;
   }
 

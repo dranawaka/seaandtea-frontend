@@ -218,7 +218,9 @@ html.dark select.bg-white {
   background-color: var(--field);
 }
 
-html.dark .keep-light input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']) {
+html.dark .keep-light input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+html.dark .keep-light select,
+html.dark .keep-light option {
   background-color: #ffffff;
   color: #12203A;
   border-color: transparent;
@@ -231,6 +233,7 @@ html.dark .keep-light input::placeholder {
   color: rgb(18 32 58 / 0.45);
 }
 html.dark .keep-light .text-primary-900,
+html.dark .keep-light .text-primary-800,
 html.dark .keep-light .text-primary-400,
 html.dark .keep-light .text-primary-700 {
   color: #12203A;
@@ -244,6 +247,26 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
   background: #5c7399;
+}
+
+html.dark .journal-page {
+  background: rgb(var(--sand));
+}
+
+html.dark .journal-chip-active,
+html.dark .journal-cta {
+  background-color: #c8961a;
+  color: #0b1730;
+}
+
+html.dark .journal-chip-active:hover,
+html.dark .journal-cta:hover {
+  background-color: #e4c15a;
+  color: #0b1730;
+}
+
+html.dark .article-editor:empty:before {
+  color: rgb(232 238 246 / 0.4);
 }
 
 html.dark .article-body h2,
