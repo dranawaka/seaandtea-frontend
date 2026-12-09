@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { User, MapPin, Lock, ShieldCheck, Settings, ChevronDown, Plus, X, AlertCircle, Star, Mail, Phone, Calendar, Clock, Compass, Edit3 } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
+import { joinFullName, splitFullName } from '../../../shared/utils/personName';
 import { useAuth } from '../../../shared/context/AuthContext';
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
 import MyTrips from '../components/MyTrips';
@@ -39,6 +40,11 @@ const NATIONALITIES = [
   ['UZ', 'Uzbekistan'], ['VU', 'Vanuatu'], ['VE', 'Venezuela'], ['VN', 'Vietnam'], ['WF', 'Wallis and Futuna']
 ];
 
+const GUIDE_LANGUAGES = [
+  'English', 'Sinhala', 'Tamil', 'Hindi', 'Arabic', 'Chinese', 'French', 'German',
+  'Italian', 'Japanese', 'Korean', 'Russian', 'Spanish', 'Dutch', 'Portuguese'
+];
+
 const LANGUAGE_FLAGS = {
   english: '🇺🇸', sinhala: '🇱🇰', sinhalese: '🇱🇰', tamil: '🇱🇰', french: '🇫🇷', german: '🇩🇪',
   spanish: '🇪🇸', hindi: '🇮🇳', japanese: '🇯🇵', chinese: '🇨🇳', arabic: '🇸🇦', portuguese: '🇵🇹',
@@ -64,6 +70,13 @@ function savedLabel(date) {
   if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} min ago`;
   if (seconds < 86400) return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function yearsFromSpecialties(specialties) {
+  const years = (Array.isArray(specialties) ? specialties : [])
+    .map((item) => (item && typeof item === 'object' ? Number(item.yearsExperience) : NaN))
+    .filter((value) => Number.isFinite(value) && value >= 0);
+  return years.length ? String(Math.max(...years)) : '';
 }
 
 function languageFlag(name) {
@@ -104,8 +117,9 @@ const UserProfile = () => {
   const [savedAt, setSavedAt] = useState(null);
   const [activeSection, setActiveSection] = useState(pathname === '/guide-profile' ? 'guide' : 'personal');
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [fullName, setFullName] = useState('');
   const [specialtyDraft, setSpecialtyDraft] = useState('');
-  const [languageDraft, setLanguageDraft] = useState('');
+  const guideStepOpened = useRef(false);
   
   // Guide profile state. idle/loading/found/missing/error — missing is the only state that offers a new profile.
   const [guideData, setGuideData] = useState(null);
@@ -132,7 +146,11 @@ const UserProfile = () => {
     responseTimeHours: 24,
     isAvailable: true,
     specialties: [],
-    languages: []
+    languages: [],
+    address: '',
+    nationalId: '',
+    licenceNumber: '',
+    yearsExperience: ''
   });
   
   const [passwordData, setPasswordData] = useState({
@@ -147,6 +165,7 @@ const UserProfile = () => {
   // Load user data on component mount
   useEffect(() => {
     if (user) {
+      setFullName(joinFullName(user.firstName, user.lastName));
       setProfileData({
         firstName: user.firstName || '',
         lastName: user.lastName || '',
@@ -158,7 +177,7 @@ const UserProfile = () => {
         profilePictureUrl: user.profilePictureUrl || ''
       });
       
-      if (token) {
+      if (token && user.role !== 'ADMIN') {
         loadGuideProfile();
       }
     }
@@ -173,8 +192,19 @@ const UserProfile = () => {
   }, [isAuthenticated, authLoading, navigate]);
 
   useEffect(() => {
-    if (pathname === '/guide-profile') setActiveSection('guide');
-  }, [pathname]);
+    if (user?.role === 'ADMIN') {
+      setActiveSection((section) => (section === 'guide' || section === 'trips' ? 'personal' : section));
+      return;
+    }
+    if (pathname === '/guide-profile') {
+      setActiveSection('guide');
+      return;
+    }
+    if (!guideStepOpened.current && user?.role === 'GUIDE' && guideProfileState === 'missing') {
+      guideStepOpened.current = true;
+      setActiveSection('guide');
+    }
+  }, [pathname, user?.role, guideProfileState]);
 
   const applyGuideProfile = (data) => {
     setGuideData(data);
@@ -188,7 +218,11 @@ const UserProfile = () => {
       responseTimeHours: data.responseTimeHours || data.responseTime || 24,
       isAvailable: data.isAvailable !== false,
       specialties: Array.isArray(data.specialties) ? data.specialties.map(s => typeof s === 'string' ? s : s.specialty || '').filter(Boolean) : [],
-      languages: Array.isArray(data.languages) ? data.languages.map(l => typeof l === 'string' ? l : l.language || '').filter(Boolean) : []
+      languages: Array.isArray(data.languages) ? data.languages.map(l => typeof l === 'string' ? l : l.language || '').filter(Boolean) : [],
+      address: data.address || '',
+      nationalId: data.nationalId || '',
+      licenceNumber: data.licenceNumber || '',
+      yearsExperience: yearsFromSpecialties(data.specialties)
     });
   };
 
@@ -199,7 +233,11 @@ const UserProfile = () => {
     responseTimeHours: 24,
     isAvailable: true,
     specialties: ['Cultural Tours'],
-    languages: ['English']
+    languages: ['English'],
+    address: '',
+    nationalId: '',
+    licenceNumber: '',
+    yearsExperience: ''
   });
 
   // The exists endpoint already returns the full profile. A failed follow-up request must not look like "no profile".
@@ -231,13 +269,13 @@ const UserProfile = () => {
       }
 
       const existsData = await existsResponse.json();
-      if (existsData && (existsData.id || existsData.guideId)) {
-        applyGuideProfile(existsData);
+      if (!existsData || existsData.exists === false || !(existsData.id || existsData.guideId)) {
+        setGuideData(null);
+        setGuideProfileState('missing');
+        setGuideFormData(emptyGuideForm());
         return;
       }
-
-      setGuideProfileState('error');
-      setGuideProfileError('We could not load your guide profile. Refresh this page before creating a new one.');
+      applyGuideProfile(existsData);
     } catch (error) {
       console.error('Error loading guide profile:', error);
       setGuideProfileState('error');
@@ -297,12 +335,8 @@ const UserProfile = () => {
   const validateProfile = () => {
     const newErrors = {};
 
-    if (!profileData.firstName.trim()) {
-      newErrors.firstName = 'First name is required';
-    }
-
-    if (!profileData.lastName.trim()) {
-      newErrors.lastName = 'Last name is required';
+    if (!fullName.trim()) {
+      newErrors.fullName = 'Full name is required';
     }
 
     if (!profileData.phone.trim()) {
@@ -383,6 +417,17 @@ const UserProfile = () => {
       newErrors.languages = 'All languages must have values';
     }
 
+    if (!guideFormData.address?.trim()) {
+      newErrors.address = 'Address is required';
+    } else if (guideFormData.address.trim().length > 500) {
+      newErrors.address = 'Address cannot exceed 500 characters';
+    }
+
+    const years = Number(guideFormData.yearsExperience);
+    if (guideFormData.yearsExperience === '' || !Number.isInteger(years) || years < 0 || years > 50) {
+      newErrors.yearsExperience = 'Enter years of experience from 0 to 50';
+    }
+
     setGuideErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -399,9 +444,10 @@ const UserProfile = () => {
 
     try {
       const url = buildApiUrl(API_CONFIG.ENDPOINTS.USERS.UPDATE_PROFILE);
+      const name = splitFullName(fullName);
       const profileUpdateData = {
-        firstName: profileData.firstName,
-        lastName: profileData.lastName,
+        firstName: name.firstName,
+        lastName: name.lastName,
         phone: profileData.phone,
         nationality: profileData.nationality,
         location: profileData.location
@@ -427,8 +473,22 @@ const UserProfile = () => {
         throw new Error(data.message || 'Failed to update profile');
       }
 
-      // Update the user context with new data
-      const updatedUser = { ...user, ...profileData };
+      const updatedUser = {
+        ...user,
+        ...profileData,
+        firstName: name.firstName,
+        lastName: name.lastName,
+        ...data,
+        location: data.location ?? profileData.location
+      };
+      setProfileData((current) => ({
+        ...current,
+        firstName: updatedUser.firstName || current.firstName,
+        lastName: updatedUser.lastName || current.lastName,
+        phone: updatedUser.phone || current.phone,
+        nationality: updatedUser.nationality || current.nationality,
+        location: updatedUser.location || ''
+      }));
       login(updatedUser, token);
 
       setMessage({ type: 'success', text: 'Profile updated successfully!' });
@@ -457,16 +517,19 @@ const UserProfile = () => {
       setMessage({ type: '', text: '' });
 
       // Prepare request body - aligned with backend API
+      const yearsExperience = Number(guideFormData.yearsExperience);
       const requestBody = {
         bio: guideFormData.bio.trim(),
+        address: guideFormData.address.trim(),
+        nationalId: guideFormData.nationalId.trim(),
+        licenceNumber: guideFormData.licenceNumber.trim(),
         hourlyRate: parseFloat(guideFormData.hourlyRate),
         dailyRate: guideFormData.dailyRate ? parseFloat(guideFormData.dailyRate) : null,
         responseTimeHours: parseInt(guideFormData.responseTimeHours),
         isAvailable: guideFormData.isAvailable,
-        // Map specialties to the expected format
         specialties: guideFormData.specialties.filter(s => s.trim()).map(specialty => ({
           specialty: specialty.trim(),
-          yearsExperience: 1, // Default value
+          yearsExperience,
           certificationUrl: null
         })),
         // Map languages to the expected format
@@ -492,7 +555,10 @@ const UserProfile = () => {
         });
         if (existsResponse.ok) {
           const existing = await existsResponse.json();
-          if (existing?.id) {
+          if (existing?.exists === false) {
+            url = buildApiUrl(API_CONFIG.ENDPOINTS.GUIDES.CREATE);
+            method = 'POST';
+          } else if (existing?.id) {
             applyGuideProfile(existing);
             url = buildApiUrl(API_CONFIG.ENDPOINTS.GUIDES.MY_PROFILE);
             method = 'PUT';
@@ -602,6 +668,7 @@ const UserProfile = () => {
   const cancelEdit = () => {
     setErrors({});
     if (user) {
+      setFullName(joinFullName(user.firstName, user.lastName));
       setProfileData({
         firstName: user.firstName || '',
         lastName: user.lastName || '',
@@ -618,7 +685,6 @@ const UserProfile = () => {
   const cancelGuideEdit = () => {
     setGuideErrors({});
     setSpecialtyDraft('');
-    setLanguageDraft('');
     if (guideData) {
       applyGuideProfile(guideData);
     } else {
@@ -673,6 +739,7 @@ const UserProfile = () => {
   }
 
   const isGuide = user.role === 'GUIDE';
+  const isAdmin = user.role === 'ADMIN';
   const memberSince = formatMemberSince(user.createdAt);
   const knownNationality = NATIONALITIES.find(([code, name]) => code === profileData.nationality || name === profileData.nationality);
   const nationalityValue = knownNationality ? knownNationality[0] : (profileData.nationality || '');
@@ -683,8 +750,10 @@ const UserProfile = () => {
     : 'Active';
   const navItems = [
     { id: 'personal', label: 'Personal Information', icon: User },
-    { id: 'guide', label: 'Guide Profile', icon: ShieldCheck },
-    { id: 'trips', label: 'My Trips', icon: Compass },
+    ...(!isAdmin ? [
+      { id: 'guide', label: 'Guide Profile', icon: ShieldCheck },
+      { id: 'trips', label: 'My Trips', icon: Compass },
+    ] : []),
     { id: 'security', label: 'Security & Password', icon: Lock },
     { id: 'account', label: 'Account Settings', icon: Settings }
   ];
@@ -706,7 +775,7 @@ const UserProfile = () => {
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-display text-3xl text-primary-900">My Profile</h1>
-            <p className="mt-1 text-sm text-ink/60">Manage your account information, bookings, and preferences.</p>
+            <p className="mt-1 text-sm text-ink/60">{isAdmin ? 'Manage your account information and preferences.' : 'Manage your account information, bookings, and preferences.'}</p>
           </div>
           <p className="text-xs text-ink/50">Last saved: {lastSavedText}</p>
         </div>
@@ -723,7 +792,7 @@ const UserProfile = () => {
                   disabled={isLoading}
                 />
                 <h2 className="mt-4 text-center text-lg font-semibold text-ink">
-                  {profileData.firstName} {profileData.lastName}
+                  {joinFullName(profileData.firstName, profileData.lastName) || fullName}
                 </h2>
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                   <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary-800">
@@ -804,6 +873,7 @@ const UserProfile = () => {
             )}
             {activeSection === 'personal' && (
             <>
+            {!isAdmin && (
             <section className="rounded-2xl border border-primary-100 bg-white p-6 shadow-card">
               <div className="mb-4 flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
@@ -822,6 +892,7 @@ const UserProfile = () => {
                 {' '}or connect with operators.
               </p>
             </section>
+            )}
             <section id="personal" className="rounded-2xl border border-primary-100 bg-white shadow-card">
               <div className="flex items-center justify-between gap-3 border-b border-primary-100 px-6 py-4">
                 <div className="flex items-center gap-2">
@@ -841,14 +912,20 @@ const UserProfile = () => {
               </div>
               <form onSubmit={handleProfileSubmit} className="space-y-5 px-6 py-6">
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  <Field label="First Name" error={errors.firstName}>
+                  <Field label="Full name" error={errors.fullName} className="md:col-span-2" hint="Enter your name as it should appear. You do not need to split it.">
                     <IconField icon={User}>
-                      <input id="profile-first-name" name="firstName" value={profileData.firstName} onChange={handleProfileChange} className={iconField(errors.firstName)} />
-                    </IconField>
-                  </Field>
-                  <Field label="Last Name" error={errors.lastName}>
-                    <IconField icon={User}>
-                      <input name="lastName" value={profileData.lastName} onChange={handleProfileChange} className={iconField(errors.lastName)} />
+                      <input
+                        id="profile-first-name"
+                        name="fullName"
+                        autoComplete="name"
+                        value={fullName}
+                        onChange={(event) => {
+                          setFullName(event.target.value);
+                          if (errors.fullName) setErrors((current) => ({ ...current, fullName: '' }));
+                        }}
+                        placeholder="S.M.D. Joseph Rohan Appuhamy"
+                        className={iconField(errors.fullName)}
+                      />
                     </IconField>
                   </Field>
                   <Field label="Email" hint="Email cannot be changed">
@@ -884,11 +961,13 @@ const UserProfile = () => {
                       <input name="location" value={profileData.location} onChange={handleProfileChange} placeholder="Add city, country" className={iconField(errors.location)} />
                     </IconField>
                   </Field>
+                  {!isAdmin && (
                   <Field label="Response Time">
                     <IconField icon={Clock}>
                       <input readOnly value={responseTimeLabel} className={`${iconField(false)} text-ink/70`} />
                     </IconField>
                   </Field>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
                   <button type="submit" disabled={isLoading} className="btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-50">
@@ -903,7 +982,7 @@ const UserProfile = () => {
             </>
             )}
 
-            {activeSection === 'guide' && (
+            {activeSection === 'guide' && !isAdmin && (
               <section id="guide" className="scroll-mt-24 rounded-2xl border border-primary-100 bg-white shadow-card">
                 <div className="flex flex-wrap items-center gap-2 border-b border-primary-100 px-6 py-4">
                   <ShieldCheck className="h-4 w-4 text-primary-700" />
@@ -928,16 +1007,59 @@ const UserProfile = () => {
                     </div>
                   ) : (
                     <form onSubmit={handleGuideProfileSubmit} className="space-y-6">
-                      {guideProfileState === 'missing' && (
-                        <p className="text-sm text-ink/70">
-                          Create your guide profile to start offering tours and receiving inquiries from travelers.
-                        </p>
-                      )}
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        {guideProfileState === 'missing' ? (
+                          <p className="text-sm text-ink/70">
+                            This is the next step. Create your guide profile so travelers can find you after the onboarding fee is confirmed.
+                          </p>
+                        ) : <span />}
+                        <button type="submit" disabled={isLoading} className="btn-primary shrink-0 text-sm disabled:cursor-not-allowed disabled:opacity-50">
+                          {isLoading ? 'Saving...' : (guideData ? 'Update Guide Profile' : 'Create Guide Profile')}
+                        </button>
+                      </div>
                       {guideProfileState === 'found' && verificationStatus !== 'VERIFIED' && (
                         <p className="rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 text-sm text-accent-700">
                           Your profile is listed after the one-time onboarding fee is confirmed. That fee is paid directly to Sea and Tea, not on this website.
                         </p>
                       )}
+                      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                        <Field label="Address" error={guideErrors.address} className="md:col-span-2">
+                          <input
+                            value={guideFormData.address}
+                            onChange={(e) => handleGuideFormChange('address', e.target.value)}
+                            placeholder="Street, city, and district"
+                            className={fieldClass(guideErrors.address)}
+                          />
+                        </Field>
+                        <Field label="National ID" hint="Stored on your account. It is not shown on your public profile.">
+                          <input
+                            value={guideFormData.nationalId}
+                            onChange={(e) => handleGuideFormChange('nationalId', e.target.value)}
+                            placeholder="NIC or national ID"
+                            className={fieldClass(false)}
+                          />
+                        </Field>
+                        <Field label="Guide licence number" hint="Optional. Add it if you already have a tourism licence.">
+                          <input
+                            value={guideFormData.licenceNumber}
+                            onChange={(e) => handleGuideFormChange('licenceNumber', e.target.value)}
+                            placeholder="Licence number"
+                            className={fieldClass(false)}
+                          />
+                        </Field>
+                        <Field label="Years of experience" error={guideErrors.yearsExperience}>
+                          <input
+                            type="number"
+                            min="0"
+                            max="50"
+                            step="1"
+                            value={guideFormData.yearsExperience}
+                            onChange={(e) => handleGuideFormChange('yearsExperience', e.target.value)}
+                            placeholder="5"
+                            className={fieldClass(guideErrors.yearsExperience)}
+                          />
+                        </Field>
+                      </div>
                       <Field label="Bio" error={guideErrors.bio}>
                         <textarea
                           name="bio"
@@ -1023,23 +1145,19 @@ const UserProfile = () => {
                             ) : null
                           ))}
                           {languageCount < 5 && (
-                            <span className="inline-flex items-center rounded-full border border-dashed border-primary-300 pl-3 pr-1">
-                              <input
-                                value={languageDraft}
-                                onChange={(e) => setLanguageDraft(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    commitTag('languages', languageDraft, setLanguageDraft);
-                                  }
-                                }}
-                                placeholder="+ Add Language"
-                                className="w-32 bg-transparent py-1 text-sm text-ink placeholder:text-primary-500 focus:outline-none"
-                              />
-                              <button type="button" onClick={() => commitTag('languages', languageDraft, setLanguageDraft)} className="rounded-full p-1 text-primary-700 hover:bg-primary-50" aria-label="Add language">
-                                <Plus className="h-3.5 w-3.5" />
-                              </button>
-                            </span>
+                            <select
+                              aria-label="Add a language"
+                              value=""
+                              onChange={(e) => {
+                                if (e.target.value) commitTag('languages', e.target.value, () => {});
+                              }}
+                              className="rounded-full border border-dashed border-primary-300 bg-white px-3 py-1 text-sm text-primary-800"
+                            >
+                              <option value="">Add a language</option>
+                              {GUIDE_LANGUAGES.filter((language) => !guideFormData.languages.some((item) => item.toLowerCase() === language.toLowerCase())).map((language) => (
+                                <option key={language} value={language}>{language}</option>
+                              ))}
+                            </select>
                           )}
                         </div>
                         {guideErrors.languages && <p className="mt-1.5 text-sm text-red-600">{guideErrors.languages}</p>}
@@ -1080,7 +1198,7 @@ const UserProfile = () => {
               </section>
             )}
 
-            {activeSection === 'trips' && <MyTrips />}
+            {activeSection === 'trips' && !isAdmin && <MyTrips />}
 
             {activeSection === 'security' && (
             <section id="security" className="rounded-2xl border border-primary-100 bg-white shadow-card">
@@ -1093,7 +1211,7 @@ const UserProfile = () => {
                   <Field label="Current Password" error={errors.currentPassword}>
                     <input type="password" name="currentPassword" value={passwordData.currentPassword} onChange={handlePasswordChange} autoComplete="current-password" className={fieldClass(errors.currentPassword)} />
                   </Field>
-                  <Field label="New Password" error={errors.newPassword}>
+                  <Field label="New Password" error={errors.newPassword} hint="At least 8 characters, with an uppercase letter, a lowercase letter, and a number. Symbols are allowed.">
                     <input type="password" name="newPassword" value={passwordData.newPassword} onChange={handlePasswordChange} autoComplete="new-password" className={fieldClass(errors.newPassword)} />
                   </Field>
                   <Field label="Confirm New Password" error={errors.confirmPassword}>

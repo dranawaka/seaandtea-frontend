@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getNewsByIdApi } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
-import { usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { CANONICAL_HOST, usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { breadcrumbJsonLd } from '../../../shared/seo/google';
 import { plainTextFromHtml } from '../utils/articleHtml';
 import ArticleAuthor from '../components/ArticleAuthor';
 import { articleTopic, formatArticleDate, formatCompactCount, readingMinutes } from '../utils/articleMeta';
@@ -51,19 +52,29 @@ const NewsPostDetail = () => {
     description,
     canonical: numId ? `/articles/${numId}` : '/articles',
     image: post?.coverImageUrl || undefined,
-    jsonLd: post ? {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      headline: post.title,
-      datePublished: post.createdAt,
-      dateModified: post.updatedAt || post.createdAt,
-      author: post.authorDisplayName ? {
-        '@type': 'Person',
-        name: post.authorDisplayName,
-        image: post.authorImageUrl || undefined
-      } : undefined,
-      image: post.coverImageUrl || undefined
-    } : null
+    jsonLd: post ? [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: post.title,
+        description,
+        mainEntityOfPage: `${CANONICAL_HOST}/articles/${numId}`,
+        datePublished: post.createdAt,
+        dateModified: post.updatedAt || post.createdAt,
+        author: post.authorDisplayName ? {
+          '@type': 'Person',
+          name: post.authorDisplayName,
+          image: post.authorImageUrl || undefined
+        } : { '@id': `${CANONICAL_HOST}/#organization` },
+        publisher: { '@id': `${CANONICAL_HOST}/#organization` },
+        image: post.coverImageUrl || undefined
+      },
+      breadcrumbJsonLd([
+        { name: 'Home', url: `${CANONICAL_HOST}/` },
+        { name: 'Journal', url: `${CANONICAL_HOST}/articles` },
+        { name: post.title, url: `${CANONICAL_HOST}/articles/${numId}` }
+      ])
+    ] : null
   });
 
   if (loading) {

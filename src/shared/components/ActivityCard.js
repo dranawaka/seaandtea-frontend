@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Star, Clock, MapPin, Users } from 'lucide-react';
-import { categoryLabel, formatDuration, formatLkr, formatUsd, hasListedPrice, tourBadges } from '../data/destinations';
+import { categoryLabel, destinationSummary, formatDuration, formatLkr, formatUsd, hasListedPrice, tourBadges } from '../data/destinations';
 import { preferSriLankanPhoto } from '../utils/imageUtils';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1566296314736-6eaac1ca0cb9?auto=format&fit=crop&w=900&q=80';
@@ -31,7 +31,7 @@ const ActivityCard = ({ tour, date, guests, saved = false, onToggleSave }) => {
         {badges.length > 0 && (
           <div className="absolute top-3 left-3 flex flex-wrap gap-1 max-w-[75%]">
             {badges.map((badge) => (
-              <span key={badge} className="rounded-full bg-accent-500 px-2.5 py-1 text-[11px] font-bold text-white shadow">
+              <span key={badge} className="rounded-full bg-accent-700 px-2.5 py-1 text-[11px] font-bold text-white shadow">
                 {badge}
               </span>
             ))}
@@ -41,7 +41,7 @@ const ActivityCard = ({ tour, date, guests, saved = false, onToggleSave }) => {
           type="button"
           aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
           onClick={() => onToggleSave && onToggleSave(tour.id)}
-          className="absolute top-3 right-3 h-9 w-9 rounded-full bg-white/95 text-ink shadow flex items-center justify-center hover:text-accent-600"
+          className="absolute top-3 right-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-ink shadow hover:text-accent-700"
         >
           <Heart className={`h-4 w-4 ${saved ? 'fill-accent-500 text-accent-500' : ''}`} />
         </button>
@@ -63,7 +63,7 @@ const ActivityCard = ({ tour, date, guests, saved = false, onToggleSave }) => {
         </div>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink/70">
           {tour.destination && (
-            <span className="inline-flex items-start max-w-full"><MapPin className="h-3.5 w-3.5 mr-1 mt-0.5 shrink-0" /><span className="line-clamp-2">{tour.destination}</span></span>
+            <span className="inline-flex items-start max-w-full"><MapPin className="h-3.5 w-3.5 mr-1 mt-0.5 shrink-0" /><span className="line-clamp-2">{destinationSummary(tour.destination)}</span></span>
           )}
           {(tour.durationHours || tour.duration) && (
             <span className="inline-flex items-center"><Clock className="h-3.5 w-3.5 mr-1" />{formatDuration(tour.durationHours || tour.duration)}</span>

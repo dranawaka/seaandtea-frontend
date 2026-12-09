@@ -422,11 +422,18 @@ export const getMyGuideProfile = async (token) => {
       headers: headers
     });
 
+    if (response.status === 404) {
+      return null;
+    }
+
     if (!response.ok) {
       throw new Error(`Failed to fetch guide profile: ${response.status} ${response.statusText}`);
     }
 
     const data = await response.json();
+    if (!data || data.exists === false || !(data.id || data.guideId)) {
+      return null;
+    }
     logApiCall('GET', url, null, response);
     
     return data;
@@ -542,13 +549,28 @@ export const getVerifiedGuidesPaginated = async (page = 0, size = 10) => {
     const url = buildApiUrl(API_CONFIG.ENDPOINTS.GUIDES.VERIFIED_PAGINATED, { page, size });
     
     logApiCall('GET', url);
-    
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json'
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), API_CONFIG.TIMEOUT);
+    let response;
+    try {
+      response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        signal: controller.signal
+      });
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        const timeout = new Error('Guides are taking too long to load');
+        logApiCall('GET', url, null, null, timeout);
+        throw timeout;
       }
-    });
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
 
     if (!response.ok) {
       throw new Error(`Failed to fetch verified guides: ${response.status} ${response.statusText}`);
@@ -1891,6 +1913,12 @@ export const apiRequest = thingsRequest;
 export const submitContactMessage = (body) => apiRequest('/contact', { method: 'POST', body });
 
 export const listAdminContactMessages = (token, signal) => apiRequest('/admin/contact-messages', { token, signal });
+
+export const getSiteContact = (signal) => apiRequest('/contact/details', { signal });
+
+export const getAdminContactDetails = (token, signal) => apiRequest('/admin/contact-details', { token, signal });
+
+export const saveAdminContactDetails = (token, body) => apiRequest('/admin/contact-details', { method: 'PUT', token, body });
 
 export const recordPageView = (body) => apiRequest('/traffic/view', { method: 'POST', body });
 

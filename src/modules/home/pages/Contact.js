@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
-import { Mail, MessageCircle, Clock, Send, CheckCircle, AlertCircle } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, Send, CheckCircle, AlertCircle } from 'lucide-react';
+import { usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { useSiteContact } from '../../../shared/hooks/useSiteContact';
+import { PAGES } from '../../../shared/seo/publicPages';
 import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
 import { submitContactMessage } from '../../../shared/config/api';
 import { CONTACT_LIMITS, validateContactFields } from '../../../shared/utils/contactText';
+import { telHref } from '../../../shared/utils/siteContact';
 
 const Contact = () => {
+  usePageMeta({
+    title: PAGES.contact.title,
+    description: PAGES.contact.description,
+    canonical: PAGES.contact.path,
+    image: PAGES.contact.image
+  });
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -15,6 +25,7 @@ const Contact = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const details = useSiteContact();
 
   const handleChange = (e) => {
     setError('');
@@ -51,8 +62,9 @@ const Contact = () => {
       setFormData({ name: '', email: '', subject: '', message: '' });
     } catch (err) {
       const unreachable = !err.status && (err.message === 'Failed to fetch' || err.message === 'The request timed out');
+      const inbox = details.emails[0];
       setError(unreachable || !err.message
-        ? 'We could not send your message. Please email dushanchami@outlook.com.'
+        ? `We could not send your message.${inbox ? ` Please email ${inbox}.` : ''}`
         : err.message);
     } finally {
       setIsSubmitting(false);
@@ -60,17 +72,23 @@ const Contact = () => {
   };
 
   const contactInfo = [
-    {
+    details.emails.length > 0 && {
       icon: <Mail className="h-6 w-6 text-primary-600" />,
-      title: 'Email Us',
-      details: ['dushanchami@outlook.com'],
+      title: 'Email',
+      details: details.emails.map((email) => ({ label: email, href: `mailto:${email}` })),
       description: 'We typically respond within 24 hours'
     },
-    {
-      icon: <MessageCircle className="h-6 w-6 text-primary-600" />,
-      title: 'WhatsApp',
-      details: [{ label: '+357 96 816803', href: 'https://wa.me/35796816803' }],
-      description: 'Message us on WhatsApp'
+    details.phones.length > 0 && {
+      icon: <Phone className="h-6 w-6 text-primary-600" />,
+      title: 'Phone',
+      details: details.phones.map((phone) => ({ label: phone, href: telHref(phone) })),
+      description: 'Call or message this number'
+    },
+    details.address && {
+      icon: <MapPin className="h-6 w-6 text-primary-600" />,
+      title: 'Address',
+      details: [details.address],
+      description: ''
     },
     {
       icon: <Clock className="h-6 w-6 text-primary-600" />,
@@ -78,24 +96,24 @@ const Contact = () => {
       details: ['Monday-Friday: 9AM-6PM', 'Saturday: 10AM-4PM'],
       description: 'Sunday: Closed'
     }
-  ];
+  ].filter(Boolean);
 
   const faqs = [
     {
-      question: 'How do I book a tour with a local guide?',
-      answer: 'Browse our available tours, select your preferred dates, and complete the booking process. Our team will connect you with your local guide and provide all necessary details.'
+      question: 'How do I arrange a tour with a local guide?',
+      answer: 'Open an experience, register, and message the guide. The guide confirms the date and the price. Sea & Tea does not take payment.'
     },
     {
-      question: 'Are the guides verified and safe?',
-      answer: 'Yes, all our guides undergo thorough background checks, verification processes, and are certified professionals. Your safety is our top priority.'
+      question: 'Are the guides verified?',
+      answer: 'Guides listed as verified have been reviewed by Sea & Tea. Read the profile, then message the guide.'
     },
     {
-      question: 'What happens if I need to cancel my booking?',
-      answer: 'We offer flexible cancellation policies. Most tours can be cancelled up to 48 hours before departure for a full refund. Check individual tour details for specific policies.'
+      question: 'What if I need to change or cancel?',
+      answer: 'Arrange any change with the guide. Sea & Tea does not take payment for tours, so the site does not issue a refund.'
     },
     {
-      question: 'Can I customize a tour to my preferences?',
-      answer: 'Absolutely! Many of our guides offer customizable experiences. Contact us with your specific requirements and we\'ll help you create the perfect itinerary.'
+      question: 'Can I ask a guide to shape the day around what I want?',
+      answer: 'Yes. Message the guide with the places and the pace you want. They confirm what they can offer and the price.'
     }
   ];
 
@@ -248,7 +266,7 @@ const Contact = () => {
                   Contact Information
                 </h2>
                 <p className="text-lg text-gray-600 mb-8">
-                  We're here to help you plan the perfect adventure. Reach out to us through any of these channels.
+                  Send a message and we will reply.
                 </p>
               </div>
               
@@ -262,21 +280,19 @@ const Contact = () => {
                       <h3 className="text-lg font-semibold text-gray-900 mb-2">
                         {info.title}
                       </h3>
-                      {info.details.map((detail, detailIndex) => {
+                      {info.details.map((detail) => {
                         const label = typeof detail === 'string' ? detail : detail.label;
                         const href = typeof detail === 'string' ? null : detail.href;
                         return href ? (
                           <a
-                            key={detailIndex}
+                            key={label}
                             href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
                             className="block text-gray-600 mb-1 hover:text-primary-700"
                           >
                             {label}
                           </a>
                         ) : (
-                          <p key={detailIndex} className="text-gray-600 mb-1">
+                          <p key={label} className="whitespace-pre-line text-gray-600 mb-1">
                             {label}
                           </p>
                         );

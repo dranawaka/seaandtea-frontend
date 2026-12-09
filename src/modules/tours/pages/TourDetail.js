@@ -4,9 +4,12 @@ import { MapPin, Star, Calendar as CalendarIcon, Users, Clock, Check, X, Heart, 
 import { FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
 import { getTourById, getTourReviews, getReviewsRating, submitReview, listBookings, getGuideProfileById, getTourAvailability, createBooking, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
-import { categoryLabel, formatDuration, formatLkr, formatUsd, hasListedPrice } from '../../../shared/data/destinations';
+import { categoryLabel, destinationSummary, formatDuration, formatLkr, formatUsd, hasListedPrice, splitDestinations } from '../../../shared/data/destinations';
 import { preferSriLankanPhoto } from '../../../shared/utils/imageUtils';
 import ItineraryMap, { buildItineraryStops, itineraryUsesWalking } from '../components/ItineraryMap';
+import { absoluteAsset, CANONICAL_HOST, usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { breadcrumbJsonLd } from '../../../shared/seo/google';
+import { SHARE_IMAGE } from '../../../shared/seo/publicPages';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1566296314736-6eaac1ca0cb9?auto=format&fit=crop&w=1400&q=80';
 
@@ -87,13 +90,13 @@ function PhotoGrid({ images, title }) {
           onClick={() => setOpen(true)}
           className={`relative overflow-hidden rounded-2xl ${side.length ? 'md:col-span-2 h-64 md:h-full' : 'h-72 md:h-[420px]'}`}
         >
-          <img src={current} alt={title} className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }} />
+          <img src={current} alt={title} width={1200} height={800} fetchPriority="high" decoding="async" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }} />
         </button>
         {side.length > 0 && (
           <div className="hidden md:grid grid-rows-3 gap-2">
             {side.map((item, position) => (
               <button key={`${item.src}-${item.index}`} type="button" onClick={() => setActive(item.index)} className="relative overflow-hidden rounded-2xl">
-                <img src={item.src} alt="" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }} />
+                <img src={item.src} alt="" width={600} height={400} loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }} />
                 {position === side.length - 1 && photos.length > 1 && (
                   <span className="absolute inset-0 flex items-end justify-end bg-gradient-to-t from-ink/50 to-transparent p-3 text-sm font-bold text-white">
                     {photos.length} photos
@@ -108,7 +111,7 @@ function PhotoGrid({ images, title }) {
         <div className="mt-2 flex gap-2 overflow-x-auto md:hidden">
           {photos.map((src, index) => (
             <button key={`${src}-${index}`} type="button" onClick={() => setActive(index)} className={`h-16 w-24 shrink-0 overflow-hidden rounded-xl ring-2 ${index === active ? 'ring-primary-600' : 'ring-transparent'}`}>
-              <img src={src} alt="" className="h-full w-full object-cover" />
+              <img src={src} alt="" width={160} height={96} loading="lazy" decoding="async" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
@@ -169,16 +172,19 @@ const TourDetail = () => {
     const images = Array.isArray(t.images) ? t.images : [];
     const primaryOrFirst = images.length > 0 ? (images.find((img) => img.isPrimary) || images[0]) : null;
     const imageUrlFromArray = primaryOrFirst ? (primaryOrFirst.imageUrl || primaryOrFirst.url) : null;
+    const placeLine = destinationSummary(t.destination || t.location || '');
     return {
       ...t,
       rating: t.averageRating ?? t.rating ?? 0,
       reviews: t.totalReviews ?? t.reviewCount ?? t.reviews ?? 0,
       price: t.pricePerPerson ?? t.price,
       image: preferSriLankanPhoto(t.imageUrl ?? imageUrlFromArray ?? t.image),
-      location: t.destination || t.location || t.meetingPoint || 'Sri Lanka',
+      location: placeLine || t.meetingPoint || 'Sri Lanka',
       destination: t.destination || t.location || '',
       meetingPoint: t.meetingPoint || '',
-      cancellationPolicy: t.cancellationPolicy || 'Free cancellation up to 48 hours before departure',
+      cancellationPolicy: t.cancellationPolicy || (FEATURE_SITE_PAYMENTS
+        ? 'Free cancellation up to 48 hours before departure'
+        : 'Arrange changes with the guide. Sea and Tea does not take payment.'),
       duration: t.durationHours ? formatDuration(t.durationHours) : (t.duration || ''),
       durationHours: t.durationHours,
       groupSize: t.maxGroupSize ?? t.groupSize,
@@ -208,7 +214,7 @@ const TourDetail = () => {
             name: identity.name,
             personName: identity.personName,
             image: embedded.profilePictureUrl,
-            location: embedded.location || tourData.destination || 'Sri Lanka',
+            location: embedded.location || destinationSummary(tourData.destination) || 'Sri Lanka',
             rating: embedded.averageRating ?? 0,
             reviews: embedded.totalReviews ?? 0,
             tours: embedded.totalTours ?? embedded.tourCount ?? 0,
@@ -216,6 +222,7 @@ const TourDetail = () => {
             verified: Boolean(embedded.isVerified)
           });
         }
+        setLoading(false);
         const guideId = tourData.guideId ?? embedded?.id;
         if (guideId != null) {
           try {
@@ -227,7 +234,7 @@ const TourDetail = () => {
               name: identity.name || current?.name || 'Local operator',
               personName: identity.personName,
               image: guideData.profilePictureUrl || guideData.user?.profilePictureUrl || current?.image,
-              location: guideData.address || guideData.location || current?.location || tourData.destination,
+              location: guideData.address || guideData.location || current?.location || destinationSummary(tourData.destination) || 'Sri Lanka',
               rating: guideData.averageRating ?? current?.rating ?? 0,
               reviews: guideData.totalReviews ?? current?.reviews ?? 0,
               tours: guideData.tourCount ?? guideData.totalTours ?? current?.tours ?? 0,
@@ -486,12 +493,50 @@ const TourDetail = () => {
     return tour.price * participants;
   };
 
+  const tourDescription = tour
+    ? (tour.description || 'Message the guide to arrange this trip. Sea & Tea does not take payment.')
+    : 'This experience is not on Sea & Tea.';
+  const tourUrl = `${CANONICAL_HOST}/tour/${id}`;
+  usePageMeta({
+    title: tour ? `${tour.title} | Sea & Tea` : 'Experience | Sea & Tea',
+    description: tourDescription,
+    canonical: `/tour/${id}`,
+    image: tour?.image || SHARE_IMAGE,
+    noindex: !loading && !tour,
+    jsonLd: tour ? [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'TouristTrip',
+        name: tour.title,
+        description: tourDescription,
+        url: tourUrl,
+        image: absoluteAsset(tour.image || SHARE_IMAGE),
+        provider: { '@id': `${CANONICAL_HOST}/#organization` }
+      },
+      breadcrumbJsonLd([
+        { name: 'Home', url: `${CANONICAL_HOST}/` },
+        { name: 'Experiences', url: `${CANONICAL_HOST}/tours` },
+        { name: tour.title, url: tourUrl }
+      ])
+    ] : null
+  });
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-          <p className="text-ink/70">Loading experience...</p>
+      <div className="pb-24 lg:pb-16">
+        <p className="sr-only">Loading experience</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" aria-hidden="true">
+          <div className="lg:grid lg:grid-cols-3 lg:gap-x-10 lg:items-start">
+            <div className="lg:col-span-2">
+              <div className="h-4 w-56 rounded bg-primary-100" />
+              <div className="mt-4 h-10 w-4/5 max-w-xl rounded bg-primary-100" />
+              <div className="mt-3 h-5 w-72 rounded bg-primary-100" />
+              <div className="mt-5 h-72 rounded-2xl bg-primary-100 md:h-[420px]" />
+            </div>
+            <div className="mt-6 lg:mt-0">
+              <div className="h-64 rounded-2xl bg-primary-100" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -541,6 +586,8 @@ const TourDetail = () => {
   const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 3);
   const mapStops = buildItineraryStops(tour);
   const walkingRoute = itineraryUsesWalking(tour);
+  const places = splitDestinations(tour.destination);
+  const placeLabel = destinationSummary(tour.destination) || tour.location;
 
   const bookPanel = !FEATURE_SITE_PAYMENTS ? (
     <div id="book-panel" className="card-modern p-5 scroll-mt-24">
@@ -571,7 +618,7 @@ const TourDetail = () => {
                   key={iso}
                   type="button"
                   onClick={() => setSelectedDate(iso)}
-                  className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${selected ? 'border-primary-600 bg-primary-600 text-white' : 'border-primary-100 bg-sand text-ink hover:border-primary-400'}`}
+                  className={`inline-flex min-h-12 items-center rounded-full border px-4 text-sm font-semibold ${selected ? 'border-primary-600 bg-primary-600 text-white' : 'border-primary-100 bg-sand text-ink hover:border-primary-400'}`}
                 >
                   {dateLabel(iso)}
                 </button>
@@ -626,25 +673,25 @@ const TourDetail = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="lg:grid lg:grid-cols-3 lg:gap-x-10 lg:items-start">
           <div className="lg:col-span-2">
-            <nav className="text-sm text-ink/60 mb-3">
-              <Link to="/" className="hover:text-primary-700">Home</Link>
-              <span> / </span>
-              <Link to="/tours" className="hover:text-primary-700">Experiences</Link>
-              {tour.destination && (
+            <nav className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-ink" aria-label="Breadcrumb">
+              <Link to="/" className="inline-flex min-h-11 items-center hover:text-primary-800">Home</Link>
+              <span aria-hidden="true">/</span>
+              <Link to="/tours" className="inline-flex min-h-11 items-center hover:text-primary-800">Experiences</Link>
+              {placeLabel && (
                 <>
-                  <span> / </span>
-                  <Link to={`/tours?destination=${encodeURIComponent(tour.destination)}`} className="hover:text-primary-700">{tour.destination}</Link>
+                  <span aria-hidden="true">/</span>
+                  <Link to={places[0] ? `/tours?destination=${encodeURIComponent(places[0])}` : '/tours'} className="inline-flex min-h-11 items-center hover:text-primary-800">{placeLabel}</Link>
                 </>
               )}
             </nav>
             <div className="flex items-start justify-between gap-4">
               <h1 className="text-3xl md:text-4xl font-extrabold text-ink leading-tight">{tour.title}</h1>
               <div className="flex shrink-0 gap-2">
-                <button type="button" onClick={shareTour} className="inline-flex items-center gap-1 rounded-full border border-primary-100 bg-white px-3 py-2 text-sm font-bold text-ink" aria-label="Share">
+                <button type="button" onClick={shareTour} className="inline-flex min-h-12 items-center gap-1 rounded-full border border-primary-100 bg-white px-4 text-sm font-bold text-ink" aria-label="Share">
                   <Share2 className="h-4 w-4" />
                   <span className="hidden sm:inline">{copied ? 'Copied' : 'Share'}</span>
                 </button>
-                <button type="button" onClick={toggleFavorite} className="inline-flex items-center gap-1 rounded-full border border-primary-100 bg-white px-3 py-2 text-sm font-bold text-ink" aria-label={isFavorite ? 'Remove from wishlist' : 'Save'}>
+                <button type="button" onClick={toggleFavorite} className="inline-flex min-h-12 items-center gap-1 rounded-full border border-primary-100 bg-white px-4 text-sm font-bold text-ink" aria-label={isFavorite ? 'Remove from wishlist' : 'Save'}>
                   <Heart className={`h-4 w-4 ${isFavorite ? 'fill-accent-500 text-accent-500' : ''}`} />
                   <span className="hidden sm:inline">{isFavorite ? 'Saved' : 'Save'}</span>
                 </button>
@@ -657,7 +704,7 @@ const TourDetail = () => {
                 <a href="#reviews" className="font-semibold text-primary-700 underline-offset-2 hover:underline">({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</a>
               </span>
               <Link to={`/tours?category=${tour.category}`} className="rounded-full bg-primary-50 px-3 py-1 font-bold text-primary-800">{categoryLabel(tour.category)}</Link>
-              <span className="inline-flex items-center text-ink/70"><MapPin className="h-4 w-4 mr-1" />{tour.location}</span>
+              <span className="inline-flex items-center text-ink"><MapPin className="h-4 w-4 mr-1" />{placeLabel}</span>
             </div>
             <div className="mt-5">
               <PhotoGrid images={photos} title={tour.title} />
@@ -815,8 +862,8 @@ const TourDetail = () => {
                       </select>
                       <div className="flex gap-1">
                         {[1, 2, 3, 4, 5].map((star) => (
-                          <button key={star} type="button" onClick={() => setReviewForm((form) => ({ ...form, rating: star }))} aria-label={`${star} stars`}>
-                            <Star className={`h-7 w-7 ${reviewForm.rating >= star ? 'text-accent-500 fill-accent-500' : 'text-primary-200'}`} />
+                          <button key={star} type="button" onClick={() => setReviewForm((form) => ({ ...form, rating: star }))} aria-label={`${star} stars`} className="inline-flex h-12 w-12 items-center justify-center">
+                            <Star className={`h-7 w-7 ${reviewForm.rating >= star ? 'text-accent-500 fill-accent-500' : 'text-primary-300'}`} />
                           </button>
                         ))}
                       </div>

@@ -137,7 +137,7 @@ const Navbar = () => {
                   <button
                     type="button"
                     onClick={() => setExploreOpen((open) => !open)}
-                    className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-2 text-sm font-semibold xl:px-3 ${
+                    className={`inline-flex min-h-12 items-center gap-1 whitespace-nowrap px-2 text-sm font-semibold xl:px-3 ${
                       exploreActive || exploreOpen ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'
                     }`}
                     aria-expanded={exploreOpen}
@@ -150,7 +150,7 @@ const Navbar = () => {
                     <div className="absolute left-0 mt-2 w-56 rounded-2xl border border-gray-100 bg-white py-2 shadow-xl z-50">
                       <Link
                         to="/tours"
-                        className="block px-4 py-2.5 text-sm font-semibold text-primary-900 hover:bg-sand"
+                        className="block min-h-12 px-4 py-3 text-sm font-semibold text-primary-900 hover:bg-sand"
                         onClick={() => setExploreOpen(false)}
                       >
                         All experiences
@@ -159,7 +159,7 @@ const Navbar = () => {
                         <Link
                           key={category.value}
                           to={`/tours?category=${category.value}`}
-                          className="block px-4 py-2 text-sm text-primary-800 hover:bg-sand"
+                          className="block min-h-12 px-4 py-3 text-sm text-primary-800 hover:bg-sand"
                           onClick={() => setExploreOpen(false)}
                         >
                           {category.label}
@@ -173,7 +173,7 @@ const Navbar = () => {
                   to="/"
                   end
                   className={({ isActive }) =>
-                    `whitespace-nowrap px-2 py-2 text-sm font-semibold xl:px-3 ${isActive ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'}`
+                    `inline-flex min-h-12 items-center whitespace-nowrap px-2 text-sm font-semibold xl:px-3 ${isActive ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'}`
                   }
                 >
                   Home
@@ -184,7 +184,7 @@ const Navbar = () => {
                   <div key={item.name} className="relative flex items-center" ref={thingsRef}>
                     <NavLink
                       to={item.href}
-                      className={`whitespace-nowrap px-2 py-2 text-sm font-semibold xl:px-3 ${
+                      className={`inline-flex min-h-12 items-center whitespace-nowrap px-2 text-sm font-semibold xl:px-3 ${
                         itemActive(item) || thingsOpen ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'
                       }`}
                       onClick={() => {
@@ -199,7 +199,7 @@ const Navbar = () => {
                     <button
                       type="button"
                       onClick={() => setThingsOpen((open) => !open)}
-                      className={`inline-flex items-center py-2 pr-1 ${
+                      className={`inline-flex h-12 w-12 items-center justify-center ${
                         itemActive(item) || thingsOpen ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'
                       }`}
                       aria-expanded={thingsOpen}
@@ -214,7 +214,7 @@ const Navbar = () => {
                           <Link
                             key={child.href}
                             to={child.href}
-                            className="block px-4 py-2 text-sm text-primary-800 hover:bg-sand"
+                            className="block min-h-12 px-4 py-3 text-sm text-primary-800 hover:bg-sand"
                             onClick={() => setThingsOpen(false)}
                           >
                             {child.name}
@@ -228,7 +228,7 @@ const Navbar = () => {
                     key={item.name}
                     to={item.href}
                     className={({ isActive }) =>
-                      `whitespace-nowrap px-2 py-2 text-sm font-semibold transition-colors duration-200 xl:px-3 ${
+                      `inline-flex min-h-12 items-center whitespace-nowrap px-2 text-sm font-semibold transition-colors duration-200 xl:px-3 ${
                         isActive
                           ? 'text-primary-900'
                           : 'text-primary-700 hover:text-primary-900'
@@ -248,7 +248,7 @@ const Navbar = () => {
             <span className="hidden h-6 w-px bg-gray-200 xl:block" aria-hidden="true" />
             <Link
               to="/shop"
-              className="hidden h-9 w-9 items-center justify-center text-primary-800 hover:text-primary-600 xl:flex"
+              className="hidden h-12 w-12 items-center justify-center text-primary-800 hover:text-primary-600 xl:flex"
               aria-label="Search the shop"
             >
               <Search className="h-5 w-5" strokeWidth={1.75} />
@@ -256,18 +256,26 @@ const Navbar = () => {
             {FEATURE_TOURS_ENABLED && (
               <Link
                 to="/wishlist"
-                className="flex items-center justify-center w-9 h-9 text-primary-800 hover:text-primary-600 transition-colors"
+                className="flex h-12 w-12 items-center justify-center text-primary-800 hover:text-primary-600 transition-colors"
                 aria-label="Wishlist"
               >
                 <Heart className="h-5 w-5" strokeWidth={1.75} />
               </Link>
             )}
-            <CartButton className="flex h-9 w-9 items-center justify-center text-primary-800 hover:text-primary-600" />
+            <CartButton className="flex h-12 w-12 items-center justify-center text-primary-800 hover:text-primary-600" />
+            {user?.role !== 'GUIDE' && user?.role !== 'ADMIN' && (
+              <Link
+                to={isAuthenticated ? '/guide-profile' : '/register?type=guide'}
+                className="inline-flex min-h-12 items-center whitespace-nowrap px-2 text-sm font-semibold text-primary-800 hover:text-primary-600"
+              >
+                Become a guide
+              </Link>
+            )}
             {isAuthenticated ? (
               <div className="relative" ref={profileDropdownRef}>
                 <button
                   onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-                  className="flex items-center space-x-2 text-gray-700 hover:text-primary-600 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/30"
+                  className="flex min-h-12 items-center space-x-2 rounded-xl px-4 text-sm font-semibold text-gray-800 transition-all duration-300 hover:bg-gray-100 hover:text-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-500/30"
                 >
                   {user?.profilePictureUrl ? (
                     <img
@@ -420,14 +428,14 @@ const Navbar = () => {
               <>
                 <Link
                   to="/login"
-                  className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-2 text-sm font-semibold text-primary-800 hover:text-primary-600"
+                  className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap px-2 text-sm font-semibold text-primary-800 hover:text-primary-600"
                 >
                   <User className="h-4 w-4 mr-1.5" />
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="btn-primary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-2 text-sm"
+                  className="btn-primary inline-flex min-h-12 shrink-0 items-center gap-1.5 whitespace-nowrap text-sm"
                 >
                   <User className="h-4 w-4" />
                   Sign Up
@@ -439,10 +447,14 @@ const Navbar = () => {
           {/* Mobile: cart + menu */}
           <div className="col-start-3 row-start-1 flex items-center space-x-3 lg:hidden">
             <ThemeToggle />
-            <CartButton onOpen={() => setIsOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-primary-800" />
+            <CartButton onOpen={() => setIsOpen(false)} className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-primary-800" />
             <button
+              type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="text-gray-700 hover:text-primary-600 focus:outline-none focus:text-primary-600"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-full text-gray-800 hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              aria-expanded={isOpen}
+              aria-controls="mobile-navigation"
+              aria-label={isOpen ? 'Close menu' : 'Open menu'}
             >
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
@@ -452,7 +464,7 @@ const Navbar = () => {
 
       {/* Mobile Navigation */}
       {isOpen && (
-        <div className="animate-fade-in lg:hidden">
+        <div id="mobile-navigation" className="animate-fade-in lg:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 glass border-t border-white/20 backdrop-blur-xl">
             {FEATURE_TOURS_ENABLED ? (
               <Link
@@ -528,6 +540,15 @@ const Navbar = () => {
                     <User className="h-4 w-4 inline mr-2" />
                     My Profile
                   </Link>
+                  {user?.role !== 'GUIDE' && user?.role !== 'ADMIN' && (
+                    <Link
+                      to="/guide-profile"
+                      className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Become a guide
+                    </Link>
+                  )}
                   <Link
                     to="/messages"
                     className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
@@ -609,6 +630,15 @@ const Navbar = () => {
                 </>
               ) : (
                 <>
+                  {user?.role !== 'GUIDE' && user?.role !== 'ADMIN' && (
+                    <Link
+                      to={isAuthenticated ? '/guide-profile' : '/register?type=guide'}
+                      className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Become a guide
+                    </Link>
+                  )}
                   <Link
                     to="/login"
                     className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"

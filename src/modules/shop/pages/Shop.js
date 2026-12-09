@@ -4,6 +4,8 @@ import { FALLBACK_PRODUCTS, fetchProductsPaginatedFromApi, getProducts, mapProdu
 import { getBestSellersApi } from '../../../shared/config/api';
 import { useCart } from '../../../shared/context/CartContext';
 import { formatMoney } from '../../../shared/cart/cartModel';
+import { usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { PAGES } from '../../../shared/seo/publicPages';
 
 const PAGE_SIZE = 12;
 const SAVED_KEY = 'seaandtea_saved_products';
@@ -87,6 +89,12 @@ function sortParam(sort) {
 }
 
 const Shop = () => {
+  usePageMeta({
+    title: PAGES.shop.title,
+    description: PAGES.shop.description,
+    canonical: PAGES.shop.path,
+    image: PAGES.shop.image
+  });
   const { addProduct } = useCart();
   const catalogRef = useRef(null);
   const [products, setProducts] = useState([]);

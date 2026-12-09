@@ -1,3 +1,4 @@
+// Kept for later. Login and Register do not render this until Google and Facebook sign-in return.
 import React, { useEffect, useState } from 'react';
 import { buildApiUrl, API_CONFIG } from '../../../shared/config/api';
 
@@ -34,7 +35,7 @@ const SocialLoginButtons = ({ onError, accountType }) => {
     if (accountType === 'agency' || accountType === 'guide') {
       const invite = new URLSearchParams(window.location.search).get('invite');
       sessionStorage.setItem('oauthAccountIntent', accountType);
-      sessionStorage.setItem('postLoginPath', invite ? `/invite/${invite}` : accountType === 'agency' ? '/agency/new' : '/profile');
+      sessionStorage.setItem('postLoginPath', invite ? `/invite/${invite}` : accountType === 'agency' ? '/agency/new' : '/guide-profile');
     } else {
       sessionStorage.removeItem('oauthAccountIntent');
     }
@@ -44,6 +45,7 @@ const SocialLoginButtons = ({ onError, accountType }) => {
 
   const googleOff = providers?.google === false;
   const facebookOff = providers?.facebook === false;
+  if (googleOff && facebookOff) return null;
 
   return (
     <div className="mt-6">
@@ -56,12 +58,12 @@ const SocialLoginButtons = ({ onError, accountType }) => {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        <button
+      <div className={`mt-6 grid gap-3 ${!googleOff && !facebookOff ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {!googleOff && <button
           type="button"
           onClick={() => begin('google', 'Google')}
-          disabled={googleOff || Boolean(starting)}
-          title={googleOff ? 'Google sign-in is not configured yet' : 'Continue with Google'}
+          disabled={Boolean(starting)}
+          title="Continue with Google"
           className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -71,26 +73,21 @@ const SocialLoginButtons = ({ onError, accountType }) => {
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
           </svg>
           <span className="ml-2">{starting === 'google' ? 'Redirecting...' : 'Google'}</span>
-        </button>
+        </button>}
 
-        <button
+        {!facebookOff && <button
           type="button"
           onClick={() => begin('facebook', 'Facebook')}
-          disabled={facebookOff || Boolean(starting)}
-          title={facebookOff ? 'Facebook sign-in is not configured yet' : 'Continue with Facebook'}
+          disabled={Boolean(starting)}
+          title="Continue with Facebook"
           className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
           </svg>
           <span className="ml-2">{starting === 'facebook' ? 'Redirecting...' : 'Facebook'}</span>
-        </button>
+        </button>}
       </div>
-      {googleOff && facebookOff && (
-        <p className="mt-3 text-center text-xs text-gray-500">
-          Add Google and Facebook credentials on the server to enable these buttons.
-        </p>
-      )}
     </div>
   );
 };

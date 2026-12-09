@@ -5,6 +5,9 @@ import { getPublicGuideProfile, getGuideReviews, getReviewsRating, submitReview,
 import ActivityCard from '../../../shared/components/ActivityCard';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { FEATURE_TOURS_ENABLED, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { absoluteAsset, CANONICAL_HOST, usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { breadcrumbJsonLd } from '../../../shared/seo/google';
+import { SHARE_IMAGE } from '../../../shared/seo/publicPages';
 
 const GuideProfileViewer = () => {
   const { id } = useParams();
@@ -152,6 +155,36 @@ const GuideProfileViewer = () => {
       setSubmittingReview(false);
     }
   };
+
+  const guideName = guideData
+    ? ([guideData.userFirstName || guideData.firstName, guideData.userLastName || guideData.lastName].filter(Boolean).join(' ') || guideData.companyName || 'Local guide')
+    : 'Local guide';
+  const guideDescription = guideData?.bio || `${guideName} is a local guide in Sri Lanka. Message them to arrange a trip. Sea & Tea does not take payment.`;
+  const guideUrl = `${CANONICAL_HOST}/guide/${id}`;
+  usePageMeta({
+    title: guideData ? `${guideName} | Sea & Tea` : 'Guide | Sea & Tea',
+    description: guideDescription,
+    canonical: id ? `/guide/${id}` : '/guides',
+    image: guideData?.profilePictureUrl || guideData?.profileImageUrl || SHARE_IMAGE,
+    noindex: !loading && (!guideData || Boolean(error)),
+    jsonLd: guideData && !error ? [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name: guideName,
+        description: guideDescription,
+        url: guideUrl,
+        image: absoluteAsset(guideData.profilePictureUrl || guideData.profileImageUrl || SHARE_IMAGE),
+        jobTitle: 'Local guide',
+        worksFor: { '@id': `${CANONICAL_HOST}/#organization` }
+      },
+      breadcrumbJsonLd([
+        { name: 'Home', url: `${CANONICAL_HOST}/` },
+        { name: 'Guides', url: `${CANONICAL_HOST}/guides` },
+        { name: guideName, url: guideUrl }
+      ])
+    ] : null
+  });
 
   if (loading) {
     return (

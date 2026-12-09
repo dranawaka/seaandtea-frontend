@@ -1,14 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MapPin, Star, Users, Globe, Filter, Search, Clock, Shield, CheckCircle, ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
-import { buildApiUrl, API_CONFIG, logApiCall, getGuidesByVerificationStatus, getAllGuides, getVerifiedGuidesPaginated } from '../../../shared/config/api';
+import { getVerifiedGuidesPaginated } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { PLACEHOLDER_IMAGES, handleImageError } from '../../../shared/utils/imageUtils';
 import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { PAGES } from '../../../shared/seo/publicPages';
 
 const Guides = () => {
+  usePageMeta({
+    title: PAGES.guides.title,
+    description: PAGES.guides.description,
+    canonical: PAGES.guides.path,
+    image: PAGES.guides.image
+  });
   const navigate = useNavigate();
-  const { token, user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState('');
@@ -37,24 +45,10 @@ const Guides = () => {
     try {
       // Use the new paginated endpoint for verified guides
       const response = await getVerifiedGuidesPaginated(currentPage, pageSize);
-      console.log('Paginated guides response:', response);
-
       const isPage = response && Array.isArray(response.content);
       const guideList = isPage ? response.content : (Array.isArray(response) ? response : null);
       if (!guideList) {
         throw new Error('Guides response was not a list');
-      }
-
-      // Debug: Log sample guide data to see available fields
-      if (guideList.length > 0) {
-        console.log('Sample guide data:', guideList[0]);
-        console.log('Available fields:', Object.keys(guideList[0]));
-        
-        // Check if user object exists and what fields it has
-        if (guideList[0].user) {
-          console.log('User object:', guideList[0].user);
-          console.log('User fields:', Object.keys(guideList[0].user));
-        }
       }
 
       setTotalPages(isPage ? (response.totalPages || 0) : 1);
@@ -70,22 +64,6 @@ const Guides = () => {
                                 guide.imageUrl || 
                                 guide.image ||
                                 null;
-          
-          // Debug: Log profile picture info for first guide
-          if (guide.id === guideList[0]?.id) {
-            console.log('Guide profile picture debug:', {
-              guideId: guide.id,
-              guideName: guide.fullName || `${guide.userFirstName || ''} ${guide.userLastName || ''}`.trim(),
-              profileImageUrl: guide.profileImageUrl,
-              profilePictureUrl: guide.profilePictureUrl,
-              userProfilePictureUrl: guide.userProfilePictureUrl,
-              userProfilePictureUrlNested: guide.user?.profilePictureUrl,
-              userProfileImageUrl: guide.user?.profileImageUrl,
-              imageUrl: guide.imageUrl,
-              image: guide.image,
-              finalProfilePicture: profilePicture
-            });
-          }
           
           const personName = guide.fullName || `${guide.userFirstName || ''} ${guide.userLastName || ''}`.trim();
           return {
@@ -113,7 +91,7 @@ const Guides = () => {
       setGuides(transformedGuides);
     } catch (error) {
       console.error('Error loading guides:', error);
-      setError(error.message);
+      setError('We could not load guides right now. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -182,7 +160,7 @@ const Guides = () => {
       <div className="min-h-screen bg-gray-50 py-8 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading guides from backend...</p>
+          <p className="text-gray-600">Loading guides…</p>
         </div>
       </div>
     );
@@ -218,6 +196,14 @@ const Guides = () => {
           <p className="text-lg text-ink/70 max-w-2xl mx-auto">
             Connect with verified local guides from Sri Lanka. Register and message a guide to arrange a trip. Payment stays between you and the guide.
           </p>
+          {user?.role !== 'GUIDE' && user?.role !== 'ADMIN' && (
+            <Link
+              to={isAuthenticated ? '/guide-profile' : '/register?type=guide'}
+              className="btn-primary mt-6 inline-flex"
+            >
+              Become a guide
+            </Link>
+          )}
         </div>
 
         {/* Search and Filters */}
@@ -304,22 +290,7 @@ const Guides = () => {
                   src={guide.image} 
                   alt={guide.name}
                   className="w-full h-64 object-cover"
-                  onError={(e) => {
-                    console.log('Image failed to load:', {
-                      guideId: guide.id,
-                      guideName: guide.name,
-                      imageSrc: guide.image,
-                      error: e.target.src
-                    });
-                    handleImageError(e, 'GUIDE');
-                  }}
-                  onLoad={() => {
-                    console.log('Image loaded successfully:', {
-                      guideId: guide.id,
-                      guideName: guide.name,
-                      imageSrc: guide.image
-                    });
-                  }}
+                  onError={(e) => handleImageError(e, 'GUIDE')}
                 />
                 <div className="absolute top-4 right-4 bg-white rounded-full px-3 py-1 text-sm font-medium text-primary-600">
                   {guide.rating} ★

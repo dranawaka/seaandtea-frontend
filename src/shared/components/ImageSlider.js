@@ -3,14 +3,6 @@ import { ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import { getHomepageSliderApi } from '../config/api';
 import OptimizedImage from './OptimizedImage';
 
-const DEFAULT_SLIDES = [
-  { id: 'sigiriya', image: '/images/slider/sigiriya.jpg', title: 'Sigiriya', subtitle: 'The rock fortress, seen from Pidurangala', description: 'Climb the Lion Rock, a UNESCO site in the Cultural Triangle.' },
-  { id: 'tea', image: '/images/slider/tea-nuwara-eliya.jpg', title: 'Nuwara Eliya tea country', subtitle: 'Ceylon tea, picked in the hills', description: 'Walk the estates above Nuwara Eliya with the people who pluck the leaf.' },
-  { id: 'beach', image: '/images/slider/beach-unawatuna.jpg', title: 'Unawatuna', subtitle: 'A south-coast beach', description: 'Swim at Unawatuna, on the coast below Galle.' },
-  { id: 'ella', image: '/images/slider/ella-nine-arch.jpg', title: 'Nine Arch Bridge', subtitle: 'The Ella railway', description: 'Watch the hill-country line cross the Nine Arch Bridge.' },
-  { id: 'elephants', image: '/images/slider/yala-elephants.jpg', title: 'Sri Lankan elephants', subtitle: 'Wild herds in the dry zone', description: 'See elephants in the parks of the south and east.' }
-];
-
 const isCuratedSlide = (url) =>
   typeof url === 'string' && (url.startsWith('/images/slider/') || url.includes('cloudinary.com'));
 
@@ -23,7 +15,7 @@ const ImageSlider = ({ variant = 'card', children }) => {
   const [hovered, setHovered] = useState(false);
   const [apiSlides, setApiSlides] = useState([]);
   const [prefetchNext, setPrefetchNext] = useState(false);
-  const [mountedIds, setMountedIds] = useState(() => new Set([DEFAULT_SLIDES[0].id]));
+  const [mountedIds, setMountedIds] = useState(() => new Set());
   const touchStart = useRef(null);
 
   useEffect(() => {
@@ -52,7 +44,7 @@ const ImageSlider = ({ variant = 'card', children }) => {
         subtitle: '',
         description: ''
       }));
-    return fromApi.length > 0 ? fromApi : DEFAULT_SLIDES;
+    return fromApi;
   }, [apiSlides]);
 
   const slidesIdentity = useRef(slides);
@@ -127,7 +119,16 @@ const ImageSlider = ({ variant = 'card', children }) => {
     }
   };
 
-  if (slides.length === 0) return null;
+  if (slides.length === 0) {
+    if (!children) return null;
+    return (
+      <div className="relative w-full min-h-[620px] md:min-h-[720px] overflow-hidden bg-[#081220] text-white">
+        <div className="relative z-10 flex items-center min-h-[620px] md:min-h-[720px] pb-28">
+          {children}
+        </div>
+      </div>
+    );
+  }
 
   const slide = slides[currentSlide] || slides[0];
 

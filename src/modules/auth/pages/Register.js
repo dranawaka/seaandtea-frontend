@@ -3,12 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Eye, EyeOff, UserPlus, Globe, Phone, Calendar, MapPin } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
-import SocialLoginButtons from '../components/SocialLoginButtons';
 import { pathAfterLogin } from '../afterLogin';
+import { splitFullName } from '../../../shared/utils/personName';
 
-const accountTypeFromSearch = () => (
-  new URLSearchParams(window.location.search).get('agency') === '1' ? 'agency' : 'traveler'
-);
+const accountTypeFromSearch = () => {
+  const params = new URLSearchParams(window.location.search);
+  const type = (params.get('type') || '').toLowerCase();
+  if (params.get('agency') === '1' || type === 'agency') return 'agency';
+  if (type === 'guide') return 'guide';
+  return 'traveler';
+};
 
 const compactPhone = (value) => {
   const trimmed = value.trim();
@@ -21,8 +25,7 @@ const Register = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
+    fullName: '',
     email: '',
     password: '',
     confirmPassword: '',
@@ -60,12 +63,10 @@ const Register = () => {
   const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.firstName.trim()) {
-      newErrors.firstName = 'First name is required';
-    }
-
-    if (!formData.lastName.trim()) {
-      newErrors.lastName = 'Last name is required';
+    if (!formData.fullName.trim()) {
+      newErrors.fullName = 'Full name is required';
+    } else if (formData.fullName.trim().length < 2) {
+      newErrors.fullName = 'Enter your full name';
     }
 
     if (!formData.email) {
@@ -125,11 +126,12 @@ const Register = () => {
     
     try {
       // Prepare the data for the backend API
+      const name = splitFullName(formData.fullName);
       const registrationData = {
         email: formData.email,
         password: formData.password,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
+        firstName: name.firstName,
+        lastName: name.lastName,
         phone: compactPhone(formData.phone),
         dateOfBirth: formData.dateOfBirth,
         nationality: formData.location,
@@ -180,7 +182,7 @@ const Register = () => {
         : accountType === 'agency'
           ? '/agency/new'
           : accountType === 'guide'
-            ? '/profile'
+            ? '/guide-profile'
             : '/';
       if (authToken) {
         login(signedIn, authToken);
@@ -407,9 +409,9 @@ const Register = () => {
           <div className="flex justify-center mb-4">
             <Globe className="h-12 w-12 text-primary-600" />
           </div>
-          <h2 className="font-display text-3xl font-medium text-primary-900">
+          <h1 className="font-display text-3xl font-medium text-primary-900">
             Join Sea & Tea
-          </h2>
+          </h1>
           <p className="mt-2 text-sm text-gray-600">
             Create your account to start your adventure
           </p>
@@ -511,61 +513,32 @@ const Register = () => {
               )}
             </div>
 
-            {/* Name Fields */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">
-                  First Name *
-                </label>
-                <div className="mt-1 relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    id="firstName"
-                    name="firstName"
-                    type="text"
-                    autoComplete="given-name"
-                    required
-                    value={formData.firstName}
-                    onChange={handleChange}
-                    className={`input-field pl-10 ${
-                      errors.firstName ? 'border-red-500 focus:ring-red-500' : ''
-                    }`}
-                    placeholder="First name"
-                  />
+            <div>
+              <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
+                Full name *
+              </label>
+              <div className="mt-1 relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <User className="h-5 w-5 text-gray-400" />
                 </div>
-                {errors.firstName && (
-                  <p className="mt-1 text-sm text-red-600">{errors.firstName}</p>
-                )}
+                <input
+                  id="fullName"
+                  name="fullName"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  className={`input-field pl-10 ${
+                    errors.fullName ? 'border-red-500 focus:ring-red-500' : ''
+                  }`}
+                  placeholder="S.M.D. Joseph Rohan Appuhamy"
+                />
               </div>
-
-              <div>
-                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">
-                  Last Name *
-                </label>
-                <div className="mt-1 relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    id="lastName"
-                    name="lastName"
-                    type="text"
-                    autoComplete="family-name"
-                    required
-                    value={formData.lastName}
-                    onChange={handleChange}
-                    className={`input-field pl-10 ${
-                      errors.lastName ? 'border-red-500 focus:ring-red-500' : ''
-                    }`}
-                    placeholder="Last name"
-                  />
-                </div>
-                {errors.lastName && (
-                  <p className="mt-1 text-sm text-red-600">{errors.lastName}</p>
-                )}
-              </div>
+              {errors.fullName && (
+                <p className="mt-1 text-sm text-red-600">{errors.fullName}</p>
+              )}
+              <p className="mt-1 text-xs text-gray-500">Enter your name as it should appear. You do not need to split it.</p>
             </div>
 
             {/* Email Field */}
@@ -707,8 +680,9 @@ const Register = () => {
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                  className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center px-3"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
                     <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
@@ -721,7 +695,7 @@ const Register = () => {
                 <p className="mt-1 text-sm text-red-600">{errors.password}</p>
               )}
               <p className="mt-1 text-xs text-gray-500">
-                Must be at least 8 characters with uppercase, lowercase, and number
+                At least 8 characters, with an uppercase letter, a lowercase letter, and a number. Symbols are allowed.
               </p>
             </div>
 
@@ -749,8 +723,9 @@ const Register = () => {
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                  className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center px-3"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'}
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
@@ -775,17 +750,18 @@ const Register = () => {
                   className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                 />
               </div>
-              <div className="ml-3 text-sm">
-                <label htmlFor="terms" className="text-gray-700">
-                  I agree to the{' '}
-                  <button type="button" className="text-primary-600 hover:text-primary-500">
-                    Terms of Service
-                  </button>{' '}
-                  and{' '}
-                  <button type="button" className="text-primary-600 hover:text-primary-500">
-                    Privacy Policy
-                  </button>
+              <div className="ml-3 text-sm text-gray-800">
+                <label htmlFor="terms" className="inline-flex min-h-12 items-center">
+                  I agree to the Terms of Service and the Privacy Policy
                 </label>
+                <span className="flex flex-wrap gap-x-4">
+                  <Link to="/terms" className="inline-flex min-h-12 items-center font-semibold text-primary-800 hover:text-primary-900">
+                    Read the Terms
+                  </Link>
+                  <Link to="/privacy" className="inline-flex min-h-12 items-center font-semibold text-primary-800 hover:text-primary-900">
+                    Read the Privacy Policy
+                  </Link>
+                </span>
               </div>
             </div>
 
@@ -810,8 +786,6 @@ const Register = () => {
               </button>
             </div>
           </form>
-
-          <SocialLoginButtons onError={setApiError} accountType={accountType} />
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ActivityCard from '../../../shared/components/ActivityCard';
-import { DESTINATIONS, TOUR_CATEGORIES, formatLkr } from '../../../shared/data/destinations';
+import { DESTINATIONS, TOUR_CATEGORIES } from '../../../shared/data/destinations';
 import { searchTours, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { PAGES } from '../../../shared/seo/publicPages';
 
 const SORTS = [
   { id: 'bookings', label: 'Popular' },
@@ -14,6 +16,12 @@ const SORTS = [
 ];
 
 const Tours = () => {
+  usePageMeta({
+    title: PAGES.tours.title,
+    description: PAGES.tours.description,
+    canonical: PAGES.tours.path,
+    image: PAGES.tours.image
+  });
   const navigate = useNavigate();
   const { token, isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -110,7 +118,7 @@ const Tours = () => {
           <p className="text-ink/70 mt-1">{loading ? 'Looking for tours…' : `${total} experiences`}</p>
           {(date || guests) && (
             <p className="text-sm text-primary-700 mt-1">
-              {date ? `Date saved for booking: ${date}` : ''}
+              {date ? `Date to share with the guide: ${date}` : ''}
               {date && guests ? ' · ' : ''}
               {guests ? `${guests} ${Number(guests) === 1 ? 'guest' : 'guests'}` : ''}
             </p>
@@ -133,14 +141,14 @@ const Tours = () => {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-ink mb-1">Max price</label>
+              <label className="block text-sm font-semibold text-ink mb-1">Max price (USD)</label>
               <select className="input-field" value={maxPrice} onChange={(event) => updateParam('maxPrice', event.target.value)}>
                 <option value="">Any</option>
-                <option value="50">Under {formatLkr(50)}</option>
-                <option value="100">Under {formatLkr(100)}</option>
-                <option value="200">Under {formatLkr(200)}</option>
+                <option value="50">Under $50</option>
+                <option value="100">Under $100</option>
+                <option value="200">Under $200</option>
               </select>
-              <p className="text-xs text-ink/60 mt-1">LKR uses 1 USD = 300. The filter matches the USD price stored on each tour.</p>
+              <p className="mt-1 text-sm text-ink">Compared with the US dollar price stored on each tour.</p>
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-800 mb-1">Operator</label>

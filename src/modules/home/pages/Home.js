@@ -12,6 +12,8 @@ import SriLankaMap from '../components/SriLankaMap';
 import { searchTours, listPublishedNewsApi, getWishlist, addWishlist, removeWishlist, listEvents } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { FEATURE_EVENTS_ENABLED } from '../../../shared/config/features';
+import { usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { PAGES } from '../../../shared/seo/publicPages';
 import EventPosterCard from '../../events/components/EventPosterCard';
 import FeaturedEvent from '../../events/components/FeaturedEvent';
 import { StoryRailCard } from '../../news/components/StoryCards';
@@ -48,6 +50,12 @@ const CATEGORY_ICONS = {
 };
 
 const Home = () => {
+  usePageMeta({
+    title: PAGES.home.title,
+    description: PAGES.home.description,
+    canonical: PAGES.home.path,
+    image: PAGES.home.image
+  });
   const navigate = useNavigate();
   const { token, isAuthenticated } = useAuth();
   const [popular, setPopular] = useState([]);

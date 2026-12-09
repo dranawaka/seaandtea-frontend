@@ -3,27 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Source+Sans+3:wght@400;500;600;700;800&display=swap"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#F7F8FA" />
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('seaandtea-theme');
-          var theme = stored === 'light' || stored === 'dark'
-            ? stored
-            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-          var root = document.documentElement;
-          root.classList.toggle('dark', theme === 'dark');
-          root.style.colorScheme = theme;
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B1220' : '#F7F8FA');
-        } catch (e) {}
-      })();
-    </script>
-    <meta
-      name="description"
-      content="Discover Sri Lanka through sea, tea, and local experiences."
-    />
+    <script src="%PUBLIC_URL%/theme-init.js"></script>
+    <title>Sea &amp; Tea — Sri Lanka tours with local guides</title>
+    <meta name="description" content="Tea country, beaches, wildlife, and temples with local guides in Sri Lanka. Message a guide to arrange the trip. Sea &amp; Tea does not take payment.">
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+    <meta name="googlebot" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+    <link rel="canonical" href="https://www.seaandtea.com/">
+    <meta property="og:title" content="Sea &amp; Tea — Sri Lanka tours with local guides">
+    <meta property="og:description" content="Tea country, beaches, wildlife, and temples with local guides in Sri Lanka. Message a guide to arrange the trip. Sea &amp; Tea does not take payment.">
+    <meta property="og:url" content="https://www.seaandtea.com/">
+    <meta property="og:image" content="https://www.seaandtea.com/images/logo.webp">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sea &amp; Tea">
+    <meta property="og:locale" content="en_US">
+    <script type="application/ld+json" id="seo-site">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.seaandtea.com/#organization","name":"Sea & Tea","url":"https://www.seaandtea.com/","logo":{"@type":"ImageObject","url":"https://www.seaandtea.com/images/logo.webp"},"description":"Tea country, beaches, wildlife, and temples with local guides in Sri Lanka. Message a guide to arrange the trip. Sea & Tea does not take payment.","email":"info@seaandtea.com","areaServed":{"@type":"Country","name":"Sri Lanka"},"sameAs":["https://www.facebook.com/seaandtea","https://www.instagram.com/seaandteacom"]},{"@type":"WebSite","@id":"https://www.seaandtea.com/#website","url":"https://www.seaandtea.com/","name":"Sea & Tea","description":"Tea country, beaches, wildlife, and temples with local guides in Sri Lanka. Message a guide to arrange the trip. Sea & Tea does not take payment.","inLanguage":"en","publisher":{"@id":"https://www.seaandtea.com/#organization"}}]}</script>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Sea &amp; Tea — Sri Lanka tours with local guides">
+    <meta name="twitter:description" content="Tea country, beaches, wildlife, and temples with local guides in Sri Lanka. Message a guide to arrange the trip. Sea &amp; Tea does not take payment.">
+    <meta name="twitter:image" content="https://www.seaandtea.com/images/logo.webp">
     <link
       rel="preload"
       as="image"
@@ -35,7 +40,6 @@
     />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <title>Sea and Tea — Experiences in Sri Lanka</title>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

@@ -10,7 +10,7 @@ const ThemeToggle = () => {
     <button
       type="button"
       onClick={toggleTheme}
-      className="flex items-center justify-center w-9 h-9 text-primary-800 hover:text-primary-600 transition-colors duration-200"
+      className="flex h-12 w-12 items-center justify-center text-primary-800 transition-colors duration-200 hover:text-primary-600"
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
       aria-pressed={isDark}
       title={isDark ? 'Light theme' : 'Dark theme'}

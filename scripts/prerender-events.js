@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const seo = require('../src/modules/events/utils/seo');
+const { applyHead } = require('./prerender-catalog');
 
 function escapeHtml(value) {
   return String(value == null ? '' : value)
@@ -16,21 +17,9 @@ async function fetchJson(url) {
   return response.json();
 }
 
-function withMeta(template, { title, description, canonical, jsonLd, fallback }) {
-  let html = template.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
-  const scripts = (Array.isArray(jsonLd) ? jsonLd : [jsonLd]).filter(Boolean)
-    .map((item) => `<script type="application/ld+json">${seo.escapeJsonLd(item)}</script>`)
-    .join('');
-  const block = [
-    `<meta name="description" content="${escapeHtml(description)}">`,
-    `<link rel="canonical" href="${escapeHtml(canonical)}">`,
-    `<meta property="og:title" content="${escapeHtml(title)}">`,
-    `<meta property="og:description" content="${escapeHtml(description)}">`,
-    `<meta property="og:url" content="${escapeHtml(canonical)}">`,
-    `<meta property="og:type" content="website">`,
-    scripts
-  ].join('');
-  html = html.replace('</head>', `${block}</head>`);
+function withMeta(template, { title, description, canonical, jsonLd, fallback, image }) {
+  const html = applyHead(template, { title, description, canonical, jsonLd, image });
+  if (!fallback) return html;
   return html.replace('<div id="root">', `<div id="root">${fallback}`);
 }
 
@@ -80,11 +69,21 @@ async function main() {
   });
   details.forEach((item) => {
     const occurrence = (item.occurrences || []).find((row) => ['CONFIRMED', 'RESCHEDULED', 'CANCELLED'].includes(row.dateStatus) && row.startDate);
+    const eventSchema = [
+      seo.buildEventJsonLd(item, occurrence),
+      seo.buildBreadcrumbJsonLd([
+        { name: 'Home', url: `${seo.HOST}/` },
+        { name: 'Things to do', url: `${seo.HOST}/things-to-do` },
+        { name: 'Events', url: `${seo.HOST}/events` },
+        { name: item.name, url: `${seo.HOST}/events/${item.slug}` }
+      ])
+    ].filter(Boolean);
     const html = withMeta(template, {
       title: `${item.name} | Sea & Tea`.slice(0, 60),
       description: (item.summary || '').slice(0, 155),
       canonical: `${seo.HOST}/events/${item.slug}`,
-      jsonLd: seo.buildEventJsonLd(item, occurrence),
+      image: item.heroImageUrl,
+      jsonLd: eventSchema.length ? eventSchema : null,
       fallback: `<main><h1>${escapeHtml(item.name)}</h1><p>${escapeHtml(item.summary || '')}</p><p>${escapeHtml(item.venueName || '')}</p><p><a href="/guides">Guides</a></p></main>`
     });
     const dir = path.join(buildDir, 'events', item.slug);

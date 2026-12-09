@@ -532,7 +532,7 @@ const AdminDashboard = () => {
             {sliderLoading ? (
               <p className="px-5 pb-6 text-sm text-gray-500">Loading slider images…</p>
             ) : sliderImages.length === 0 ? (
-              <p className="px-5 pb-6 text-sm text-gray-500">No slider images yet. The homepage keeps its default images until you add one.</p>
+              <p className="px-5 pb-6 text-sm text-gray-500">No slider images yet. Add one to show it on the homepage.</p>
             ) : (
               <ul className="divide-y divide-gray-100 border-t border-gray-100">
                 {sliderImages.map((img, index) => (

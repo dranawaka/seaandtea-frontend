@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Facebook, Instagram } from 'lucide-react';
+import { Mail, Phone, Facebook, Instagram } from 'lucide-react';
 import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
+import { useAuth } from '../context/AuthContext';
+import { useSiteContact } from '../hooks/useSiteContact';
+import { telHref } from '../utils/siteContact';
 
 function TikTokIcon({ className }) {
   return (
@@ -22,6 +25,10 @@ function TikTokIcon({ className }) {
 
 const Footer = () => {
   const year = new Date().getFullYear();
+  const { isAuthenticated, user } = useAuth();
+  const { emails, phones, address, ready } = useSiteContact();
+  const showBecomeGuide = user?.role !== 'GUIDE' && user?.role !== 'ADMIN';
+  const becomeGuideTo = isAuthenticated ? '/guide-profile' : '/register?type=guide';
   const social = [
     { name: 'Facebook', href: 'https://www.facebook.com/seaandtea', icon: Facebook },
     { name: 'Instagram', href: 'https://www.instagram.com/seaandteacom', icon: Instagram },
@@ -60,7 +67,7 @@ const Footer = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={item.name}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-primary-100 hover:border-white/40 hover:text-white"
+                  className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 text-white hover:border-white/40 hover:text-white"
                 >
                   <item.icon className="h-4 w-4" />
                 </a>
@@ -70,46 +77,60 @@ const Footer = () => {
 
           <div className="md:col-span-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">Explore</h3>
-            <ul className="mt-4 space-y-2.5">
-              <li><Link to="/" className="text-primary-100 hover:text-white">Home</Link></li>
-              <li><Link to="/guides" className="text-primary-100 hover:text-white">Guides</Link></li>
+            <ul className="mt-4">
+              <li><Link to="/" className="inline-flex min-h-12 items-center text-white hover:text-white">Home</Link></li>
+              <li><Link to="/guides" className="inline-flex min-h-12 items-center text-white hover:text-white">Guides</Link></li>
+              {showBecomeGuide && (
+                <li><Link to={becomeGuideTo} className="inline-flex min-h-12 items-center text-white hover:text-white">Become a guide</Link></li>
+              )}
               {FEATURE_AGENCIES_ENABLED && (
-                <li><Link to="/agencies" className="text-primary-100 hover:text-white">For agencies</Link></li>
+                <li><Link to="/agencies" className="inline-flex min-h-12 items-center text-white hover:text-white">For agencies</Link></li>
               )}
               {FEATURE_TOURS_ENABLED && (
-                <li><Link to="/tours" className="text-primary-100 hover:text-white">Experiences</Link></li>
+                <li><Link to="/tours" className="inline-flex min-h-12 items-center text-white hover:text-white">Experiences</Link></li>
               )}
               {FEATURE_THINGS_TO_DO_ENABLED && (
                 <li>
-                  <Link to="/things-to-do" className="text-primary-100 hover:text-white">Things to do</Link>
+                  <Link to="/things-to-do" className="inline-flex min-h-12 items-center text-white hover:text-white">Things to do</Link>
                   {FEATURE_EVENTS_ENABLED && (
-                    <ul className="mt-2 space-y-2 pl-3">
-                      <li><Link to="/events" className="text-primary-100 hover:text-white">Events</Link></li>
+                    <ul className="pl-3">
+                      <li><Link to="/events" className="inline-flex min-h-12 items-center text-white hover:text-white">Events</Link></li>
                     </ul>
                   )}
                 </li>
               )}
               {!FEATURE_THINGS_TO_DO_ENABLED && FEATURE_EVENTS_ENABLED && (
-                <li><Link to="/events" className="text-primary-100 hover:text-white">Events</Link></li>
+                <li><Link to="/events" className="inline-flex min-h-12 items-center text-white hover:text-white">Events</Link></li>
               )}
-              <li><Link to="/articles" className="text-primary-100 hover:text-white">Articles</Link></li>
-              <li><Link to="/shop" className="text-primary-100 hover:text-white">Shop</Link></li>
+              <li><Link to="/articles" className="inline-flex min-h-12 items-center text-white hover:text-white">Journal</Link></li>
+              <li><Link to="/shop" className="inline-flex min-h-12 items-center text-white hover:text-white">Shop</Link></li>
               {FEATURE_TOURS_ENABLED && (
-                <li><Link to="/wishlist" className="text-primary-100 hover:text-white">Wishlist</Link></li>
+                <li><Link to="/wishlist" className="inline-flex min-h-12 items-center text-white hover:text-white">Wishlist</Link></li>
               )}
             </ul>
           </div>
 
           <div className="md:col-span-4">
             <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">Contact</h3>
-            <a href="mailto:info@seaandtea.com" className="mt-4 flex items-center gap-3 text-primary-100 hover:text-white">
-              <Mail className="h-4 w-4 text-accent-300" />
-              info@seaandtea.com
-            </a>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-primary-200">
-              Questions about a guide, a tour, or an order go to the same inbox.
+            {ready && emails.map((email) => (
+              <a key={email} href={`mailto:${email}`} className="mt-4 inline-flex min-h-12 items-center gap-3 text-white hover:text-white">
+                <Mail className="h-4 w-4 text-accent-300" />
+                {email}
+              </a>
+            ))}
+            {ready && phones.map((phone) => (
+              <a key={phone} href={telHref(phone)} className="mt-1 inline-flex min-h-12 items-center gap-3 text-white hover:text-white">
+                <Phone className="h-4 w-4 text-accent-300" />
+                {phone}
+              </a>
+            ))}
+            {ready && address && (
+              <p className="mt-4 max-w-xs whitespace-pre-line text-sm leading-relaxed text-white">{address}</p>
+            )}
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white">
+              Questions about a guide, a tour, or an order come here.
             </p>
-            <Link to="/contact" className="mt-4 inline-flex text-sm font-semibold text-accent-300 hover:text-accent-200">
+            <Link to="/contact" className="mt-2 inline-flex min-h-12 items-center text-sm font-semibold text-accent-200 hover:text-accent-100">
               Send a message
             </Link>
           </div>
@@ -117,11 +138,13 @@ const Footer = () => {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm text-primary-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm text-white">
           <p>© {year} Sea & Tea. All rights reserved.</p>
-          <p className="flex gap-4">
-            <Link to="/about" className="hover:text-white">About</Link>
-            <Link to="/contact" className="hover:text-white">Contact</Link>
+          <p className="flex flex-wrap gap-x-4">
+            <Link to="/about" className="inline-flex min-h-12 items-center hover:text-white">About</Link>
+            <Link to="/privacy" className="inline-flex min-h-12 items-center hover:text-white">Privacy</Link>
+            <Link to="/terms" className="inline-flex min-h-12 items-center hover:text-white">Terms</Link>
+            <Link to="/contact" className="inline-flex min-h-12 items-center hover:text-white">Contact</Link>
           </p>
         </div>
       </div>

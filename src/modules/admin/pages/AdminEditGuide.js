@@ -111,7 +111,13 @@ const AdminEditGuide = () => {
         isAvailable: form.isAvailable,
         specialties: (form.specialties || [])
           .filter(s => (s || '').trim())
-          .map(specialty => ({ specialty: specialty.trim(), yearsExperience: 1, certificationUrl: null })),
+          .map(specialty => {
+            const existing = (guide?.specialties || []).find((item) => (
+              (typeof item === 'string' ? item : item?.specialty) === specialty.trim()
+            ));
+            const years = existing && typeof existing === 'object' ? existing.yearsExperience : null;
+            return { specialty: specialty.trim(), yearsExperience: years ?? 1, certificationUrl: null };
+          }),
         languages: (form.languages || [])
           .filter(l => (l || '').trim())
           .map(language => ({ language: language.trim(), proficiencyLevel: 'FLUENT' }))

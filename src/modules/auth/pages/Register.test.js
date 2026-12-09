@@ -12,8 +12,7 @@ const renderRegister = () => render(
 );
 
 const fillAccount = () => {
-  fireEvent.change(screen.getByLabelText(/first name/i), { target: { value: 'Ada' } });
-  fireEvent.change(screen.getByLabelText(/last name/i), { target: { value: 'Lovelace' } });
+  fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Ada Lovelace' } });
   fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'ada@example.com' } });
   fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: '+94 77 123 4567' } });
   fireEvent.change(screen.getByLabelText(/date of birth/i), { target: { value: '1990-01-01' } });
@@ -57,6 +56,8 @@ describe('Register account types', () => {
     const registerCall = global.fetch.mock.calls.find((call) => String(call[0]).includes('/auth/register'));
     const body = JSON.parse(registerCall[1].body);
     expect(body.userType).toBe('agency');
+    expect(body.firstName).toBe('Ada');
+    expect(body.lastName).toBe('Lovelace');
     expect(body.phone).toBe('+94771234567');
     expect(body.nationality).toBe('Sri Lanka');
     expect(sessionStorage.getItem('postLoginPath')).toBeNull();

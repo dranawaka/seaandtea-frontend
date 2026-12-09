@@ -3,6 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import { listAdminContactMessages } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { isSafeEmail } from '../../../shared/utils/contactText';
+import AdminContactDetails from '../components/AdminContactDetails';
 import AdminShell from '../components/AdminShell';
 
 const whenLabel = (value) => {
@@ -38,7 +39,8 @@ export default function AdminContact() {
   }, [token]);
 
   return (
-    <AdminShell title="Contact" description="Messages sent from the public contact form.">
+    <AdminShell title="Contact" description="Emails, phone numbers, and the address shown on the site, plus messages from the contact form.">
+      <AdminContactDetails token={token} />
       {error && (
         <p className="mb-4 flex items-center text-red-700" role="alert">
           <AlertCircle className="mr-2 h-5 w-5" />

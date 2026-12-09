@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { splitDestinations } from '../../../shared/data/destinations';
 
 const SKIP_PLACES = new Set([
   'tasting',
@@ -27,14 +28,11 @@ function isMappablePlace(label) {
   return true;
 }
 
-function placeQuery(name, destination) {
+function placeQuery(name) {
   const clean = String(name || '').trim();
-  const parts = [clean];
-  if (destination && !clean.toLowerCase().includes(String(destination).toLowerCase())) {
-    parts.push(destination);
-  }
-  if (!/sri lanka/i.test(clean)) parts.push('Sri Lanka');
-  return parts.join(', ');
+  if (!clean) return 'Sri Lanka';
+  if (/sri lanka/i.test(clean)) return clean;
+  return `${clean}, Sri Lanka`;
 }
 
 export function buildItineraryStops(tour) {
@@ -49,7 +47,7 @@ export function buildItineraryStops(tour) {
     if (destination && key === String(destination).toLowerCase() && stops.length > 0) return;
     if (tour.title && key === String(tour.title).toLowerCase()) return;
     seen.add(key);
-    stops.push({ label: name, query: placeQuery(name, destination) });
+    stops.push({ label: name, query: placeQuery(name) });
   };
 
   if (Array.isArray(tour.itinerary) && tour.itinerary.length > 0) {
@@ -74,7 +72,10 @@ export function buildItineraryStops(tour) {
     (tour.highlights || []).forEach(push);
   }
 
-  if (stops.length === 0) push(destination || tour.location || 'Sri Lanka');
+  if (stops.length === 0) {
+    const places = splitDestinations(destination);
+    push(places[0] || 'Sri Lanka');
+  }
   if (stops.length <= 10) return stops;
   const last = stops[stops.length - 1];
   const trimmed = stops.slice(0, 9);
@@ -116,6 +117,26 @@ function directionsUrl(stops, walking) {
 
 function ItineraryMap({ stops, walking }) {
   const [focus, setFocus] = useState(null);
+  const frameRef = useRef(null);
+  const [showMap, setShowMap] = useState(false);
+
+  useEffect(() => {
+    const node = frameRef.current;
+    if (!node || showMap) return undefined;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShowMap(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setShowMap(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '240px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [showMap, stops.length]);
+
   if (!stops.length) return null;
 
   const active = focus != null && focus < stops.length ? focus : null;
@@ -132,27 +153,31 @@ function ItineraryMap({ stops, walking }) {
           href={directionsUrl(stops, walking)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-bold text-primary-700"
+          className="inline-flex min-h-12 items-center gap-1 text-sm font-bold text-primary-800"
         >
           Open in Google Maps
           <ExternalLink className="h-4 w-4" />
         </a>
       </div>
-      <iframe
-        title="Itinerary on Google Maps"
-        src={embedUrl(stops, walking, active)}
-        className="h-80 w-full bg-sand md:h-[420px]"
-        loading="lazy"
-        referrerPolicy="no-referrer-when-downgrade"
-        allowFullScreen
-      />
+      <div ref={frameRef} className="h-80 w-full bg-sand md:h-[420px]">
+        {showMap && (
+          <iframe
+            title="Itinerary on Google Maps"
+            src={embedUrl(stops, walking, active)}
+            className="h-full w-full"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        )}
+      </div>
       {stops.length > 1 && (
-        <div className="flex flex-wrap gap-2 border-t border-primary-100 p-3">
+        <div className="flex flex-wrap gap-3 border-t border-primary-100 p-3">
           <button
             type="button"
             onClick={() => setFocus(null)}
             aria-pressed={active == null}
-            className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${active == null ? 'border-primary-600 bg-primary-600 text-white' : 'border-primary-100 bg-sand text-ink hover:border-primary-400'}`}
+            className={`inline-flex min-h-12 items-center rounded-full border px-4 text-sm font-semibold ${active == null ? 'border-primary-600 bg-primary-600 text-white' : 'border-primary-100 bg-sand text-ink hover:border-primary-400'}`}
           >
             Full route
           </button>
@@ -162,7 +187,7 @@ function ItineraryMap({ stops, walking }) {
               type="button"
               onClick={() => setFocus(index)}
               aria-pressed={active === index}
-              className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${active === index ? 'border-primary-600 bg-primary-600 text-white' : 'border-primary-100 bg-sand text-ink hover:border-primary-400'}`}
+              className={`inline-flex min-h-12 items-center rounded-full border px-4 text-sm font-semibold ${active === index ? 'border-primary-600 bg-primary-600 text-white' : 'border-primary-100 bg-sand text-ink hover:border-primary-400'}`}
             >
               {index + 1}. {stop.label}
             </button>

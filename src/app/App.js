@@ -14,7 +14,7 @@ import { CartProvider } from '../shared/context/CartContext';
 import Footer from '../shared/components/Footer';
 import ScrollToTop from '../shared/components/ScrollToTop';
 import TrafficTracker from '../shared/components/TrafficTracker';
-import { Home, About, Contact } from '../modules/home';
+import { Home, About, Contact, Privacy, Terms, NotFound } from '../modules/home';
 import { Guides, GuideProfileViewer, GuideDashboardPage } from '../modules/guides';
 import { Tours, GuideTours, CreateTour, TourDetail, Destination, Wishlist } from '../modules/tours';
 import { Shop } from '../modules/shop';
@@ -187,6 +187,9 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/auth/callback" element={<OAuthCallback />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
         </AppShell>
         </CartProvider>

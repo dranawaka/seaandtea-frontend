@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { listPublishedNewsApi } from '../../../shared/config/api';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { PAGES } from '../../../shared/seo/publicPages';
 import { FeaturedStory, StoryRailCard } from '../components/StoryCards';
 import { ARTICLE_TOPICS, articleTopic } from '../utils/articleMeta';
 
@@ -23,7 +24,7 @@ const TOPIC_ICONS = {
 };
 
 const FILTERS = [
-  { id: 'all', label: 'All Articles', icon: LayoutGrid },
+  { id: 'all', label: 'All stories', icon: LayoutGrid },
   ...ARTICLE_TOPICS.map((topic) => ({
     id: topic.id,
     label: topic.label,
@@ -38,9 +39,10 @@ const Articles = () => {
   const [error, setError] = useState('');
 
   usePageMeta({
-    title: 'Articles | Sea & Tea',
-    description: 'Stories from Sri Lanka: tea country, the coast, and the people who live here.',
-    canonical: '/articles'
+    title: PAGES.articles.title,
+    description: PAGES.articles.description,
+    canonical: PAGES.articles.path,
+    image: PAGES.articles.image
   });
 
   useEffect(() => {
@@ -141,7 +143,7 @@ const Articles = () => {
               onClick={() => setTopic('all')}
               className="journal-cta mt-4 inline-flex rounded-full px-4 py-2 text-sm font-semibold"
             >
-              All articles
+              All stories
             </button>
           </div>
         )}

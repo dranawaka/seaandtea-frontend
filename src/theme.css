@@ -28,9 +28,9 @@ html.dark *::after {
 html.dark .text-ink { color: var(--ink-soft); }
 html.dark .text-ink\/80 { color: rgb(232 238 246 / 0.8); }
 html.dark .text-ink\/70 { color: rgb(232 238 246 / 0.7); }
-html.dark .text-ink\/60 { color: rgb(232 238 246 / 0.6); }
-html.dark .text-ink\/50 { color: rgb(232 238 246 / 0.5); }
-html.dark .text-ink\/40 { color: rgb(232 238 246 / 0.4); }
+html.dark .text-ink\/60 { color: rgb(232 238 246 / 0.88); }
+html.dark .text-ink\/50 { color: rgb(232 238 246 / 0.8); }
+html.dark .text-ink\/40 { color: rgb(232 238 246 / 0.72); }
 html.dark .placeholder\:text-ink\/40::placeholder { color: rgb(232 238 246 / 0.4); }
 html.dark .text-stone-700 { color: #c5d0de; }
 
@@ -282,3 +282,10 @@ html.dark .article-body a {
 html.dark .article-body blockquote {
   color: rgb(232 238 246 / 0.85);
 }
+
+/* Secondary ink and gray were too faint on white. These still read as secondary and clear 4.5:1. */
+.text-ink\/60 { color: #3d516e; }
+.text-ink\/50 { color: #455875; }
+.text-ink\/40 { color: #4d617d; }
+.text-gray-400 { color: #4b5b6e; }
+.text-gray-500 { color: #3f4d5e; }

@@ -2,9 +2,22 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "create-react-app",
   "installCommand": "npm ci",
-  "buildCommand": "CI=false NODE_OPTIONS=--openssl-legacy-provider react-scripts build && node scripts/prerender-things-to-do.js && node scripts/prerender-events.js",
+  "buildCommand": "CI=false NODE_OPTIONS=--openssl-legacy-provider react-scripts build && node scripts/prerender-things-to-do.js && node scripts/prerender-events.js && node scripts/prerender-catalog.js",
   "outputDirectory": "build",
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: http://localhost:8080 http://127.0.0.1:8080; frame-src 'self' https://www.google.com https://maps.google.com https://js.stripe.com https://hooks.stripe.com; form-action 'self'"
+        }
+      ]
+    },
     {
       "source": "/images/(.*)",
       "headers": [
@@ -29,6 +42,46 @@
     { "source": "/things-to-do/events/:slug", "destination": "/events/:slug", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/tour/:path*", "destination": "/index.html" },
+    { "source": "/guide/:path*", "destination": "/index.html" },
+    { "source": "/guides", "destination": "/index.html" },
+    { "source": "/tours", "destination": "/index.html" },
+    { "source": "/shop", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/contact", "destination": "/index.html" },
+    { "source": "/privacy", "destination": "/index.html" },
+    { "source": "/terms", "destination": "/index.html" },
+    { "source": "/articles/:path*", "destination": "/index.html" },
+    { "source": "/articles", "destination": "/index.html" },
+    { "source": "/news/:path*", "destination": "/index.html" },
+    { "source": "/news", "destination": "/index.html" },
+    { "source": "/things-to-do/:path*", "destination": "/index.html" },
+    { "source": "/things-to-do", "destination": "/index.html" },
+    { "source": "/events/:path*", "destination": "/index.html" },
+    { "source": "/events", "destination": "/index.html" },
+    { "source": "/destinations/:path*", "destination": "/index.html" },
+    { "source": "/agencies/:path*", "destination": "/index.html" },
+    { "source": "/agencies", "destination": "/index.html" },
+    { "source": "/agency/:path*", "destination": "/index.html" },
+    { "source": "/agency", "destination": "/index.html" },
+    { "source": "/admin/:path*", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/messages/:path*", "destination": "/index.html" },
+    { "source": "/messages", "destination": "/index.html" },
+    { "source": "/trips/:path*", "destination": "/index.html" },
+    { "source": "/trips", "destination": "/index.html" },
+    { "source": "/profile", "destination": "/index.html" },
+    { "source": "/guide-profile", "destination": "/index.html" },
+    { "source": "/guide-tours", "destination": "/index.html" },
+    { "source": "/create-tour", "destination": "/index.html" },
+    { "source": "/edit-tour/:id", "destination": "/index.html" },
+    { "source": "/wishlist", "destination": "/index.html" },
+    { "source": "/checkout/:bookingId", "destination": "/index.html" },
+    { "source": "/invite/:token", "destination": "/index.html" },
+    { "source": "/how-enquiries-work", "destination": "/index.html" },
+    { "source": "/sitemap-generator", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/register", "destination": "/index.html" },
+    { "source": "/auth/:path*", "destination": "/index.html" }
   ]
 }

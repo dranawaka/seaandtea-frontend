@@ -30,21 +30,39 @@ const STATIC_ROUTES = [
     lastmod: new Date().toISOString().split('T')[0]
   },
   {
-    url: '/about',
-    changefreq: 'monthly',
-    priority: '0.7',
+    url: '/shop',
+    changefreq: 'weekly',
+    priority: '0.8',
     lastmod: new Date().toISOString().split('T')[0]
   },
   {
-    url: '/contact',
+    url: '/articles',
+    changefreq: 'weekly',
+    priority: '0.8',
+    lastmod: new Date().toISOString().split('T')[0]
+  },
+  {
+    url: '/about',
     changefreq: 'monthly',
     priority: '0.6',
     lastmod: new Date().toISOString().split('T')[0]
   },
   {
-    url: '/shop',
-    changefreq: 'weekly',
-    priority: '0.8',
+    url: '/contact',
+    changefreq: 'monthly',
+    priority: '0.5',
+    lastmod: new Date().toISOString().split('T')[0]
+  },
+  {
+    url: '/privacy',
+    changefreq: 'yearly',
+    priority: '0.3',
+    lastmod: new Date().toISOString().split('T')[0]
+  },
+  {
+    url: '/terms',
+    changefreq: 'yearly',
+    priority: '0.3',
     lastmod: new Date().toISOString().split('T')[0]
   },
   {
@@ -71,18 +89,6 @@ const STATIC_ROUTES = [
     priority: '0.8',
     lastmod: new Date().toISOString().split('T')[0]
   },
-  {
-    url: '/login',
-    changefreq: 'monthly',
-    priority: '0.3',
-    lastmod: new Date().toISOString().split('T')[0]
-  },
-  {
-    url: '/register',
-    changefreq: 'monthly',
-    priority: '0.4',
-    lastmod: new Date().toISOString().split('T')[0]
-  }
 ];
 
 // Function to generate XML sitemap

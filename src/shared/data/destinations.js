@@ -1,5 +1,21 @@
-/** Stored tour prices are USD. LKR on cards uses this display rate. */
+/** Stored tour prices are USD. LKR on cards uses this display rate. Filters compare the USD price. */
 export const USD_TO_LKR = 300;
+
+/** Tours store several places in one comma-separated field. Split them before display or search. */
+export function splitDestinations(value) {
+  return String(value || '')
+    .split(',')
+    .map((part) => part.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+/** One place stays as written. A route becomes "first to last" instead of every city in a row. */
+export function destinationSummary(value) {
+  const places = splitDestinations(value);
+  if (places.length === 0) return '';
+  if (places.length === 1) return places[0];
+  return `${places[0]} to ${places[places.length - 1]}`;
+}
 
 const photo = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=80`;
 

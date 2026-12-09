@@ -21,7 +21,7 @@ const SeasonBar = ({ seasonMonths = [], peakMonths = [], yearRound = false, mont
               ? 'bg-amber-600 text-white'
               : 'bg-gray-100 text-gray-500')
           : (isPeak
-            ? 'bg-accent-500 text-white'
+            ? 'bg-accent-700 text-white'
             : active
               ? 'bg-primary-600 text-white'
               : 'bg-gray-200 text-gray-800');

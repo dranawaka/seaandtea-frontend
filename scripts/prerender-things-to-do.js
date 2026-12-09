@@ -1,12 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 const seo = require('../src/modules/thingstodo/utils/seo');
+const { applyHead } = require('./prerender-catalog');
 
 const HOST = 'https://www.seaandtea.com';
-
-function escapeJsonLd(value) {
-  return JSON.stringify(value).replace(/</g, '\\u003c').replace(/&/g, '\\u0026');
-}
 
 function escapeHtml(value) {
   return String(value == null ? '' : value)
@@ -38,17 +35,8 @@ async function fetchJson(url) {
   }
 }
 
-function withMeta(template, { title, description, canonical, jsonLd, fallback }) {
-  let html = template.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
-  const block = [
-    `<meta name="description" content="${escapeHtml(description)}">`,
-    `<link rel="canonical" href="${escapeHtml(canonical)}">`,
-    `<meta property="og:title" content="${escapeHtml(title)}">`,
-    `<meta property="og:description" content="${escapeHtml(description)}">`,
-    `<meta property="og:url" content="${escapeHtml(canonical)}">`,
-    jsonLd ? `<script type="application/ld+json">${escapeJsonLd(jsonLd)}</script>` : ''
-  ].join('');
-  html = html.replace('</head>', `${block}</head>`);
+function withMeta(template, { title, description, canonical, jsonLd, fallback, image }) {
+  const html = applyHead(template, { title, description, canonical, jsonLd, image });
   return html.replace('<div id="root">', `<div id="root">${fallback}`);
 }
 
@@ -129,15 +117,24 @@ async function main() {
 
   details.forEach(({ type, item }) => {
     const url = absoluteUrl(type, item.slug);
-    const jsonLd = type === 'EVENT'
+    const schema = type === 'EVENT'
       ? seo.buildEventJsonLd(item, (item.occurrences || []).find((row) => row.dateStatus === 'CONFIRMED' && row.startDate))
       : type === 'RESTAURANT'
         ? seo.buildRestaurantJsonLd(item)
         : seo.buildAttractionJsonLd(item);
+    const section = type === 'RESTAURANT'
+      ? { name: 'Restaurants', path: '/things-to-do/restaurants' }
+      : { name: 'Activities', path: '/things-to-do/activities' };
+    const jsonLd = [schema, seo.buildBreadcrumbJsonLd([
+      { name: 'Things to do', path: '/things-to-do' },
+      section,
+      { name: item.title || item.name, path: pagePath(type, item.slug) }
+    ])].filter(Boolean);
     const html = withMeta(template, {
       title: (item.seoTitle || item.title || item.name || 'Things to do').slice(0, 60),
       description: (item.seoDescription || item.summary || '').slice(0, 155),
       canonical: url,
+      image: item.heroImageUrl,
       jsonLd,
       fallback: fallbackFor(item, pagePath(type, item.slug))
     });

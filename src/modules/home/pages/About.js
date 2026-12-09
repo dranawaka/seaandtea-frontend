@@ -1,62 +1,16 @@
-import React, { useEffect } from 'react';
-import { Users, Globe, Heart, Shield, Award, Target } from 'lucide-react';
+import React from 'react';
+import { Heart, Shield, Target } from 'lucide-react';
 import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
-
-const ABOUT_SEO = {
-  title: 'About Us | Sea & Tea - Sri Lanka Local Travel Guides',
-  description: 'Sea & Tea connects travelers with verified local guides for authentic, flexible, and personalized Sri Lankan experiences. The leading marketplace for independent travel guides.',
-  canonical: '/about',
-};
+import { usePageMeta } from '../../../shared/hooks/usePageMeta';
+import { PAGES } from '../../../shared/seo/publicPages';
 
 const About = () => {
-  useEffect(() => {
-    const prevTitle = document.title;
-    document.title = ABOUT_SEO.title;
-
-    const metaDesc = document.querySelector('meta[name="description"]');
-    const prevDesc = metaDesc ? metaDesc.getAttribute('content') : null;
-    if (metaDesc) metaDesc.setAttribute('content', ABOUT_SEO.description);
-
-    const setMeta = (property, content) => {
-      let el = document.querySelector(`meta[property="${property}"]`);
-      if (!el) {
-        el = document.createElement('meta');
-        el.setAttribute('property', property);
-        document.head.appendChild(el);
-      }
-      el.setAttribute('content', content);
-    };
-    const origin = window.location.origin;
-    setMeta('og:title', ABOUT_SEO.title);
-    setMeta('og:description', ABOUT_SEO.description);
-    setMeta('og:url', `${origin}${ABOUT_SEO.canonical}`);
-    setMeta('og:type', 'website');
-
-    let canonicalEl = document.querySelector('link[rel="canonical"]');
-    if (!canonicalEl) {
-      canonicalEl = document.createElement('link');
-      canonicalEl.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonicalEl);
-    }
-    const prevCanonical = canonicalEl.getAttribute('href');
-    canonicalEl.setAttribute('href', `${origin}${ABOUT_SEO.canonical}`);
-
-    return () => {
-      document.title = prevTitle;
-      if (metaDesc && prevDesc) metaDesc.setAttribute('content', prevDesc);
-      if (canonicalEl) {
-        if (prevCanonical != null) canonicalEl.setAttribute('href', prevCanonical);
-        else canonicalEl.remove();
-      }
-    };
-  }, []);
-
-  const stats = [
-    { number: '200+', label: 'Happy Travelers', icon: <Users className="h-8 w-8 text-primary-600" /> },
-    { number: '75+', label: 'Sri Lankan Guides', icon: <Globe className="h-8 w-8 text-primary-600" /> },
-    { number: '15+', label: 'Sri Lanka Regions', icon: <Heart className="h-8 w-8 text-primary-600" /> },
-    { number: '96%', label: 'Satisfaction Rate', icon: <Award className="h-8 w-8 text-primary-600" /> }
-  ];
+  usePageMeta({
+    title: PAGES.about.title,
+    description: PAGES.about.description,
+    canonical: PAGES.about.path,
+    image: PAGES.about.image
+  });
 
   const values = [
     {
@@ -71,8 +25,8 @@ const About = () => {
     },
     {
       icon: <Target className="h-12 w-12 text-primary-600" />,
-      title: 'Upwork Model',
-      description: 'Browse profiles, compare prices, and book directly with independent guides - just like Upwork for travel.'
+      title: 'Arrange with the guide',
+      description: 'Browse profiles and message the guide you want. The guide confirms the date and the price. Sea & Tea does not take payment.'
     }
   ];
 
@@ -140,8 +94,7 @@ const About = () => {
                 Our Vision
               </h2>
               <p className="text-lg text-gray-600 mb-6">
-                To become the leading global marketplace for independent travel guides — starting in Sri Lanka and expanding to 
-                compact, culturally rich destinations worldwide — transforming how travelers discover and book local expertise.
+                To become a trusted place to find independent travel guides — starting in Sri Lanka — so travelers can discover a guide and arrange the trip with them.
               </p>
               <p className="text-lg text-gray-600">
                 We envision a world where independent local guides are no longer hidden in fragmented social networks but are 
@@ -153,32 +106,15 @@ const About = () => {
         </div>
       </section>
 
-      {/* Stats Section */}
       <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              Our Impact in Numbers
-            </h2>
-            <p className="text-xl text-gray-600">
-              See how we're making a difference in the travel industry
-            </p>
-          </div>
-          
-          <div className="grid md:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <div key={index} className="text-center">
-                <div className="flex justify-center mb-4">
-                  {stat.icon}
-                </div>
-                <div className="text-3xl font-bold text-primary-600 mb-2">
-                  {stat.number}
-                </div>
-                <div className="text-gray-600">
-                  {stat.label}
-                </div>
-              </div>
-            ))}
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center">
+            How a trip is arranged
+          </h2>
+          <div className="space-y-4 text-lg text-gray-600">
+            <p>You choose an experience and message the guide. The guide confirms the date and the price.</p>
+            <p>Sea & Tea does not take payment for tours, and it does not issue refunds for them.</p>
+            <p>A tour shows reviews only after a traveler leaves one. Until then, the review count stays at zero.</p>
           </div>
         </div>
       </section>
