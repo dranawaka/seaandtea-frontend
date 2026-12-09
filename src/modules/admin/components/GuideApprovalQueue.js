@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle, Edit2, Eye, RefreshCw, UserCheck, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, Edit2, RefreshCw, UserCheck, XCircle } from 'lucide-react';
 import { getAdminGuides, rejectGuideApi, verifyGuideApi } from '../../../shared/config/api';
 
 const statusClass = (status) => {
@@ -20,7 +20,77 @@ const joinLabels = (items, key) => {
 const guideName = (guide) =>
   [guide.userFirstName, guide.userLastName].filter(Boolean).join(' ') || guide.userEmail || 'Guide';
 
-const GuideApprovalQueue = ({ token, status = 'PENDING', onChanged, variant = 'table', previewLimit = 4 }) => {
+const specialtyName = (item) => (typeof item === 'string' ? item : item?.specialty);
+
+const matchesGuide = (guide, { query, region, specialty }) => {
+  const needle = (query || '').trim().toLowerCase();
+  if (needle) {
+    const haystack = [
+      guideName(guide),
+      guide.userEmail,
+      guide.publicLicenceLabel,
+      guide.address,
+      guide.companyName
+    ].filter(Boolean).join(' ').toLowerCase();
+    if (!haystack.includes(needle)) return false;
+  }
+  if (region && region !== 'ALL') {
+    const place = `${guide.address || ''} ${guide.companyName || ''}`.toLowerCase();
+    const parts = region.split('|').map((part) => part.trim().toLowerCase()).filter(Boolean);
+    if (!parts.some((part) => place.includes(part))) return false;
+  }
+  if (specialty && specialty !== 'ALL') {
+    const names = (guide.specialties || []).map(specialtyName).filter(Boolean);
+    if (!names.some((name) => name.toLowerCase() === specialty.toLowerCase())) return false;
+  }
+  return true;
+};
+
+const EmptyQueue = ({ onViewVerified }) => (
+  <div className="px-6 py-14 text-center">
+    <EmptyMark />
+    <h3 className="mt-4 text-lg font-semibold text-ink">No guides waiting for approval</h3>
+    <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
+      All pending applications have been processed. Review verified profiles across Sri Lanka.
+    </p>
+    {onViewVerified && (
+      <button
+        type="button"
+        onClick={onViewVerified}
+        className="mt-6 rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm font-semibold text-primary-800 hover:bg-primary-50"
+      >
+        View verified guides
+      </button>
+    )}
+  </div>
+);
+
+const EmptyMark = () => (
+  <svg viewBox="0 0 160 110" className="mx-auto h-24 w-36" aria-hidden="true">
+    <rect x="46" y="18" width="68" height="80" rx="8" fill="#F4F7FB" stroke="#1B3358" strokeWidth="2" />
+    <rect x="58" y="10" width="44" height="16" rx="4" fill="#E6EDF6" stroke="#1B3358" strokeWidth="2" />
+    <path d="M60 44h40M60 56h32M60 68h24" stroke="#93A9C9" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="112" cy="78" r="16" fill="#FBF6E8" stroke="#A67C12" strokeWidth="2" />
+    <circle cx="112" cy="78" r="6" fill="none" stroke="#1B3358" strokeWidth="2" />
+    <path d="M122 88l10 10" stroke="#1B3358" strokeWidth="2" strokeLinecap="round" />
+    <path d="M28 72c8-16 18-16 22 0" fill="#E6EDF6" stroke="#2C4A73" strokeWidth="2" />
+    <path d="M34 70c6-10 12-10 14 0" fill="#F4F7FB" stroke="#2C4A73" strokeWidth="2" />
+  </svg>
+);
+
+const GuideApprovalQueue = ({
+  token,
+  status = 'PENDING',
+  onChanged,
+  variant = 'table',
+  previewLimit = 4,
+  query = '',
+  region = 'ALL',
+  specialty = 'ALL',
+  refreshKey = 0,
+  onListed,
+  onViewVerified
+}) => {
   const [guides, setGuides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -45,7 +115,15 @@ const GuideApprovalQueue = ({ token, status = 'PENDING', onChanged, variant = 't
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, status]);
+  }, [token, status, refreshKey]);
+
+  const shown = guides.filter((guide) => matchesGuide(guide, { query, region, specialty }));
+  const filtersActive = Boolean((query || '').trim()) || (region && region !== 'ALL') || (specialty && specialty !== 'ALL');
+
+  useEffect(() => {
+    if (onListed) onListed(shown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guides, query, region, specialty, status]);
 
   const flash = (message) => {
     setSuccess(message);
@@ -202,25 +280,23 @@ const GuideApprovalQueue = ({ token, status = 'PENDING', onChanged, variant = 't
     );
   }
 
+  const heading = status === 'PENDING'
+    ? `Guide approval queue (${shown.length} pending)`
+    : `${title} (${shown.length})`;
+
   return (
-    <div className="bg-white shadow rounded-lg mb-8">
-      <div className="px-6 py-4 border-b border-gray-200">
+    <div className="mb-8 overflow-hidden rounded-xl border border-primary-100 bg-white shadow-card">
+      <div className="border-b border-primary-100 px-5 py-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <UserCheck className="h-5 w-5 text-gray-500 mr-2" />
-            <h2 className="text-lg font-medium text-gray-900">{title}</h2>
-            <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-              {guides.length}
-            </span>
-          </div>
+          <h2 className="text-sm font-semibold text-ink">{heading}</h2>
           <button
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+            aria-label="Refresh"
+            className="rounded-lg p-2 text-gray-500 hover:bg-primary-50 hover:text-ink disabled:opacity-50"
           >
-            <Eye className="h-4 w-4 mr-2" />
-            Refresh
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -240,11 +316,15 @@ const GuideApprovalQueue = ({ token, status = 'PENDING', onChanged, variant = 't
 
       {loading ? (
         <div className="p-6 text-center text-sm text-gray-500">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 mx-auto mb-2" />
+          <div className="mx-auto mb-2 h-6 w-6 animate-spin rounded-full border-b-2 border-primary-700" />
           Loading guides...
         </div>
-      ) : guides.length === 0 ? (
-        <div className="p-6 text-center text-gray-500">{empty}</div>
+      ) : shown.length === 0 ? (
+        error ? null : status === 'PENDING' && !filtersActive ? (
+          <EmptyQueue onViewVerified={onViewVerified} />
+        ) : (
+          <div className="p-6 text-center text-sm text-gray-500">{filtersActive ? 'No guides match this search.' : empty}</div>
+        )
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
@@ -258,7 +338,7 @@ const GuideApprovalQueue = ({ token, status = 'PENDING', onChanged, variant = 't
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {guides.map((guide) => {
+              {shown.map((guide) => {
                 const pending = guide.verificationStatus === 'PENDING';
                 const acting = actingId === guide.id;
                 return (

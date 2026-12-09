@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_GUIDE_DASHBOARD_V2_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../shared/config/features';
 import { AuthProvider } from '../shared/context/AuthContext';
 import { AccountProvider } from '../shared/context/AccountContext';
@@ -73,6 +73,18 @@ const Checkout = lazy(() => import('../modules/tours/pages/Checkout'));
 
 const thing = (element) => (FEATURE_THINGS_TO_DO_ENABLED ? element : <Navigate to="/" replace />);
 
+function AppShell({ children }) {
+  const { pathname } = useLocation();
+  const admin = pathname.startsWith('/admin');
+  return (
+    <div className={`App min-h-screen flex flex-col ${admin ? 'bg-sand' : ''}`}>
+      {!admin && <Navbar />}
+      <main className="min-w-0 flex-grow">{children}</main>
+      {!admin && <Footer />}
+    </div>
+  );
+}
+
 function App() {
   return (
     <ThemeProvider>
@@ -82,9 +94,7 @@ function App() {
         <AccountProvider>
         <Router>
         <TrafficTracker />
-        <div className="App min-h-screen flex flex-col">
-          <Navbar />
-          <main className="min-w-0 flex-grow">
+        <AppShell>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/guides" element={<Guides />} />
@@ -170,9 +180,7 @@ function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/auth/callback" element={<OAuthCallback />} />
             </Routes>
-          </main>
-          <Footer />
-        </div>
+        </AppShell>
         </Router>
         </AccountProvider>
         </UnreadProvider>
