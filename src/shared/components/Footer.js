@@ -1,15 +1,31 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react';
+import { Mail, Facebook, Instagram } from 'lucide-react';
 import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
+
+function TikTokIcon({ className }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+    </svg>
+  );
+}
 
 const Footer = () => {
   const year = new Date().getFullYear();
   const social = [
-    { name: 'Facebook', icon: Facebook },
-    { name: 'X', icon: Twitter },
-    { name: 'Instagram', icon: Instagram },
-    { name: 'LinkedIn', icon: Linkedin },
+    { name: 'Facebook', href: 'https://www.facebook.com/seaandtea', icon: Facebook },
+    { name: 'Instagram', href: 'https://www.instagram.com/seaandteacom', icon: Instagram },
+    { name: 'TikTok', href: 'https://www.tiktok.com/@seatea991', icon: TikTokIcon },
   ];
 
   return (
@@ -38,13 +54,16 @@ const Footer = () => {
             </p>
             <div className="mt-6 flex gap-3">
               {social.map((item) => (
-                <span
+                <a
                   key={item.name}
-                  aria-hidden="true"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-primary-100"
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={item.name}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-primary-100 hover:border-white/40 hover:text-white"
                 >
                   <item.icon className="h-4 w-4" />
-                </span>
+                </a>
               ))}
             </div>
           </div>

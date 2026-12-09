@@ -58,10 +58,10 @@ const AdminShell = ({ title, description, children }) => {
                 to={link.to}
                 end={link.end}
                 className={({ isActive }) =>
-                  `px-4 py-2 rounded-md text-sm font-medium ${
+                  `rounded-full px-3.5 py-1.5 text-sm font-medium ${
                     isActive
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                      ? 'bg-ink text-white'
+                      : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                   }`
                 }
               >

@@ -142,7 +142,8 @@ const TourDetail = () => {
   const [guide, setGuide] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || '');
-  const [participants, setParticipants] = useState(2);
+  const guestCount = Number(searchParams.get('guests'));
+  const [participants, setParticipants] = useState(Number.isFinite(guestCount) && guestCount > 0 ? guestCount : 2);
   const [availability, setAvailability] = useState([]);
   const [bookingError, setBookingError] = useState('');
   const [booking, setBooking] = useState(false);

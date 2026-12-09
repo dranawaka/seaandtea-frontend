@@ -29,6 +29,7 @@ const Tours = () => {
   const category = searchParams.get('category') || '';
   const sort = searchParams.get('sort') || 'bookings';
   const date = searchParams.get('date') || '';
+  const guests = searchParams.get('guests') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
   const operator = searchParams.get('operator') || '';
 
@@ -107,7 +108,13 @@ const Tours = () => {
             {destination || q || 'Experiences in Sri Lanka'}
           </h1>
           <p className="text-ink/70 mt-1">{loading ? 'Looking for tours…' : `${total} experiences`}</p>
-          {date && <p className="text-sm text-primary-700 mt-1">Date saved for booking: {date}</p>}
+          {(date || guests) && (
+            <p className="text-sm text-primary-700 mt-1">
+              {date ? `Date saved for booking: ${date}` : ''}
+              {date && guests ? ' · ' : ''}
+              {guests ? `${guests} ${Number(guests) === 1 ? 'guest' : 'guests'}` : ''}
+            </p>
+          )}
         </div>
         <div className="grid lg:grid-cols-4 gap-8">
           <aside className="card-modern p-5 h-fit space-y-4">
@@ -143,7 +150,7 @@ const Tours = () => {
                 <option value="agency">Agencies</option>
               </select>
             </div>
-            <button type="button" className="text-sm font-semibold text-primary-700" onClick={() => setSearchParams(date ? { date } : {})}>
+            <button type="button" className="text-sm font-semibold text-primary-700" onClick={() => setSearchParams({ ...(date ? { date } : {}), ...(guests ? { guests } : {}) })}>
               Clear filters
             </button>
           </aside>
@@ -161,7 +168,7 @@ const Tours = () => {
             ) : (
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {tours.filter((tour) => operator === 'agency' ? (tour.ownerType === 'AGENCY' || tour.agencyName) : operator === 'guide' ? (!tour.ownerType || tour.ownerType === 'GUIDE') : true).map((tour) => (
-                  <ActivityCard key={tour.id} tour={tour} date={date} saved={saved.has(tour.id)} onToggleSave={toggleSave} />
+                  <ActivityCard key={tour.id} tour={tour} date={date} guests={guests} saved={saved.has(tour.id)} onToggleSave={toggleSave} />
                 ))}
               </div>
             )}

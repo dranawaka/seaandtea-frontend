@@ -1,11 +1,53 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Eye, UserCheck, CheckCircle, AlertCircle, Trash2, Edit2, ShoppingBag, Calendar, Clock, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Newspaper, Image as ImageIcon } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Calendar, CheckCircle, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Inbox, MessageCircle, Plus, RefreshCw, Trash2, Upload, UserCheck, Users } from 'lucide-react';
 import { deleteProductApi, listAllNewsAdminApi, deleteNewsPostApi, getHomepageSliderApi, uploadHomepageSliderImageApi, deleteHomepageSliderImageApi, validateUploadFile, getAdminStatistics } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { fetchProductsFromApi } from '../../shop/data/shopProducts';
 import AdminShell from './AdminShell';
 import GuideApprovalQueue from './GuideApprovalQueue';
+
+const panelClass = 'rounded-2xl border border-gray-200 bg-white shadow-sm';
+const darkButtonClass = 'inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800';
+
+function relativeTime(value) {
+  if (!value) return '';
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return '';
+  const delta = Date.now() - time;
+  const minute = 60 * 1000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  const week = 7 * day;
+  const month = 30 * day;
+  const year = 365 * day;
+  const phrase = (amount, unit) => `${amount} ${unit}${amount === 1 ? '' : 's'} ago`;
+  if (delta < minute) return 'just now';
+  if (delta < hour) return phrase(Math.floor(delta / minute), 'minute');
+  if (delta < day) return phrase(Math.floor(delta / hour), 'hour');
+  if (delta < week) return phrase(Math.floor(delta / day), 'day');
+  if (delta < month) return phrase(Math.floor(delta / week), 'week');
+  if (delta < year) return phrase(Math.floor(delta / month), 'month');
+  return phrase(Math.floor(delta / year), 'year');
+}
+
+function StatCard({ to, icon: Icon, iconClass, label, value, hint, hintClass, badge }) {
+  return (
+    <Link to={to} className="relative rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-card-hover">
+      {badge != null && (
+        <span className="absolute right-4 top-4 inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+          {badge}
+        </span>
+      )}
+      <div className="flex items-center gap-2 text-sm text-gray-500">
+        <Icon className={`h-4 w-4 ${iconClass}`} />
+        <span>{label}</span>
+      </div>
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900">{value}</p>
+      {hint ? <p className={`mt-1 text-sm ${hintClass || 'text-gray-400'}`}>{hint}</p> : <span className="mt-1 block h-5" aria-hidden="true" />}
+    </Link>
+  );
+}
 
 const AdminDashboard = () => {
   const { user, token } = useAuth();
@@ -17,7 +59,7 @@ const AdminDashboard = () => {
   const [productsLoading, setProductsLoading] = useState(false);
   const [newsLoading, setNewsLoading] = useState(false);
   const [allNews, setAllNews] = useState([]);
-  const [newsPage, setNewsPage] = useState({ page: 0, size: 10, totalPages: 0, totalElements: 0 });
+  const [newsPage, setNewsPage] = useState({ page: 0, size: 4, totalPages: 0, totalElements: 0 });
   const [deletingNewsId, setDeletingNewsId] = useState(null);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
@@ -28,6 +70,7 @@ const AdminDashboard = () => {
   const [sliderFile, setSliderFile] = useState(null);
   const [sliderAltText, setSliderAltText] = useState('');
   const [sliderSortOrder, setSliderSortOrder] = useState('');
+  const [sliderDragOver, setSliderDragOver] = useState(false);
 
   useEffect(() => {
     if (user?.role !== 'ADMIN' || !token) return undefined;
@@ -51,7 +94,7 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (user?.role === 'ADMIN') {
       loadAllProducts();
-      loadAllNews(0, 10);
+      loadAllNews(0, 4);
       loadSliderImages();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,7 +135,7 @@ const AdminDashboard = () => {
   };
 
   // Load all news posts (admin) – GET /news/admin/all
-  const loadAllNews = async (page = 0, size = 10) => {
+  const loadAllNews = async (page = 0, size = 4) => {
     try {
       setNewsLoading(true);
       setError(null);
@@ -200,438 +243,321 @@ const AdminDashboard = () => {
 
   const statNumber = (value) => (
     statsLoading && !stats
-      ? <span className="inline-block h-6 w-12 bg-gray-200 rounded animate-pulse" aria-label="Loading" />
-      : (stats ? value : '—')
+      ? <span className="inline-block h-8 w-16 animate-pulse rounded bg-gray-100" aria-label="Loading" />
+      : (stats ? Number(value || 0).toLocaleString() : '—')
   );
+
+  const articleLine = (post) => {
+    const status = post.isPublished ? 'Published' : 'Draft';
+    const when = relativeTime(post.createdAt);
+    const views = post.isPublished ? `${Number(post.viewCount) || 0} views` : '';
+    return [status, when, views].filter(Boolean).join(' · ');
+  };
+
+  const productLine = (product) => {
+    const price = Number(product.price);
+    const money = Number.isFinite(price) ? `$${price.toFixed(2)}` : '';
+    const stock = product.inStock === false ? 'unavailable' : 'in stock';
+    return [money, stock].filter(Boolean).join(' · ');
+  };
+
+  const reports = Number(stats?.openReports) || 0;
+  const showPager = newsPage.totalPages > 1;
+
+  const takeSliderFile = (file) => {
+    if (!file) return;
+    const problem = validateUploadFile(file);
+    if (problem) {
+      setError(problem);
+      setSliderFile(null);
+      return;
+    }
+    setError(null);
+    setSliderFile(file);
+  };
 
   return (
     <AdminShell title="Admin Dashboard" description="Approve guides waiting in the queue, and manage the shop, articles, and homepage.">
-        {/* Error/Success Messages */}
-        {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
-            <div className="flex">
-              <AlertCircle className="h-5 w-5 text-red-400" />
-              <div className="ml-3">
-                <p className="text-sm text-red-800">{error}</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {success && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-md">
-            <div className="flex">
-              <CheckCircle className="h-5 w-5 text-green-400" />
-              <div className="ml-3">
-                <p className="text-sm text-green-800">{success}</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {statsError && (
-          <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
-            {statsError}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Link to="/admin/users" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
-            <div className="p-5">
-              <div className="flex items-center">
-                <Users className="h-6 w-6 text-gray-400 flex-shrink-0" />
-                <div className="ml-5">
-                  <dt className="text-sm font-medium text-gray-500">Total Users</dt>
-                  <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.totalUsers)}</dd>
-                </div>
-              </div>
-            </div>
-          </Link>
-          <Link to="/admin/guides?status=VERIFIED" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
-            <div className="p-5">
-              <div className="flex items-center">
-                <UserCheck className="h-6 w-6 text-green-500 flex-shrink-0" />
-                <div className="ml-5">
-                  <dt className="text-sm font-medium text-gray-500">Verified Guides</dt>
-                  <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.verifiedGuides)}</dd>
-                </div>
-              </div>
-            </div>
-          </Link>
-          <Link to="/admin/guides" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
-            <div className="p-5">
-              <div className="flex items-center">
-                <Clock className="h-6 w-6 text-amber-500 flex-shrink-0" />
-                <div className="ml-5">
-                  <dt className="text-sm font-medium text-gray-500">Pending Guides</dt>
-                  <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.pendingGuides)}</dd>
-                </div>
-              </div>
-            </div>
-          </Link>
-          <Link to="/admin/bookings" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
-            <div className="p-5">
-              <div className="flex items-center">
-                <Calendar className="h-6 w-6 text-primary-500 flex-shrink-0" />
-                <div className="ml-5">
-                  <dt className="text-sm font-medium text-gray-500">Bookings</dt>
-                  <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.totalBookings)}</dd>
-                </div>
-              </div>
-            </div>
-          </Link>
-          <Link to="/admin/enquiries" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
-            <div className="p-5">
-              <dt className="text-sm font-medium text-gray-500">Waiting for a reply</dt>
-              <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.enquiriesPending)}</dd>
-            </div>
-          </Link>
-          <Link to="/admin/enquiries" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
-            <div className="p-5">
-              <dt className="text-sm font-medium text-gray-500">In conversation</dt>
-              <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.enquiriesReplied)}</dd>
-            </div>
-          </Link>
-          <Link to="/admin/enquiries" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
-            <div className="p-5">
-              <dt className="text-sm font-medium text-gray-500">Arranged</dt>
-              <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.enquiriesArranged)}</dd>
-            </div>
-          </Link>
-          <Link to="/admin/enquiries" className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md">
-            <div className="p-5">
-              <dt className="text-sm font-medium text-gray-500">Open reports</dt>
-              <dd className="text-lg font-medium text-gray-900">{statNumber(stats?.openReports)}</dd>
-            </div>
-          </Link>
+      {error && (
+        <div className="mb-6 flex rounded-xl border border-red-200 bg-red-50 p-4">
+          <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-400" />
+          <p className="ml-3 text-sm text-red-800">{error}</p>
         </div>
+      )}
 
-        <GuideApprovalQueue
-          token={token}
-          status="PENDING"
-          onChanged={() => setStatsVersion((version) => version + 1)}
+      {success && (
+        <div className="mb-6 flex rounded-xl border border-green-200 bg-green-50 p-4">
+          <CheckCircle className="h-5 w-5 flex-shrink-0 text-green-400" />
+          <p className="ml-3 text-sm text-green-800">{success}</p>
+        </div>
+      )}
+
+      {statsError && (
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          {statsError}
+        </div>
+      )}
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard to="/admin/users" icon={Users} iconClass="text-gray-400" label="Total Users" value={statNumber(stats?.totalUsers)} hint="registered" />
+        <StatCard to="/admin/guides?status=VERIFIED" icon={UserCheck} iconClass="text-emerald-600" label="Verified Guides" value={statNumber(stats?.verifiedGuides)} hint="approved" hintClass="text-emerald-600" />
+        <StatCard
+          to="/admin/guides"
+          icon={Clock}
+          iconClass="text-amber-500"
+          label="Pending Guides"
+          value={statNumber(stats?.pendingGuides)}
+          hint="awaiting review"
+          badge={stats ? Number(stats.pendingGuides || 0).toLocaleString() : null}
         />
+        <StatCard to="/admin/bookings" icon={Calendar} iconClass="text-gray-400" label="Bookings" value={statNumber(stats?.totalBookings)} hint="all bookings" />
+        <StatCard to="/admin/enquiries" icon={Inbox} iconClass="text-gray-400" label="Waiting for a reply" value={statNumber(stats?.enquiriesPending)} hint="pending" />
+        <StatCard to="/admin/enquiries" icon={MessageCircle} iconClass="text-gray-400" label="In conversation" value={statNumber(stats?.enquiriesReplied)} hint="replied" />
+        <StatCard to="/admin/enquiries" icon={CheckCircle} iconClass="text-emerald-600" label="Arranged" value={statNumber(stats?.enquiriesArranged)} hint="arranged" hintClass="text-emerald-600" />
+        <StatCard
+          to="/admin/enquiries"
+          icon={AlertTriangle}
+          iconClass={reports > 0 ? 'text-amber-500' : 'text-gray-400'}
+          label="Open reports"
+          value={statNumber(stats?.openReports)}
+          hint={stats ? (reports === 0 ? 'none open' : reports === 1 ? 'open report' : 'open reports') : ''}
+          hintClass={reports > 0 ? 'text-amber-600' : 'text-gray-400'}
+        />
+      </div>
 
-        {/* All Products - Admin edit/remove */}
-        <div className="bg-white shadow rounded-lg mb-8">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <ShoppingBag className="h-5 w-5 text-gray-500 mr-2" />
-                <h2 className="text-lg font-medium text-gray-900">Product Management</h2>
-                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                  {allProducts.length}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/admin/product/new"
-                  className="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add product
-                </Link>
-                <button
-                  onClick={loadAllProducts}
-                  disabled={productsLoading}
-                  className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
-                >
-                  <Eye className="h-4 w-4 mr-2" />
-                  Refresh
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            {productsLoading ? (
-              <div className="p-6 text-center text-sm text-gray-500">Loading products...</div>
-            ) : allProducts.length === 0 ? (
-              <div className="p-6 text-center text-gray-500">No products found.</div>
-            ) : (
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {allProducts.map((product) => (
-                    <tr key={product.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">{product.title}</div>
-                        <div className="text-sm text-gray-500">ID: {product.id}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{product.category}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${Number(product.price).toFixed(0)}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <div className="flex items-center justify-end space-x-2">
-                          <Link
-                            to={`/admin/product/${product.id}/edit`}
-                            className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                          >
-                            <Edit2 className="h-4 w-4 mr-1" />
-                            Edit
-                          </Link>
-                          <button
-                            onClick={() => deleteProduct(product.id)}
-                            className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                          >
-                            <Trash2 className="h-4 w-4 mr-1" />
-                            Remove
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+        <div className="space-y-6">
+          <GuideApprovalQueue
+            token={token}
+            status="PENDING"
+            variant="compact"
+            onChanged={() => setStatsVersion((version) => version + 1)}
+          />
 
-        {/* News & Posts */}
-        <div className="bg-white shadow rounded-lg mb-8">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <Newspaper className="h-5 w-5 text-gray-500 mr-2" />
-                <h2 className="text-lg font-medium text-gray-900">Articles</h2>
-                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                  {newsPage.totalElements ?? allNews.length} articles
+          <section className={panelClass}>
+            <div className="flex items-center justify-between gap-3 px-5 py-4">
+              <h2 className="text-base font-semibold text-gray-900">
+                Articles
+                <span className="ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                  {newsPage.totalElements ?? allNews.length}
                 </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/admin/news/new"
-                  className="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Write article
-                </Link>
-                <button
-                  onClick={() => loadAllNews(newsPage.page, newsPage.size)}
-                  disabled={newsLoading}
-                  className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
-                >
-                  <Eye className="h-4 w-4 mr-2" />
-                  Refresh
-                </button>
-              </div>
+              </h2>
+              <Link to="/admin/news/new" className={darkButtonClass}>
+                <Plus className="h-4 w-4" />
+                Write article
+              </Link>
             </div>
-          </div>
-          <div className="overflow-x-auto">
+
             {newsLoading ? (
-              <div className="p-6 text-center text-sm text-gray-500">Loading articles...</div>
+              <p className="px-5 pb-6 text-sm text-gray-500">Loading articles...</p>
             ) : allNews.length === 0 ? (
-              <div className="p-6 text-center text-gray-500">No articles yet. Write one to get started.</div>
+              <p className="px-5 pb-6 text-sm text-gray-500">No articles yet. Write one to get started.</p>
             ) : (
-              <>
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Author</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Likes / Comments</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {allNews.map((p) => (
-                      <tr key={p.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4">
-                          <div className="text-sm font-medium text-gray-900">{p.title}</div>
-                          {p.bodySummary && (
-                            <div className="text-xs text-gray-500 truncate max-w-xs">{p.bodySummary}</div>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{p.authorDisplayName || '—'}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${p.isPublished ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
-                            {p.isPublished ? 'Published' : 'Draft'}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '—'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {(p.likeCount ?? 0)} / {(p.commentCount ?? 0)}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <div className="flex items-center justify-end gap-2">
-                            {p.isPublished && (
-                              <Link
-                                to={`/articles/${p.id}`}
-                                className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
-                              >
-                                <Eye className="h-4 w-4 mr-1" />
-                                View
-                              </Link>
-                            )}
-                            <Link
-                              to={`/admin/news/${p.id}/edit`}
-                              className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
-                            >
-                              <Edit2 className="h-4 w-4 mr-1" />
-                              Edit
-                            </Link>
-                            <button
-                              onClick={() => deleteNewsPost(p.id)}
-                              disabled={deletingNewsId === p.id}
-                              className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-red-600 hover:bg-red-700 disabled:opacity-50"
-                            >
-                              <Trash2 className="h-4 w-4 mr-1" />
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {(newsPage.totalPages > 1 || allNews.length >= newsPage.size) && (
-                  <div className="px-6 py-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm text-gray-500">
-                      Page {newsPage.page + 1} of {Math.max(1, newsPage.totalPages)} ({newsPage.totalElements} total)
-                    </p>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => loadAllNews(0, newsPage.size)}
-                        disabled={newsLoading || newsPage.page <= 0}
-                        className="inline-flex items-center p-2 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50"
-                      >
-                        <ChevronsLeft className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => loadAllNews(newsPage.page - 1, newsPage.size)}
-                        disabled={newsLoading || newsPage.page <= 0}
-                        className="inline-flex items-center p-2 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => loadAllNews(newsPage.page + 1, newsPage.size)}
-                        disabled={newsLoading || newsPage.page >= Math.max(1, newsPage.totalPages) - 1}
-                        className="inline-flex items-center p-2 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => loadAllNews(Math.max(0, newsPage.totalPages - 1), newsPage.size)}
-                        disabled={newsLoading || newsPage.page >= Math.max(1, newsPage.totalPages) - 1}
-                        className="inline-flex items-center p-2 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50"
-                      >
-                        <ChevronsRight className="h-4 w-4" />
-                      </button>
+              <ul className="divide-y divide-gray-100">
+                {allNews.map((post) => (
+                  <li key={post.id} className="flex items-center gap-3 px-5 py-3">
+                    <Link to={`/admin/news/${post.id}/edit`} className="h-12 w-16 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                      {post.coverImageUrl ? (
+                        <img src={post.coverImageUrl} alt="" className="h-12 w-16 object-cover" />
+                      ) : (
+                        <span className="block h-12 w-16 bg-gradient-to-br from-primary-100 to-primary-200" />
+                      )}
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/admin/news/${post.id}/edit`} className="block truncate text-sm font-semibold text-gray-900 hover:text-primary-700">
+                        {post.title}
+                      </Link>
+                      <p className="truncate text-xs text-gray-500">{articleLine(post)}</p>
                     </div>
-                  </div>
-                )}
-              </>
+                    <button
+                      type="button"
+                      onClick={() => deleteNewsPost(post.id)}
+                      disabled={deletingNewsId === post.id}
+                      className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                      aria-label={`Delete ${post.title}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
+
+            {showPager && (
+              <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-5 py-3">
+                <p className="text-sm text-gray-500">
+                  Page {newsPage.page + 1} of {Math.max(1, newsPage.totalPages)}
+                </p>
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={() => loadAllNews(0, newsPage.size)} disabled={newsLoading || newsPage.page <= 0} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label="First page">
+                    <ChevronsLeft className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => loadAllNews(newsPage.page - 1, newsPage.size)} disabled={newsLoading || newsPage.page <= 0} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label="Previous page">
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => loadAllNews(newsPage.page + 1, newsPage.size)} disabled={newsLoading || newsPage.page >= Math.max(1, newsPage.totalPages) - 1} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label="Next page">
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => loadAllNews(Math.max(0, newsPage.totalPages - 1), newsPage.size)} disabled={newsLoading || newsPage.page >= Math.max(1, newsPage.totalPages) - 1} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label="Last page">
+                    <ChevronsRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
 
-        {/* Homepage Slider */}
-        <div className="bg-white shadow rounded-lg mb-8">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <ImageIcon className="h-5 w-5 text-gray-500 mr-2" />
-                <h2 className="text-lg font-medium text-gray-900">Homepage Slider</h2>
-                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                  {sliderImages.length} images
-                </span>
-              </div>
+        <div className="space-y-6">
+          <section className={panelClass}>
+            <div className="flex items-center justify-between gap-3 px-5 py-4">
+              <h2 className="text-base font-semibold text-gray-900">
+                Product Management
+                <span className="ml-1.5 font-medium text-gray-400">({allProducts.length})</span>
+              </h2>
+              <Link to="/admin/product/new" className={darkButtonClass}>
+                <Plus className="h-4 w-4" />
+                Add product
+              </Link>
+            </div>
+
+            {productsLoading ? (
+              <p className="px-5 pb-6 text-sm text-gray-500">Loading products...</p>
+            ) : allProducts.length === 0 ? (
+              <p className="px-5 pb-6 text-sm text-gray-500">No products found.</p>
+            ) : (
+              <ul className="max-h-[28rem] divide-y divide-gray-100 overflow-y-auto">
+                {allProducts.map((product) => (
+                  <li key={product.id} className="flex items-center gap-3 px-5 py-3">
+                    <Link to={`/admin/product/${product.id}/edit`} className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                      {product.image ? (
+                        <img src={product.image} alt="" className="h-12 w-12 object-cover" />
+                      ) : (
+                        <span className="block h-12 w-12 bg-gradient-to-br from-amber-50 to-amber-100" />
+                      )}
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/admin/product/${product.id}/edit`} className="block truncate text-sm font-semibold text-gray-900 hover:text-primary-700">
+                        {product.title}
+                      </Link>
+                      <p className="truncate text-xs text-gray-500">{productLine(product)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteProduct(product.id)}
+                      className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                      aria-label={`Remove ${product.title}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className={panelClass}>
+            <div className="flex items-center justify-between gap-3 px-5 py-4">
+              <h2 className="text-base font-semibold text-gray-900">
+                Homepage Slider
+                <span className="ml-1.5 font-medium text-gray-400">({sliderImages.length})</span>
+              </h2>
               <button
+                type="button"
                 onClick={loadSliderImages}
                 disabled={sliderLoading}
-                className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 disabled:opacity-50"
               >
-                <Eye className="h-4 w-4 mr-2" />
+                <RefreshCw className={`h-4 w-4 ${sliderLoading ? 'animate-spin' : ''}`} />
                 Refresh
               </button>
             </div>
-          </div>
-          <div className="px-6 py-4 space-y-4">
-            <form onSubmit={uploadSliderImage} className="flex flex-wrap items-end gap-3 p-4 bg-gray-50 rounded-lg">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Image (JPEG, PNG, WebP; max 10 MB)</label>
+
+            <form onSubmit={uploadSliderImage} className="px-5 pb-4">
+              <div
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setSliderDragOver(true);
+                }}
+                onDragLeave={() => setSliderDragOver(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setSliderDragOver(false);
+                  takeSliderFile(event.dataTransfer.files?.[0]);
+                }}
+                className={`flex flex-col items-center rounded-xl border border-dashed px-4 py-8 text-center ${sliderDragOver ? 'border-primary-400 bg-primary-50' : 'border-gray-300 bg-gray-50'}`}
+              >
+                <Upload className="h-5 w-5 text-gray-400" />
+                <p className="mt-2 text-sm text-gray-500">
+                  {sliderFile ? sliderFile.name : 'Drag & drop banner image or browse files (Max 10 MB)'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('slider-file-input')?.click()}
+                  className="mt-3 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  Choose File
+                </button>
                 <input
                   id="slider-file-input"
                   type="file"
                   accept="image/jpeg,image/jpg,image/png,image/webp"
-                  onChange={(e) => setSliderFile(e.target.files?.[0] || null)}
-                  className="block text-sm text-gray-500 file:mr-2 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
+                  className="sr-only"
+                  onChange={(event) => takeSliderFile(event.target.files?.[0])}
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Alt text (optional)</label>
+
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   type="text"
                   value={sliderAltText}
-                  onChange={(e) => setSliderAltText(e.target.value)}
-                  placeholder="Description for accessibility"
-                  className="block w-48 py-2 px-3 border border-gray-300 rounded-md text-sm shadow-sm focus:ring-primary-500 focus:border-primary-500"
+                  onChange={(event) => setSliderAltText(event.target.value)}
+                  placeholder="Alt text (optional)"
+                  className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Sort order (optional)</label>
                 <input
                   type="number"
                   min="0"
                   value={sliderSortOrder}
-                  onChange={(e) => setSliderSortOrder(e.target.value)}
-                  placeholder="0"
-                  className="block w-24 py-2 px-3 border border-gray-300 rounded-md text-sm shadow-sm focus:ring-primary-500 focus:border-primary-500"
+                  onChange={(event) => setSliderSortOrder(event.target.value)}
+                  placeholder="Sort order"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-32"
                 />
+                <button type="submit" disabled={sliderUploading || !sliderFile} className={`${darkButtonClass} justify-center disabled:cursor-not-allowed disabled:opacity-50`}>
+                  <Plus className="h-4 w-4" />
+                  {sliderUploading ? 'Uploading…' : 'Add image'}
+                </button>
               </div>
-              <button
-                type="submit"
-                disabled={sliderUploading || !sliderFile}
-                className="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                {sliderUploading ? 'Uploading…' : 'Add image'}
-              </button>
             </form>
-            {sliderLoading ? (
-              <div className="p-6 text-center text-sm text-gray-500">Loading slider images…</div>
-            ) : sliderImages.length === 0 ? (
-              <div className="p-6 text-center text-gray-500">No slider images yet. Add one above; the homepage will use default images until then.</div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {sliderImages.map((img) => (
-                  <div key={img.id} className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50">
-                    <div className="aspect-video bg-gray-200 flex items-center justify-center">
-                      <img src={img.imageUrl} alt={img.altText || 'Slider'} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="p-2 flex items-center justify-between">
-                      <span className="text-xs text-gray-500 truncate flex-1 mr-2" title={img.altText || ''}>{img.altText || `Order ${img.sortOrder ?? '-'}`}</span>
-                      <button
-                        type="button"
-                        onClick={() => deleteSliderImage(img.id)}
-                        disabled={deletingSliderId === img.id}
-                        className="inline-flex items-center p-1.5 text-red-600 hover:bg-red-50 rounded disabled:opacity-50"
-                        title="Remove from slider"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
 
+            {sliderLoading ? (
+              <p className="px-5 pb-6 text-sm text-gray-500">Loading slider images…</p>
+            ) : sliderImages.length === 0 ? (
+              <p className="px-5 pb-6 text-sm text-gray-500">No slider images yet. The homepage keeps its default images until you add one.</p>
+            ) : (
+              <ul className="divide-y divide-gray-100 border-t border-gray-100">
+                {sliderImages.map((img, index) => (
+                  <li key={img.id} className="flex items-center gap-3 px-5 py-3">
+                    <div className="h-12 w-16 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                      <img src={img.imageUrl} alt={img.altText || ''} className="h-12 w-16 object-cover" />
+                    </div>
+                    <p className="min-w-0 flex-1 truncate text-sm text-gray-800">{img.altText || 'Untitled banner'}</p>
+                    <span className="text-sm tabular-nums text-gray-400">{index + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() => deleteSliderImage(img.id)}
+                      disabled={deletingSliderId === img.id}
+                      className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                      aria-label="Remove slider image"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </AdminShell>
   );
 };

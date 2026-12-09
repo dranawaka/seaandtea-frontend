@@ -6,12 +6,13 @@ import { preferSriLankanPhoto } from '../utils/imageUtils';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1566296314736-6eaac1ca0cb9?auto=format&fit=crop&w=900&q=80';
 
-const ActivityCard = ({ tour, date, saved = false, onToggleSave }) => {
+const ActivityCard = ({ tour, date, guests, saved = false, onToggleSave }) => {
   const image = preferSriLankanPhoto(tour.primaryImageUrl || tour.image || tour.imageUrl || FALLBACK_IMAGE);
   const rating = Number(tour.averageRating ?? tour.rating ?? 0);
   const reviews = tour.totalReviews ?? tour.reviews ?? 0;
   const params = new URLSearchParams();
   if (date) params.set('date', date);
+  if (guests) params.set('guests', guests);
   const href = `/tour/${tour.id}${params.toString() ? `?${params}` : ''}`;
   const price = tour.pricePerPerson ?? tour.price;
   const badges = tourBadges(tour);

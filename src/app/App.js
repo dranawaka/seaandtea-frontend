@@ -83,7 +83,7 @@ function App() {
         <TrafficTracker />
         <div className="App min-h-screen flex flex-col">
           <Navbar />
-          <main className="flex-grow">
+          <main className="min-w-0 flex-grow">
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/guides" element={<Guides />} />

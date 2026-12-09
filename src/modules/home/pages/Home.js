@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Shield, CalendarCheck, Star, Languages, ArrowRight, Newspaper,
+  Shield, CalendarCheck, Star, Languages, ArrowRight,
   Leaf, Waves, Landmark, UtensilsCrossed, Train, Mountain, Users, Smartphone, MapPin
 } from 'lucide-react';
 import SearchBar from '../../../shared/components/SearchBar';
@@ -14,6 +14,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { FEATURE_EVENTS_ENABLED } from '../../../shared/config/features';
 import EventPosterCard from '../../events/components/EventPosterCard';
 import FeaturedEvent from '../../events/components/FeaturedEvent';
+import { StoryRailCard } from '../../news/components/StoryCards';
 
 function highlightedEvents(items) {
   const open = (items || []).filter((event) => event.nextOccurrence?.dateStatus !== 'CANCELLED');
@@ -54,6 +55,14 @@ const Home = () => {
   const [saved, setSaved] = useState(new Set());
   const [articles, setArticles] = useState([]);
   const [events, setEvents] = useState([]);
+
+  useEffect(() => {
+    if (window.location.hash !== '#regions') return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById('regions')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -148,7 +157,7 @@ const Home = () => {
             <p className="text-base md:text-lg text-white/90 max-w-xl mb-8 leading-relaxed">
               Tea country, beaches, wildlife, temples, and train rides, arranged with local guides.
             </p>
-            <SearchBar showDate variant="hero" className="max-w-3xl" />
+            <SearchBar className="max-w-4xl" />
           </div>
         </ImageSlider>
 
@@ -177,7 +186,7 @@ const Home = () => {
       </div>
       <div className="h-16 sm:h-14" aria-hidden="true" />
 
-      <section className="py-10" aria-labelledby="popular-regions-heading">
+      <section id="regions" className="py-10 scroll-mt-24" aria-labelledby="popular-regions-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 id="popular-regions-heading" className="font-display text-3xl md:text-4xl font-medium text-primary-900">Popular regions</h2>
           <p className="mt-2 mb-6 max-w-2xl text-ink/70">Select a place to preview it, then open its experiences.</p>
@@ -284,19 +293,7 @@ const Home = () => {
           ) : (
             <div className="grid md:grid-cols-3 gap-4">
               {articles.map((post) => (
-                <Link key={post.id} to={`/articles/${post.id}`} className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card block hover:border-accent-300">
-                  {post.coverImageUrl ? (
-                    <img src={post.coverImageUrl} alt="" className="h-40 w-full object-cover" />
-                  ) : (
-                    <div className="flex h-40 items-center justify-center bg-primary-50">
-                      <Newspaper className="h-6 w-6 text-accent-700" />
-                    </div>
-                  )}
-                  <div className="p-6">
-                    <h3 className="font-semibold text-primary-900 line-clamp-2">{post.title}</h3>
-                    <p className="text-sm text-ink/70 mt-2 line-clamp-3">{post.excerpt || post.bodySummary || 'Read the article'}</p>
-                  </div>
-                </Link>
+                <StoryRailCard key={post.id} post={post} />
               ))}
             </div>
           )}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ActivityCard from '../../../shared/components/ActivityCard';
 import OptimizedImage from '../../../shared/components/OptimizedImage';
 import { destinationBySlug } from '../../../shared/data/destinations';
@@ -10,8 +10,12 @@ import { useAuth } from '../../../shared/context/AuthContext';
 const Destination = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { token } = useAuth();
   const place = destinationBySlug(slug);
+  const date = searchParams.get('date') || '';
+  const guests = searchParams.get('guests') || '';
+  const category = searchParams.get('category') || '';
   const [tours, setTours] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(new Set());
@@ -23,7 +27,7 @@ const Destination = () => {
     setLoading(true);
     const names = place.destinations?.length ? place.destinations : [place.name];
     Promise.all(names.map((name) => (
-      searchTours({ destination: name, sortBy: 'bookings', sortDirection: 'desc', size: 24 })
+      searchTours({ destination: name, category: category || undefined, sortBy: 'bookings', sortDirection: 'desc', size: 24 })
         .then((data) => data.content || [])
         .catch(() => [])
     ))).then((lists) => {
@@ -39,7 +43,7 @@ const Destination = () => {
       setTours(merged);
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [place]);
+  }, [place, category]);
 
   useEffect(() => {
     if (!token) {
@@ -107,7 +111,14 @@ const Destination = () => {
         </div>
       </section>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <h2 className="text-2xl font-bold mb-6">Things to do in {place.name}</h2>
+        <h2 className={`text-2xl font-bold ${date || guests ? 'mb-2' : 'mb-6'}`}>Things to do in {place.name}</h2>
+        {(date || guests) && (
+          <p className="mb-6 text-sm text-primary-700">
+            {date ? `Date saved for booking: ${date}` : ''}
+            {date && guests ? ' · ' : ''}
+            {guests ? `${guests} ${Number(guests) === 1 ? 'guest' : 'guests'}` : ''}
+          </p>
+        )}
         {loading ? (
           <div className="flex justify-center py-16"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" /></div>
         ) : tours.length === 0 ? (
@@ -115,7 +126,7 @@ const Destination = () => {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {tours.map((tour) => (
-              <ActivityCard key={tour.id} tour={tour} saved={saved.has(tour.id)} onToggleSave={toggleSave} />
+              <ActivityCard key={tour.id} tour={tour} date={date} guests={guests} saved={saved.has(tour.id)} onToggleSave={toggleSave} />
             ))}
           </div>
         )}

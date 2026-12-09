@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle, Edit2, Eye, UserCheck, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, Edit2, Eye, RefreshCw, UserCheck, XCircle } from 'lucide-react';
 import { getAdminGuides, rejectGuideApi, verifyGuideApi } from '../../../shared/config/api';
 
 const statusClass = (status) => {
@@ -20,7 +20,7 @@ const joinLabels = (items, key) => {
 const guideName = (guide) =>
   [guide.userFirstName, guide.userLastName].filter(Boolean).join(' ') || guide.userEmail || 'Guide';
 
-const GuideApprovalQueue = ({ token, status = 'PENDING', onChanged }) => {
+const GuideApprovalQueue = ({ token, status = 'PENDING', onChanged, variant = 'table', previewLimit = 4 }) => {
   const [guides, setGuides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -102,6 +102,105 @@ const GuideApprovalQueue = ({ token, status = 'PENDING', onChanged }) => {
   const empty = status === 'PENDING'
     ? 'No guides are waiting for approval.'
     : 'No guides match this filter.';
+
+  const placeOf = (guide) => (guide.companyName || guide.address || '').trim();
+
+  const subtitleOf = (guide) => {
+    const specialties = joinLabels(guide.specialties, 'specialty');
+    const languages = joinLabels(guide.languages, 'language');
+    const lead = specialties !== '—' ? specialties : (guide.publicLicenceLabel || '');
+    return [lead, languages !== '—' ? languages : ''].filter(Boolean).join(' · ');
+  };
+
+  if (variant === 'compact') {
+    const preview = guides.slice(0, previewLimit);
+    return (
+      <section className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-3 px-5 py-4">
+          <h2 className="text-base font-semibold text-gray-900">
+            {title}
+            <span className="ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+              {guides.length}
+            </span>
+          </h2>
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        </div>
+
+        {error && <p className="px-5 pb-2 text-sm text-red-700">{error}</p>}
+        {success && <p className="px-5 pb-2 text-sm text-green-700">{success}</p>}
+
+        {loading ? (
+          <div className="px-5 pb-6 text-sm text-gray-500">Loading guides...</div>
+        ) : guides.length === 0 ? (
+          <div className="px-5 pb-6 text-sm text-gray-500">{empty}</div>
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {preview.map((guide) => {
+              const pending = guide.verificationStatus === 'PENDING';
+              const acting = actingId === guide.id;
+              const place = placeOf(guide);
+              const subtitle = subtitleOf(guide);
+              return (
+                <li key={guide.id} className="flex items-center gap-3 px-5 py-3">
+                  <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-primary-100">
+                    {guide.profilePictureUrl ? (
+                      <img src={guide.profilePictureUrl} alt="" className="h-10 w-10 object-cover" />
+                    ) : (
+                      <div className="flex h-10 w-10 items-center justify-center">
+                        <UserCheck className="h-5 w-5 text-primary-600" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-gray-900">
+                      {guideName(guide)}
+                      {place ? <span className="font-medium text-gray-700"> — {place}</span> : null}
+                    </p>
+                    {subtitle && <p className="truncate text-xs text-gray-500">{subtitle}</p>}
+                  </div>
+                  <div className="flex flex-shrink-0 flex-col gap-1.5">
+                    {pending && (
+                      <button
+                        type="button"
+                        onClick={() => approve(guide.id)}
+                        disabled={acting}
+                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        {acting ? 'Approving…' : 'Approve'}
+                      </button>
+                    )}
+                    <Link
+                      to={`/admin/guide/${guide.id}/edit`}
+                      className="rounded-lg border border-gray-200 px-3 py-1.5 text-center text-xs font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      Review
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="border-t border-gray-100">
+          <Link
+            to="/admin/guides"
+            className="block px-5 py-3 text-center text-sm text-gray-500 hover:text-gray-800"
+          >
+            {status === 'PENDING' ? 'View all pending queue' : 'View all guides'}
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="bg-white shadow rounded-lg mb-8">

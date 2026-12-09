@@ -1546,6 +1546,8 @@ export const createNewsPostApi = async (body, token) => {
   };
   if (body.excerpt != null) payload.excerpt = String(body.excerpt).trim();
   if (body.coverImageUrl != null) payload.coverImageUrl = String(body.coverImageUrl).trim();
+  if (body.authorName != null) payload.authorName = String(body.authorName).trim();
+  if (body.authorImageUrl != null) payload.authorImageUrl = String(body.authorImageUrl).trim();
   const response = await fetch(url, {
     method: 'POST',
     headers,

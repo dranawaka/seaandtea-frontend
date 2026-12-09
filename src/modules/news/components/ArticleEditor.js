@@ -3,7 +3,7 @@ import {
   Bold, Heading2, Heading3, Image as ImageIcon, Italic, Link2, List,
   ListOrdered, Quote, Redo, Underline, Undo
 } from 'lucide-react';
-import { isSafeHttpUrl } from '../utils/articleHtml';
+import { isSafeHttpUrl, plainTextFromHtml } from '../utils/articleHtml';
 import { validateUploadFile } from '../../../shared/config/api';
 
 const ToolbarButton = ({ label, onClick, children, active = false }) => (
@@ -13,8 +13,8 @@ const ToolbarButton = ({ label, onClick, children, active = false }) => (
     aria-label={label}
     onMouseDown={(event) => event.preventDefault()}
     onClick={onClick}
-    className={`inline-flex h-9 w-9 items-center justify-center rounded-md border text-gray-700 hover:bg-primary-50 ${
-      active ? 'border-primary-400 bg-primary-50' : 'border-transparent'
+    className={`inline-flex h-8 w-8 items-center justify-center rounded-md border text-primary-700 hover:bg-white ${
+      active ? 'border-primary-600 bg-white text-primary-800' : 'border-transparent'
     }`}
   >
     {children}
@@ -145,9 +145,11 @@ const ArticleEditor = ({ value, onChange, onUploadImage, disabled = false }) => 
     saveSelection();
   };
 
+  const words = plainTextFromHtml(value).split(/\s+/).filter(Boolean).length;
+
   return (
-    <div className={`rounded-xl border border-gray-200 bg-white ${disabled ? 'opacity-60' : ''}`}>
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-gray-200 px-2 py-1.5">
+    <div className={disabled ? 'opacity-60' : ''}>
+      <div className="flex flex-wrap items-center gap-0.5 rounded-lg border border-gray-200 bg-primary-50 px-2 py-1.5">
         <ToolbarButton label="Bold" onClick={() => exec('bold')}><Bold className="h-4 w-4" /></ToolbarButton>
         <ToolbarButton label="Italic" onClick={() => exec('italic')}><Italic className="h-4 w-4" /></ToolbarButton>
         <ToolbarButton label="Underline" onClick={() => exec('underline')}><Underline className="h-4 w-4" /></ToolbarButton>
@@ -165,16 +167,27 @@ const ArticleEditor = ({ value, onChange, onUploadImage, disabled = false }) => 
         <ToolbarButton label="Link" onClick={() => { saveSelection(); setImageOpen(false); setLinkOpen((open) => !open); }}>
           <Link2 className="h-4 w-4" />
         </ToolbarButton>
-        <ToolbarButton label="Image" onClick={() => { saveSelection(); setLinkOpen(false); setImageOpen((open) => !open); }}>
+        <button
+          type="button"
+          title="Add image"
+          aria-label="Add image"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => { saveSelection(); setLinkOpen(false); setImageOpen((open) => !open); }}
+          className="inline-flex h-8 items-center gap-1 rounded-md border border-transparent px-2 text-xs font-medium text-primary-700 hover:bg-white"
+        >
           <ImageIcon className="h-4 w-4" />
-        </ToolbarButton>
+          Add image
+        </button>
         <span className="mx-1 h-5 w-px bg-gray-200" />
         <ToolbarButton label="Undo" onClick={() => exec('undo')}><Undo className="h-4 w-4" /></ToolbarButton>
         <ToolbarButton label="Redo" onClick={() => exec('redo')}><Redo className="h-4 w-4" /></ToolbarButton>
+        <span className="ml-auto px-2 text-xs tabular-nums text-gray-500">
+          {words} {words === 1 ? 'word' : 'words'}
+        </span>
       </div>
 
       {linkOpen && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-sand px-3 py-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-primary-50 px-3 py-2">
           <input
             type="url"
             value={linkUrl}
@@ -186,19 +199,19 @@ const ArticleEditor = ({ value, onChange, onUploadImage, disabled = false }) => 
               }
             }}
             placeholder="https://example.com"
-            className="min-w-[16rem] flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+            className="min-w-[16rem] flex-1 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-ink"
           />
-          <button type="button" onClick={applyLink} className="rounded-md bg-primary-700 px-3 py-1.5 text-sm font-medium text-white">
+          <button type="button" onClick={applyLink} className="rounded-md bg-primary-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">
             Insert link
           </button>
-          <button type="button" onClick={() => exec('unlink')} className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm">
+          <button type="button" onClick={() => exec('unlink')} className="rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-ink">
             Remove link
           </button>
         </div>
       )}
 
       {imageOpen && (
-        <div className="space-y-2 border-b border-gray-100 bg-sand px-3 py-3">
+        <div className="mt-2 space-y-2 rounded-lg border border-gray-200 bg-primary-50 px-3 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="url"
@@ -211,19 +224,19 @@ const ArticleEditor = ({ value, onChange, onUploadImage, disabled = false }) => 
                 }
               }}
               placeholder="Paste an image URL"
-              className="min-w-[16rem] flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+              className="min-w-[16rem] flex-1 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-ink"
             />
             <input
               type="text"
               value={imageAlt}
               onChange={(event) => setImageAlt(event.target.value)}
               placeholder="Description"
-              className="w-40 rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+              className="w-40 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-ink"
             />
-            <button type="button" onClick={() => insertImage(imageUrl, imageAlt)} className="rounded-md bg-primary-700 px-3 py-1.5 text-sm font-medium text-white">
+            <button type="button" onClick={() => insertImage(imageUrl, imageAlt)} className="rounded-md bg-primary-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">
               Add image
             </button>
-            <label className="cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            <label className="cursor-pointer rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-ink hover:bg-gray-50">
               {uploading ? 'Uploading…' : 'Upload'}
               <input
                 type="file"
@@ -245,12 +258,12 @@ const ArticleEditor = ({ value, onChange, onUploadImage, disabled = false }) => 
 
       <div
         ref={editorRef}
-        className="article-body article-editor min-h-[320px] px-4 py-4 focus:outline-none"
+        className="article-body article-editor min-h-[32rem] px-1 py-4 text-ink focus:outline-none"
         contentEditable={!disabled}
         role="textbox"
         aria-multiline="true"
         aria-label="Article body"
-        data-placeholder="Write the article. Use the toolbar for headings, lists, links, and images."
+        data-placeholder="Start writing your story. Format the text with the toolbar."
         suppressContentEditableWarning
         onInput={emit}
         onBlur={handleBlur}

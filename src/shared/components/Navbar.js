@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, X, User, LogOut, UserCircle, Settings, Plus, MapPin, ChevronDown, Shield, MessageCircle, ShoppingBag, Heart, LayoutDashboard } from 'lucide-react';
-import SearchBar from './SearchBar';
 import ThemeToggle from './ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { useAccount } from '../context/AccountContext';
@@ -9,7 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { getUnreadCountApi } from '../config/api';
 import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
 import { useUnread } from '../context/UnreadContext';
-import { TOUR_CATEGORIES } from '../data/destinations';
+import { TOUR_CATEGORIES, REGIONS } from '../data/destinations';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -42,15 +41,15 @@ const Navbar = () => {
   }, [isAuthenticated, token]);
 
   const navigation = [
-    { name: 'Articles', href: '/articles' },
-    ...(FEATURE_THINGS_TO_DO_ENABLED ? [{
-      name: 'Things to do',
-      href: '/things-to-do',
-      activePrefix: ['/things-to-do', ...(FEATURE_EVENTS_ENABLED ? ['/events'] : [])],
-      children: FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : [],
+    ...(FEATURE_TOURS_ENABLED ? [{
+      name: 'Regions',
+      href: '/#regions',
+      activePrefix: ['/destinations'],
+      children: REGIONS.map((region) => ({ name: region.name, href: `/destinations/${region.slug}` })),
     }] : []),
-    ...(!FEATURE_THINGS_TO_DO_ENABLED && FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : []),
-    { name: 'Shop', href: '/shop' },
+    ...(FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : []),
+    { name: 'Journal', href: '/articles' },
+    { name: 'Shop Tea', href: '/shop' },
   ];
 
   const itemActive = (item) => {
@@ -88,7 +87,7 @@ const Navbar = () => {
     <nav className="sticky top-0 z-50 border-b border-gray-200/80 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center gap-3 py-2.5">
-          <Link to="/" className="flex shrink-0 items-center" aria-label="Sea & Tea home">
+          <Link to="/" className="flex shrink-0 items-center md:flex-1" aria-label="Sea & Tea home">
             <picture>
               <source
                 srcSet={theme === 'dark' ? '/images/logo-on-dark.webp' : '/images/logo.webp'}
@@ -105,15 +104,9 @@ const Navbar = () => {
             </picture>
           </Link>
 
-          {FEATURE_TOURS_ENABLED && (
-            <div className="hidden lg:block flex-1 max-w-md mx-4">
-              <SearchBar />
-            </div>
-          )}
-
           {/* Desktop Navigation */}
-          <div className="hidden md:block">
-            <div className="ml-2 flex items-center">
+          <div className="hidden md:flex items-center justify-center">
+            <div className="flex items-center">
               {FEATURE_TOURS_ENABLED ? (
                 <div className="relative" ref={exploreRef}>
                   <button
@@ -169,6 +162,12 @@ const Navbar = () => {
                       className={`px-3 py-2 text-sm font-semibold ${
                         itemActive(item) || thingsOpen ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'
                       }`}
+                      onClick={() => {
+                        setThingsOpen(false);
+                        if (location.pathname === '/' && item.href === '/#regions') {
+                          document.getElementById('regions')?.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }}
                     >
                       {item.name}
                     </NavLink>
@@ -180,17 +179,17 @@ const Navbar = () => {
                       }`}
                       aria-expanded={thingsOpen}
                       aria-haspopup="true"
-                      aria-label="Things to do menu"
+                      aria-label={`${item.name} menu`}
                     >
                       <ChevronDown className={`h-4 w-4 transition-transform ${thingsOpen ? 'rotate-180' : ''}`} />
                     </button>
                     {thingsOpen && (
-                      <div className="absolute left-0 top-full z-50 mt-2 w-48 rounded-2xl border border-gray-100 bg-white py-2 shadow-xl">
+                      <div className="absolute left-0 top-full z-50 mt-2 max-h-80 w-64 overflow-y-auto rounded-2xl border border-gray-100 bg-white py-2 shadow-xl">
                         {item.children.map((child) => (
                           <Link
                             key={child.href}
                             to={child.href}
-                            className="block px-4 py-2.5 text-sm font-semibold text-primary-900 hover:bg-sand"
+                            className="block px-4 py-2 text-sm text-primary-800 hover:bg-sand"
                             onClick={() => setThingsOpen(false)}
                           >
                             {child.name}
@@ -219,7 +218,7 @@ const Navbar = () => {
           </div>
 
           {/* Auth Buttons + Cart */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden md:flex md:flex-1 items-center justify-end space-x-4">
             <ThemeToggle />
             <span className="hidden lg:block h-6 w-px bg-gray-200" aria-hidden="true" />
             {FEATURE_TOURS_ENABLED && (
@@ -481,12 +480,6 @@ const Navbar = () => {
           </div>
         </div>
       </div>
-
-      {FEATURE_TOURS_ENABLED && (
-        <div className="lg:hidden px-4 pb-3">
-          <SearchBar onSubmit={() => setIsOpen(false)} />
-        </div>
-      )}
 
       {/* Mobile Navigation */}
       {isOpen && (
