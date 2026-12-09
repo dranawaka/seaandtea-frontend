@@ -29,7 +29,7 @@ const Footer = () => {
   ];
 
   return (
-    <footer className="bg-primary-900 text-white">
+    <footer className="overflow-anchor-none bg-primary-900 text-white">
       <div className="h-1 bg-accent-400" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid gap-10 md:grid-cols-12">

@@ -1,11 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Eye, EyeOff, UserPlus, Globe, Phone, Calendar, MapPin } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
+import { useAuth } from '../../../shared/context/AuthContext';
 import SocialLoginButtons from '../components/SocialLoginButtons';
+import { pathAfterLogin } from '../afterLogin';
+
+const accountTypeFromSearch = () => (
+  new URLSearchParams(window.location.search).get('agency') === '1' ? 'agency' : 'traveler'
+);
+
+const compactPhone = (value) => {
+  const trimmed = value.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return trimmed;
+  return trimmed.startsWith('+') ? `+${digits}` : digits;
+};
 
 const Register = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -15,19 +29,15 @@ const Register = () => {
     phone: '',
     dateOfBirth: '',
     location: '',
-    userType: new URLSearchParams(window.location.search).get('agency') === '1' ? 'guide' : 'traveler'
+    userType: accountTypeFromSearch()
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
-  const [agencyIntent, setAgencyIntent] = useState(() => new URLSearchParams(window.location.search).get('agency') === '1');
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('agency') === '1') {
-      sessionStorage.setItem('agencyIntent', '1');
-    }
-  }, []);
+  const [agencyIntent, setAgencyIntent] = useState(() => accountTypeFromSearch() === 'agency');
+  const accountType = agencyIntent ? 'agency' : formData.userType;
 
   const handleChange = (e) => {
     setFormData({
@@ -120,10 +130,11 @@ const Register = () => {
         password: formData.password,
         firstName: formData.firstName,
         lastName: formData.lastName,
-        phone: formData.phone,
+        phone: compactPhone(formData.phone),
         dateOfBirth: formData.dateOfBirth,
+        nationality: formData.location,
         location: formData.location,
-        userType: formData.userType
+        userType: accountType
       };
 
       const response = await fetch(buildApiUrl(API_CONFIG.ENDPOINTS.AUTH.REGISTER), {
@@ -140,21 +151,46 @@ const Register = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Registration failed. Please try again.');
+        const detailText = data.details && typeof data.details === 'object'
+          ? Object.values(data.details).filter((item) => typeof item === 'string' && item).join(' ')
+          : '';
+        throw new Error(detailText || data.message || 'Registration failed. Please try again.');
       }
 
-      // Registration successful
-      console.log('Registration successful:', data);
-      
-      // Redirect to login page
-      if (sessionStorage.getItem('agencyIntent') === '1') {
-        sessionStorage.setItem('postLoginPath', '/agency/new');
+      const authToken = data.accessToken || data.token;
+      let signedIn = data.user || {};
+      if (authToken && (accountType === 'guide' || accountType === 'agency') && signedIn.role !== 'GUIDE' && signedIn.role !== 'ADMIN') {
+        const roleResponse = await fetch(buildApiUrl(API_CONFIG.ENDPOINTS.USERS.UPDATE_ROLE), {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ role: 'GUIDE' })
+        });
+        const roleData = await roleResponse.json().catch(() => ({}));
+        if (!roleResponse.ok) {
+          throw new Error(roleData.message || 'The account was created, but it could not be marked as a guide or agency.');
+        }
+        signedIn = roleData;
       }
       const invite = new URLSearchParams(window.location.search).get('invite');
-      if (invite) {
-        sessionStorage.setItem('postLoginPath', `/invite/${invite}`);
+      const next = invite
+        ? `/invite/${invite}`
+        : accountType === 'agency'
+          ? '/agency/new'
+          : accountType === 'guide'
+            ? '/profile'
+            : '/';
+      if (authToken) {
+        login(signedIn, authToken);
+        sessionStorage.removeItem('accountIntent');
+        sessionStorage.removeItem('agencyIntent');
+        sessionStorage.removeItem('postLoginPath');
+        navigate(pathAfterLogin(signedIn, next));
+      } else {
+        navigate('/login');
       }
-      navigate('/login');
       
     } catch (error) {
       console.error('Registration error:', error);
@@ -439,12 +475,11 @@ const Register = () => {
                   <input
                     type="radio"
                     name="userType"
-                    value="guide"
+                    value="agency"
                     checked={agencyIntent}
                     onChange={() => {
                       setAgencyIntent(true);
-                      sessionStorage.setItem('agencyIntent', '1');
-                      setFormData((current) => ({ ...current, userType: 'guide' }));
+                      setFormData((current) => ({ ...current, userType: 'agency' }));
                     }}
                     className="sr-only"
                   />
@@ -459,9 +494,14 @@ const Register = () => {
                   </div>
                 </label>
               </div>
-              {formData.userType === 'guide' && (
+              {accountType === 'guide' && (
                 <p className="mt-3 text-sm text-gray-600">
                   Guides pay a one-time onboarding fee directly to Sea and Tea. The fee is not charged on this website. Your profile is listed after that payment is confirmed.
+                </p>
+              )}
+              {accountType === 'agency' && (
+                <p className="mt-3 text-sm text-gray-600">
+                  After this account is created you can save an agency draft, add your registration documents, and submit it for review.
                 </p>
               )}
               {formData.userType === 'traveler' && (
@@ -771,7 +811,7 @@ const Register = () => {
             </div>
           </form>
 
-          <SocialLoginButtons onError={setApiError} />
+          <SocialLoginButtons onError={setApiError} accountType={accountType} />
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">

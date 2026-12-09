@@ -7,7 +7,7 @@ const startOAuth = (provider) => {
   window.location.assign(`${url}?returnTo=${returnTo}`);
 };
 
-const SocialLoginButtons = ({ onError }) => {
+const SocialLoginButtons = ({ onError, accountType }) => {
   const [providers, setProviders] = useState(null);
   const [starting, setStarting] = useState('');
 
@@ -30,6 +30,13 @@ const SocialLoginButtons = ({ onError }) => {
     if (providers && providers[provider] === false) {
       onError?.(`${label} sign-in is not configured yet.`);
       return;
+    }
+    if (accountType === 'agency' || accountType === 'guide') {
+      const invite = new URLSearchParams(window.location.search).get('invite');
+      sessionStorage.setItem('oauthAccountIntent', accountType);
+      sessionStorage.setItem('postLoginPath', invite ? `/invite/${invite}` : accountType === 'agency' ? '/agency/new' : '/profile');
+    } else {
+      sessionStorage.removeItem('oauthAccountIntent');
     }
     setStarting(provider);
     startOAuth(provider);

@@ -57,10 +57,29 @@ const OAuthCallback = () => {
           throw new Error(data.message || 'Could not finish sign-in.');
         }
         if (cancelled) return;
-        login(data, token);
+        const intent = sessionStorage.getItem('oauthAccountIntent');
+        let signedIn = data;
+        if ((intent === 'guide' || intent === 'agency') && signedIn.role !== 'GUIDE' && signedIn.role !== 'ADMIN') {
+          const roleResponse = await fetch(buildApiUrl(API_CONFIG.ENDPOINTS.USERS.UPDATE_ROLE), {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ role: 'GUIDE' })
+          });
+          const roleData = await roleResponse.json().catch(() => ({}));
+          if (!roleResponse.ok) {
+            throw new Error(roleData.message || 'Could not finish the guide or agency account.');
+          }
+          signedIn = roleData;
+        }
+        login(signedIn, token);
+        sessionStorage.removeItem('oauthAccountIntent');
         const next = sessionStorage.getItem('postLoginPath');
         sessionStorage.removeItem('postLoginPath');
-        navigate(pathAfterLogin(data, next), { replace: true });
+        sessionStorage.removeItem('agencyIntent');
+        navigate(pathAfterLogin(signedIn, next), { replace: true });
       } catch (err) {
         if (!cancelled) {
           setError(err.message || 'Could not finish sign-in.');

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Mail, MessageCircle, MapPin, Clock, Send, CheckCircle, AlertCircle } from 'lucide-react';
+import { Mail, MessageCircle, Clock, Send, CheckCircle, AlertCircle } from 'lucide-react';
 import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
 import { submitContactMessage } from '../../../shared/config/api';
+import { CONTACT_LIMITS, validateContactFields } from '../../../shared/utils/contactText';
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -13,9 +14,11 @@ const Contact = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (e) => {
     setError('');
+    setFieldErrors((current) => ({ ...current, [e.target.name]: '' }));
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
@@ -24,23 +27,32 @@ const Contact = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setError('');
     setIsSubmitted(false);
 
+    const payload = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      subject: formData.subject.trim(),
+      message: formData.message.trim()
+    };
+    const problems = validateContactFields(payload);
+    if (Object.keys(problems).length > 0) {
+      setFieldErrors(problems);
+      setError(Object.values(problems)[0]);
+      return;
+    }
+    setFieldErrors({});
+
+    setIsSubmitting(true);
     try {
-      await submitContactMessage({
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        subject: formData.subject.trim(),
-        message: formData.message.trim()
-      });
+      await submitContactMessage(payload);
       setIsSubmitted(true);
       setFormData({ name: '', email: '', subject: '', message: '' });
     } catch (err) {
       const unreachable = !err.status && (err.message === 'Failed to fetch' || err.message === 'The request timed out');
       setError(unreachable || !err.message
-        ? 'We could not send your message. Please email info@seaandtea.com.'
+        ? 'We could not send your message. Please email dushanchami@outlook.com.'
         : err.message);
     } finally {
       setIsSubmitting(false);
@@ -51,7 +63,7 @@ const Contact = () => {
     {
       icon: <Mail className="h-6 w-6 text-primary-600" />,
       title: 'Email Us',
-      details: ['info@seaandtea.com', 'support@seaandtea.com'],
+      details: ['dushanchami@outlook.com'],
       description: 'We typically respond within 24 hours'
     },
     {
@@ -59,12 +71,6 @@ const Contact = () => {
       title: 'WhatsApp',
       details: [{ label: '+357 96 816803', href: 'https://wa.me/35796816803' }],
       description: 'Message us on WhatsApp'
-    },
-    {
-      icon: <MapPin className="h-6 w-6 text-primary-600" />,
-      title: 'Visit Us',
-      details: ['123 Travel Street', 'Adventure City, AC 12345'],
-      description: 'By appointment only'
     },
     {
       icon: <Clock className="h-6 w-6 text-primary-600" />,
@@ -142,11 +148,16 @@ const Contact = () => {
                       id="name"
                       name="name"
                       required
+                      maxLength={CONTACT_LIMITS.name}
+                      autoComplete="name"
                       value={formData.name}
                       onChange={handleChange}
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={fieldErrors.name ? 'name-error' : undefined}
                       className="input-field"
                       placeholder="Your full name"
                     />
+                    {fieldErrors.name && <p id="name-error" className="mt-1 text-sm text-red-700">{fieldErrors.name}</p>}
                   </div>
                   <div>
                     <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
@@ -157,11 +168,16 @@ const Contact = () => {
                       id="email"
                       name="email"
                       required
+                      maxLength={CONTACT_LIMITS.email}
+                      autoComplete="email"
                       value={formData.email}
                       onChange={handleChange}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? 'email-error' : undefined}
                       className="input-field"
                       placeholder="your.email@example.com"
                     />
+                    {fieldErrors.email && <p id="email-error" className="mt-1 text-sm text-red-700">{fieldErrors.email}</p>}
                   </div>
                 </div>
                 
@@ -174,11 +190,15 @@ const Contact = () => {
                     id="subject"
                     name="subject"
                     required
+                    maxLength={CONTACT_LIMITS.subject}
                     value={formData.subject}
                     onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.subject)}
+                    aria-describedby={fieldErrors.subject ? 'subject-error' : undefined}
                     className="input-field"
                     placeholder="What can we help you with?"
                   />
+                  {fieldErrors.subject && <p id="subject-error" className="mt-1 text-sm text-red-700">{fieldErrors.subject}</p>}
                 </div>
                 
                 <div>
@@ -190,11 +210,15 @@ const Contact = () => {
                     name="message"
                     required
                     rows={6}
+                    maxLength={CONTACT_LIMITS.message}
                     value={formData.message}
                     onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.message)}
+                    aria-describedby={fieldErrors.message ? 'message-error' : undefined}
                     className="input-field"
                     placeholder="Tell us more about your inquiry..."
                   />
+                  {fieldErrors.message && <p id="message-error" className="mt-1 text-sm text-red-700">{fieldErrors.message}</p>}
                 </div>
                 
                 <button

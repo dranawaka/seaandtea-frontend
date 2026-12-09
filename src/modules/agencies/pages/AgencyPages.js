@@ -78,16 +78,23 @@ export function InviteConsent() {
 
 export function AgencyNewWizard() {
   const { token } = useAuth();
+  const { reload } = useAccount();
   const [form, setForm] = useState({ name: '', slug: '', kind: 'TOUR_OPERATOR' });
   const [created, setCreated] = useState(null);
   const [error, setError] = useState('');
   usePageMeta({ title: 'New agency | Sea & Tea', noindex: true });
   const submit = async (event) => {
     event.preventDefault();
+    setError('');
     try {
-      const agency = await createAgency(form, token);
+      const agency = await createAgency({
+        ...form,
+        slug: form.slug.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      }, token);
       setCreated(agency);
       sessionStorage.removeItem('agencyIntent');
+      sessionStorage.removeItem('accountIntent');
+      await reload();
     } catch (err) {
       setError(err.message || 'Choose a different address');
     }
@@ -99,6 +106,7 @@ export function AgencyNewWizard() {
         <input id="agency-name" className="input-field w-full" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
         <label className="block" htmlFor="agency-slug">Address</label>
         <input id="agency-slug" className="input-field w-full" value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} required />
+        <p className="text-sm text-gray-600">Use 3 to 60 letters, numbers, or hyphens. This becomes the public page address.</p>
         {error && <p role="alert">{error}</p>}
         <button className="btn-primary min-h-[44px]" type="submit">Save draft</button>
         {created && <button type="button" className="btn-outline ml-2 min-h-[44px]" onClick={() => submitAgency(created.id, token)}>Submit for review</button>}

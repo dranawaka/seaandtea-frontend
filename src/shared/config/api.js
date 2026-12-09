@@ -1722,6 +1722,10 @@ const thingsRequest = async (path, options = {}) => {
       try {
         const data = await response.json();
         if (data && data.message) message = data.message;
+        if (data && data.details && typeof data.details === 'object') {
+          const detailText = Object.values(data.details).filter((item) => typeof item === 'string' && item).join(' ');
+          if (detailText) message = detailText;
+        }
         if (data && data.code) errorCode = data.code;
         if (data && data.flags) errorFlags = data.flags;
       } catch (parseError) {

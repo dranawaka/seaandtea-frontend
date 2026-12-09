@@ -50,6 +50,7 @@ const Navbar = () => {
     ...(FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : []),
     { name: 'Journal', href: '/articles' },
     { name: 'Shop Tea', href: '/shop' },
+    { name: 'Contact Us', href: '/contact' },
   ];
 
   const itemActive = (item) => {

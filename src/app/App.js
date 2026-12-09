@@ -10,6 +10,7 @@ import RequireAuth from '../shared/components/RequireAuth';
 import { ThemeProvider } from '../shared/context/ThemeContext';
 import Navbar from '../shared/components/Navbar';
 import Footer from '../shared/components/Footer';
+import ScrollToTop from '../shared/components/ScrollToTop';
 import TrafficTracker from '../shared/components/TrafficTracker';
 import { Home, About, Contact } from '../modules/home';
 import { Guides, GuideProfileViewer, GuideDashboardPage } from '../modules/guides';
@@ -93,6 +94,7 @@ function App() {
         <UnreadProvider>
         <AccountProvider>
         <Router>
+        <ScrollToTop />
         <TrafficTracker />
         <AppShell>
             <Routes>

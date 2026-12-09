@@ -400,7 +400,10 @@ const UserProfile = () => {
 
       let url = buildApiUrl(API_CONFIG.ENDPOINTS.GUIDES.MY_PROFILE);
       let method = 'PUT';
-      if (!(guideData && guideData.id)) {
+      if (!(guideData && guideData.id) && user?.role === 'USER') {
+        url = buildApiUrl(`${API_CONFIG.ENDPOINTS.GUIDES.CREATE}/upgrade`);
+        method = 'POST';
+      } else if (!(guideData && guideData.id)) {
         const existsUrl = buildApiUrl(API_CONFIG.ENDPOINTS.GUIDES.PROFILE_EXISTS);
         const existsResponse = await fetch(existsUrl, {
           method: 'GET',
@@ -450,6 +453,9 @@ const UserProfile = () => {
         setMessage({ type: 'success', text: 'Guide profile updated successfully!' });
       } else {
         setMessage({ type: 'success', text: 'Guide profile created. It goes live after your one-time onboarding fee is confirmed. That fee is paid directly to Sea and Tea, not on this website.' });
+        if (user && user.role !== 'GUIDE' && user.role !== 'ADMIN') {
+          login({ ...user, role: 'GUIDE' }, token);
+        }
       }
       
       applyGuideProfile(data);

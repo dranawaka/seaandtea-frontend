@@ -36,6 +36,17 @@ test('a contact message is sent to the API', async () => {
   });
 });
 
+test('a message containing a script is not sent', () => {
+  render(<Contact />);
+  fillForm();
+  fireEvent.change(screen.getByLabelText(/^message/i), { target: { value: '<script>alert(1)</script>' } });
+  fireEvent.click(screen.getByRole('button', { name: /send message/i }));
+
+  expect(screen.getByRole('alert')).toHaveTextContent(/cannot include scripts/i);
+  expect(submitContactMessage).not.toHaveBeenCalled();
+  expect(screen.getByLabelText(/^message/i)).toHaveValue('<script>alert(1)</script>');
+});
+
 test('a failed send stays on the form with the error', async () => {
   submitContactMessage.mockRejectedValue(new Error('We could not take your message just now. Please email info@seaandtea.com.'));
   render(<Contact />);

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { listAdminContactMessages } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { isSafeEmail } from '../../../shared/utils/contactText';
 import AdminShell from '../components/AdminShell';
 
 const whenLabel = (value) => {
@@ -56,7 +57,9 @@ export default function AdminContact() {
               <p className="text-sm text-gray-500">{whenLabel(row.createdAt)}</p>
             </div>
             <p className="mt-1 text-sm text-gray-700">
-              {row.name} · <a className="text-primary-700 underline" href={`mailto:${row.email}`}>{row.email}</a>
+              {row.name} · {isSafeEmail(row.email)
+                ? <a className="text-primary-700 underline" href={`mailto:${encodeURIComponent(row.email.trim())}`}>{row.email}</a>
+                : row.email}
             </p>
             <p className="mt-3 whitespace-pre-wrap text-gray-800">{row.message}</p>
             {!row.emailed && (
