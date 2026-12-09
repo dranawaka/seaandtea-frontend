@@ -164,12 +164,7 @@ const AdminShell = ({ title, description, actions, wide, compact, children }) =>
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="px-4 pb-2 pt-4">
-          <div className="rounded-xl bg-white px-3 py-2">
-            <img src="/images/logo.png" alt="Sea & Tea" className="h-11 w-full object-contain object-left" />
-          </div>
-          <p className="px-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-200">Admin portal</p>
-        </div>
+        <p className="px-4 pb-2 pt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-200">Admin portal</p>
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-4" aria-label="Admin">
           {GROUPS.map((group) => (
             <div key={group.label}>
