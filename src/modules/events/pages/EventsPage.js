@@ -6,6 +6,7 @@ import { listThingsDestinations } from '../../../shared/config/api';
 import { useAsync } from '../../thingstodo/hooks/useAsync';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { ErrorState } from '../../thingstodo/components/StateBlocks';
+import ThingsTabs from '../../thingstodo/components/ThingsTabs';
 import { useEvents } from '../hooks/useEvents';
 import { buildItemListJsonLd } from '../utils/seo';
 import EventFilters, { CLEARED_EVENT_FILTERS } from '../components/EventFilters';
@@ -109,6 +110,7 @@ const EventsPage = () => {
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <ThingsTabs />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-accent-700">Festivals and events</p>

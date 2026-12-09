@@ -9,8 +9,21 @@ import ActivityCard from '../../../shared/components/ActivityCard';
 import ImageSlider from '../../../shared/components/ImageSlider';
 import { TOUR_CATEGORIES } from '../../../shared/data/destinations';
 import SriLankaMap from '../components/SriLankaMap';
-import { searchTours, listPublishedNewsApi, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
+import { searchTours, listPublishedNewsApi, getWishlist, addWishlist, removeWishlist, listEvents } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { FEATURE_EVENTS_ENABLED } from '../../../shared/config/features';
+import EventPosterCard from '../../events/components/EventPosterCard';
+import FeaturedEvent from '../../events/components/FeaturedEvent';
+
+function highlightedEvents(items) {
+  const open = (items || []).filter((event) => event.nextOccurrence?.dateStatus !== 'CANCELLED');
+  const dated = open.filter((event) => {
+    const next = event.nextOccurrence;
+    return next?.startDate && (next.dateStatus === 'CONFIRMED' || next.dateStatus === 'RESCHEDULED');
+  });
+  const later = open.filter((event) => !dated.includes(event));
+  return [...dated, ...later].slice(0, 4);
+}
 
 const Paw = (props) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
@@ -40,6 +53,7 @@ const Home = () => {
   const [originals, setOriginals] = useState([]);
   const [saved, setSaved] = useState(new Set());
   const [articles, setArticles] = useState([]);
+  const [events, setEvents] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +66,11 @@ const Home = () => {
     listPublishedNewsApi({ page: 0, size: 3 })
       .then((data) => { if (!cancelled) setArticles(data.content ?? []); })
       .catch(() => { if (!cancelled) setArticles([]); });
+    if (FEATURE_EVENTS_ENABLED) {
+      listEvents({ page: 0, size: 8, sort: 'soonest' })
+        .then((data) => { if (!cancelled) setEvents(highlightedEvents(data?.content)); })
+        .catch(() => { if (!cancelled) setEvents([]); });
+    }
     return () => { cancelled = true; };
   }, []);
 
@@ -165,6 +184,31 @@ const Home = () => {
           <SriLankaMap />
         </div>
       </section>
+
+      {FEATURE_EVENTS_ENABLED && events.length > 0 && (
+        <section className="bg-sand py-10" aria-labelledby="highlighted-events-heading">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent-700">Things to do</p>
+                <h2 id="highlighted-events-heading" className="font-display text-3xl md:text-4xl font-medium text-primary-900 mt-2">Highlighted events</h2>
+                <p className="text-ink/70 mt-2">Festivals and dates coming up in Sri Lanka.</p>
+              </div>
+              <Link to="/events" className="inline-flex items-center text-sm font-semibold text-primary-800 hover:text-accent-700 shrink-0">
+                All events <ArrowRight className="h-4 w-4 ml-1" />
+              </Link>
+            </div>
+            <div className="mt-6">
+              <FeaturedEvent event={events[0]} />
+            </div>
+            {events.length > 1 && (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {events.slice(1).map((event) => <EventPosterCard key={event.slug} event={event} />)}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {row('Popular experiences', 'What travelers ask local guides about', popular)}
       {row('Sea and Tea Originals', 'Curated picks from highly rated local operators', originals)}

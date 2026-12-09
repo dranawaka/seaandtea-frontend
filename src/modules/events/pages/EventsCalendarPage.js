@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { ErrorState } from '../../thingstodo/components/StateBlocks';
+import ThingsTabs from '../../thingstodo/components/ThingsTabs';
 import { useEventCalendar } from '../hooks/useEventCalendar';
 import EventMonthGrid from '../components/EventMonthGrid';
 import DateBlock from '../components/DateBlock';
@@ -26,6 +27,7 @@ const EventsCalendarPage = () => {
   });
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
+      <ThingsTabs />
       <p className="text-xs font-semibold uppercase tracking-wide text-primary-800">Festivals & events</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-display text-4xl">Events calendar</h1>
