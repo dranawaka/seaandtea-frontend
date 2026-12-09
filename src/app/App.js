@@ -9,6 +9,8 @@ import RequireAccount from '../shared/components/RequireAccount';
 import RequireAuth from '../shared/components/RequireAuth';
 import { ThemeProvider } from '../shared/context/ThemeContext';
 import Navbar from '../shared/components/Navbar';
+import CartDrawer from '../shared/components/CartDrawer';
+import { CartProvider } from '../shared/context/CartContext';
 import Footer from '../shared/components/Footer';
 import ScrollToTop from '../shared/components/ScrollToTop';
 import TrafficTracker from '../shared/components/TrafficTracker';
@@ -65,6 +67,7 @@ const AdminTraffic = lazy(() => import('../modules/admin/pages/AdminTraffic'));
 const AdminThingsToDo = lazy(() => import('../modules/admin/pages/AdminThingsToDo'));
 const AdminThingEdit = lazy(() => import('../modules/admin/pages/AdminThingEdit'));
 const AdminEnquiries = lazy(() => import('../modules/admin/pages/AdminEnquiries'));
+const AdminReports = lazy(() => import('../modules/admin/pages/AdminReports'));
 const AdminContact = lazy(() => import('../modules/admin/pages/AdminContact'));
 const EnquiryForm = lazy(() => import('../modules/bookings/pages/EnquiryForm'));
 const TripsPage = lazy(() => import('../modules/bookings/pages/TripsPage'));
@@ -82,6 +85,7 @@ function AppShell({ children }) {
       <Navbar />
       <main className="min-w-0 flex-grow">{children}</main>
       {!admin && <Footer />}
+      <CartDrawer />
     </div>
   );
 }
@@ -94,6 +98,7 @@ function App() {
         <UnreadProvider>
         <AccountProvider>
         <Router>
+        <CartProvider>
         <ScrollToTop />
         <TrafficTracker />
         <AppShell>
@@ -176,6 +181,7 @@ function App() {
               <Route path="/trips" element={<RequireAuth><Suspense fallback={<p className="p-8">Loading…</p>}><TripsPage /></Suspense></RequireAuth>} />
               <Route path="/how-enquiries-work" element={<Suspense fallback={<p className="p-8">Loading…</p>}><HowEnquiriesWork /></Suspense>} />
               <Route path="/admin/enquiries" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminEnquiries /></Suspense>} />
+              <Route path="/admin/reports" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminReports /></Suspense>} />
               <Route path="/admin/contact" element={<Suspense fallback={<p className="p-8">Loading…</p>}><AdminContact /></Suspense>} />
               <Route path="/sitemap-generator" element={<SitemapGenerator />} />
               <Route path="/login" element={<Login />} />
@@ -183,6 +189,7 @@ function App() {
               <Route path="/auth/callback" element={<OAuthCallback />} />
             </Routes>
         </AppShell>
+        </CartProvider>
         </Router>
         </AccountProvider>
         </UnreadProvider>

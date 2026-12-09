@@ -1,14 +1,38 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, User, LogOut, UserCircle, Settings, Plus, MapPin, ChevronDown, Shield, MessageCircle, ShoppingBag, Heart, LayoutDashboard } from 'lucide-react';
+import { Menu, X, User, LogOut, UserCircle, Settings, Plus, MapPin, ChevronDown, Shield, MessageCircle, ShoppingBag, Heart, LayoutDashboard, Search } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { useAccount } from '../context/AccountContext';
 import { useTheme } from '../context/ThemeContext';
 import { getUnreadCountApi } from '../config/api';
-import { FEATURE_TOURS_ENABLED, FEATURE_SITE_PAYMENTS, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
+import { FEATURE_TOURS_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
+import { useCart } from '../context/CartContext';
 import { useUnread } from '../context/UnreadContext';
 import { TOUR_CATEGORIES, REGIONS } from '../data/destinations';
+
+function CartButton({ className, onOpen }) {
+  const { itemCount, openCart } = useCart();
+  const label = itemCount > 0 ? `Shopping cart, ${itemCount} items` : 'Shopping cart';
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (onOpen) onOpen();
+        openCart();
+      }}
+      className={`relative ${className}`}
+      aria-label={label}
+    >
+      <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
+      {itemCount > 0 && (
+        <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">
+          {itemCount > 99 ? '99+' : itemCount}
+        </span>
+      )}
+    </button>
+  );
+}
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -85,10 +109,10 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-gray-200/80 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center gap-3 py-2.5">
-          <Link to="/" className="flex shrink-0 items-center md:flex-1" aria-label="Sea & Tea home">
+    <nav className="sticky top-0 z-50 bg-sand/95 px-3 py-3 backdrop-blur sm:px-6">
+      <div className="mx-auto max-w-7xl rounded-full border border-gray-200 bg-white shadow-sm">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-3 py-1.5 sm:gap-x-3 sm:px-5">
+          <Link to="/" className="flex shrink-0 items-center" aria-label="Sea & Tea home">
             <picture>
               <source
                 srcSet={theme === 'dark' ? '/images/logo-on-dark.webp' : '/images/logo.webp'}
@@ -100,20 +124,20 @@ const Navbar = () => {
                 width={650}
                 height={240}
                 decoding="async"
-                className="h-12 w-auto sm:h-14"
+                className="h-10 w-auto sm:h-11"
               />
             </picture>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center justify-center">
+          <div className="hidden items-center justify-center lg:flex">
             <div className="flex items-center">
               {FEATURE_TOURS_ENABLED ? (
                 <div className="relative" ref={exploreRef}>
                   <button
                     type="button"
                     onClick={() => setExploreOpen((open) => !open)}
-                    className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold ${
+                    className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-2 text-sm font-semibold xl:px-3 ${
                       exploreActive || exploreOpen ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'
                     }`}
                     aria-expanded={exploreOpen}
@@ -149,7 +173,7 @@ const Navbar = () => {
                   to="/"
                   end
                   className={({ isActive }) =>
-                    `px-3 py-2 text-sm font-semibold ${isActive ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'}`
+                    `whitespace-nowrap px-2 py-2 text-sm font-semibold xl:px-3 ${isActive ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'}`
                   }
                 >
                   Home
@@ -160,7 +184,7 @@ const Navbar = () => {
                   <div key={item.name} className="relative flex items-center" ref={thingsRef}>
                     <NavLink
                       to={item.href}
-                      className={`px-3 py-2 text-sm font-semibold ${
+                      className={`whitespace-nowrap px-2 py-2 text-sm font-semibold xl:px-3 ${
                         itemActive(item) || thingsOpen ? 'text-primary-900' : 'text-primary-700 hover:text-primary-900'
                       }`}
                       onClick={() => {
@@ -204,7 +228,7 @@ const Navbar = () => {
                     key={item.name}
                     to={item.href}
                     className={({ isActive }) =>
-                      `px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
+                      `whitespace-nowrap px-2 py-2 text-sm font-semibold transition-colors duration-200 xl:px-3 ${
                         isActive
                           ? 'text-primary-900'
                           : 'text-primary-700 hover:text-primary-900'
@@ -219,9 +243,16 @@ const Navbar = () => {
           </div>
 
           {/* Auth Buttons + Cart */}
-          <div className="hidden md:flex md:flex-1 items-center justify-end space-x-4">
+          <div className="hidden shrink-0 items-center justify-end gap-2 lg:flex xl:gap-3">
             <ThemeToggle />
-            <span className="hidden lg:block h-6 w-px bg-gray-200" aria-hidden="true" />
+            <span className="hidden h-6 w-px bg-gray-200 xl:block" aria-hidden="true" />
+            <Link
+              to="/shop"
+              className="hidden h-9 w-9 items-center justify-center text-primary-800 hover:text-primary-600 xl:flex"
+              aria-label="Search the shop"
+            >
+              <Search className="h-5 w-5" strokeWidth={1.75} />
+            </Link>
             {FEATURE_TOURS_ENABLED && (
               <Link
                 to="/wishlist"
@@ -231,15 +262,7 @@ const Navbar = () => {
                 <Heart className="h-5 w-5" strokeWidth={1.75} />
               </Link>
             )}
-            {FEATURE_SITE_PAYMENTS && (
-            <Link
-              to="/shop?openCart=1"
-              className="flex items-center justify-center w-9 h-9 text-primary-800 hover:text-primary-600 transition-colors"
-              aria-label="Shopping cart"
-            >
-              <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
-            </Link>
-            )}
+            <CartButton className="flex h-9 w-9 items-center justify-center text-primary-800 hover:text-primary-600" />
             {isAuthenticated ? (
               <div className="relative" ref={profileDropdownRef}>
                 <button
@@ -397,16 +420,16 @@ const Navbar = () => {
               <>
                 <Link
                   to="/login"
-                  className="inline-flex items-center text-primary-800 hover:text-primary-600 px-2 py-2 text-sm font-semibold"
+                  className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-2 text-sm font-semibold text-primary-800 hover:text-primary-600"
                 >
                   <User className="h-4 w-4 mr-1.5" />
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="btn-primary inline-flex items-center text-sm py-2 px-4"
+                  className="btn-primary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-2 text-sm"
                 >
-                  <User className="h-4 w-4 mr-1.5" />
+                  <User className="h-4 w-4" />
                   Sign Up
                 </Link>
               </>
@@ -414,18 +437,9 @@ const Navbar = () => {
           </div>
 
           {/* Mobile: cart + menu */}
-          <div className="md:hidden flex items-center space-x-3">
+          <div className="col-start-3 row-start-1 flex items-center space-x-3 lg:hidden">
             <ThemeToggle />
-            {FEATURE_SITE_PAYMENTS && (
-            <Link
-              to="/shop?openCart=1"
-              className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 text-primary-800"
-              aria-label="Shopping cart"
-              onClick={() => setIsOpen(false)}
-            >
-              <ShoppingBag className="h-5 w-5" strokeWidth={2} />
-            </Link>
-            )}
+            <CartButton onOpen={() => setIsOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-primary-800" />
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="text-gray-700 hover:text-primary-600 focus:outline-none focus:text-primary-600"
@@ -438,7 +452,7 @@ const Navbar = () => {
 
       {/* Mobile Navigation */}
       {isOpen && (
-        <div className="md:hidden animate-fade-in">
+        <div className="animate-fade-in lg:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 glass border-t border-white/20 backdrop-blur-xl">
             {FEATURE_TOURS_ENABLED ? (
               <Link

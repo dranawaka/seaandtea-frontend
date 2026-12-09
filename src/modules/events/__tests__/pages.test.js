@@ -27,6 +27,8 @@ jest.mock('../../../shared/config/api', () => ({
 }));
 
 const api = require('../../../shared/config/api');
+const { CartProvider } = require('../../../shared/context/CartContext');
+const CartDrawer = require('../../../shared/components/CartDrawer').default;
 const EventPage = require('../pages/EventPage').default;
 const EventsPage = require('../pages/EventsPage').default;
 const EventMonthGrid = require('../components/EventMonthGrid').default;
@@ -61,15 +63,19 @@ function renderEvent(data) {
   api.getEventDetail.mockResolvedValue(data);
   return render(
     <MemoryRouter initialEntries={['/events/vesak']}>
-      <Routes>
-        <Route path="/events/:slug" element={<EventPage />} />
-        <Route path="/login" element={<p>Login page</p>} />
-      </Routes>
+      <CartProvider>
+        <Routes>
+          <Route path="/events/:slug" element={<EventPage />} />
+          <Route path="/login" element={<p>Login page</p>} />
+        </Routes>
+        <CartDrawer />
+      </CartProvider>
     </MemoryRouter>
   );
 }
 
 beforeEach(() => {
+  localStorage.removeItem('seaandtea_cart_v1');
   mockAuth.token = null;
   mockAuth.isAuthenticated = false;
   api.getEventRelated.mockResolvedValue([]);
@@ -165,4 +171,19 @@ test('an empty guide list points to contact', async () => {
   );
   expect(await screen.findByText(/No Sea & Tea guides offer this/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Tell us what you need' })).toHaveAttribute('href', '/contact');
+});
+
+test('a priced event adds tickets to the cart', async () => {
+  renderEvent(eventFixture({
+    name: 'Ticketed show',
+    slug: 'ticketed-show',
+    free: false,
+    priceFrom: 5000,
+    priceCurrency: 'LKR',
+    occurrences: [{ id: 4, year: 2027, startDate: '2027-06-01', dateStatus: 'CONFIRMED', ticketUrl: 'https://tickets.example/go' }]
+  }));
+  expect(await screen.findByRole('heading', { name: 'Ticketed show' })).toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add to cart' })[0]);
+  expect(await screen.findByRole('dialog', { name: /Cart/ })).toBeInTheDocument();
+  expect(screen.getByText('Event ticket · Tue, 1 Jun 2027')).toBeInTheDocument();
 });

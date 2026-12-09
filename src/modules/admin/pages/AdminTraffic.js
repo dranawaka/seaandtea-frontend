@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Clock, Download, ExternalLink, Globe, MapPin, Search } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, ExternalLink, Globe, MapPin, Network, Search } from 'lucide-react';
 import { getAdminTrafficLive, getAdminTrafficPages } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import AdminShell from '../components/AdminShell';
@@ -9,6 +9,10 @@ const RANGES = [
   { id: '30d', label: '30 days', compare: 'vs prior 30 days' },
   { id: 'all', label: 'All time', compare: '' }
 ];
+
+const LIVE_PAGE_SIZE = 8;
+const LIST_PAGE_SIZE = 6;
+const TABLE_PAGE_SIZE = 10;
 
 const regionNames = typeof Intl !== 'undefined' && Intl.DisplayNames
   ? new Intl.DisplayNames(['en'], { type: 'region' })
@@ -68,6 +72,47 @@ const Sparkline = ({ values, label }) => {
     <svg viewBox={`0 0 ${width} ${height}`} className="h-8 w-24 text-emerald-600" role="img" aria-label={label}>
       <polyline fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" points={coords} />
     </svg>
+  );
+};
+
+const usePagedRows = (items, pageSize) => {
+  const [page, setPage] = useState(0);
+  const list = items || [];
+  const pageCount = Math.max(1, Math.ceil(list.length / pageSize));
+  const current = Math.min(page, pageCount - 1);
+  const start = current * pageSize;
+  return {
+    page: current,
+    pageCount,
+    total: list.length,
+    pageSize,
+    rows: list.slice(start, start + pageSize),
+    setPage
+  };
+};
+
+const Pager = ({ page, pageCount, total, pageSize, onPage }) => {
+  if (total <= pageSize) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-6 py-3">
+      <p className="text-sm text-gray-500">
+        Page {page + 1} of {pageCount} ({total} total)
+      </p>
+      <div className="flex items-center gap-1">
+        <button type="button" onClick={() => onPage(0)} disabled={page <= 0} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label="First page">
+          <ChevronsLeft className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 0} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label="Previous page">
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pageCount - 1} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label="Next page">
+          <ChevronRight className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={() => onPage(Math.max(0, pageCount - 1))} disabled={page >= pageCount - 1} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label="Last page">
+          <ChevronsRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
   );
 };
 
@@ -152,7 +197,13 @@ const PerformanceTable = ({ title, rows, empty, filename }) => {
     if (!needle) return rows;
     return rows.filter((row) => (row.title || '').toLowerCase().includes(needle));
   }, [query, rows]);
+  const paged = usePagedRows(filtered, TABLE_PAGE_SIZE);
+  const { setPage } = paged;
   const maxViews = Math.max(...filtered.map((row) => row.views), 1);
+
+  useEffect(() => {
+    setPage(0);
+  }, [rows, setPage]);
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -164,7 +215,10 @@ const PerformanceTable = ({ title, rows, empty, filename }) => {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(0);
+              }}
               placeholder="Search..."
               className="w-44 rounded-lg border border-gray-200 py-1.5 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
@@ -196,7 +250,7 @@ const PerformanceTable = ({ title, rows, empty, filename }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filtered.map((row) => (
+              {paged.rows.map((row) => (
                 <tr key={row.pageId}>
                   <td className="px-6 py-4 text-sm font-medium text-gray-900">{row.title}</td>
                   <td className="px-6 py-4">
@@ -228,6 +282,46 @@ const PerformanceTable = ({ title, rows, empty, filename }) => {
             </tbody>
           </table>
         </div>
+      )}
+      <Pager
+        page={paged.page}
+        pageCount={paged.pageCount}
+        total={paged.total}
+        pageSize={paged.pageSize}
+        onPage={paged.setPage}
+      />
+    </div>
+  );
+};
+
+const SideCard = ({ icon: Icon, title, meta, loading, loadingText, emptyText, items, renderItem }) => {
+  const paged = usePagedRows(items, LIST_PAGE_SIZE);
+  return (
+    <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
+      <div className="flex items-center justify-between gap-3 px-6 py-4">
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4 text-gray-400" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+        </div>
+        <p className="text-xs text-gray-400">{meta}</p>
+      </div>
+      {loading ? (
+        <div className="border-t border-gray-100 px-6 py-8 text-center text-sm text-gray-500">{loadingText}</div>
+      ) : items.length === 0 ? (
+        <div className="border-t border-gray-100 px-6 py-8 text-center text-sm text-gray-500">{emptyText}</div>
+      ) : (
+        <>
+          <ul className="space-y-4 border-t border-gray-100 px-6 py-4">
+            {paged.rows.map((entry) => renderItem(entry))}
+          </ul>
+          <Pager
+            page={paged.page}
+            pageCount={paged.pageCount}
+            total={paged.total}
+            pageSize={paged.pageSize}
+            onPage={paged.setPage}
+          />
+        </>
       )}
     </div>
   );
@@ -288,12 +382,14 @@ const AdminTraffic = () => {
 
   const visitors = live?.visitors || [];
   const countries = live?.countries || [];
+  const ips = live?.ips || [];
+  const visitorPage = usePagedRows(visitors, LIVE_PAGE_SIZE);
   const activeVisitors = live ? live.activeVisitors : null;
   const selectedRange = RANGES.find((item) => item.id === range) || RANGES[0];
   const loadingNumbers = pagesLoading && !pages;
 
   return (
-    <AdminShell title="Traffic" description="Live visitors, where they are from, and how many times tour and guide pages are opened.">
+    <AdminShell title="Traffic" description="Live visitors, the IP addresses they connect from, and how many times pages are opened.">
       {error && (
         <div className="mb-6 flex rounded-md border border-red-200 bg-red-50 p-4">
           <AlertCircle className="h-5 w-5 text-red-400" />
@@ -301,7 +397,7 @@ const AdminTraffic = () => {
         </div>
       )}
 
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="mb-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-gray-100 bg-white shadow-sm lg:col-span-2">
           <div className="flex items-center justify-between gap-3 px-6 py-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -326,12 +422,13 @@ const AdminTraffic = () => {
                   <tr className="text-left text-xs font-medium uppercase tracking-wider text-gray-400">
                     <th className="px-6 py-3 font-medium">Page</th>
                     <th className="px-6 py-3 font-medium">From</th>
+                    <th className="px-6 py-3 font-medium">IP</th>
                     <th className="px-6 py-3 font-medium">Seen</th>
                     <th className="px-6 py-3 font-medium"><span className="sr-only">Activity</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {visitors.map((visitor, index) => {
+                  {visitorPage.rows.map((visitor, index) => {
                     const href = safePath(visitor.path);
                     const title = visitor.title || visitor.path;
                     return (
@@ -353,6 +450,7 @@ const AdminTraffic = () => {
                             {placeLabel(visitor.country, visitor.city)}
                           </span>
                         </td>
+                        <td className="px-6 py-4 font-mono text-sm text-gray-700">{visitor.ip || '—'}</td>
                         <td className="px-6 py-4 text-sm text-gray-500">
                           <span className="inline-flex items-center gap-1.5">
                             <Clock className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
@@ -367,49 +465,90 @@ const AdminTraffic = () => {
               </table>
             </div>
           )}
+          {liveSettled && visitors.length > 0 && (
+            <Pager
+              page={visitorPage.page}
+              pageCount={visitorPage.pageCount}
+              total={visitorPage.total}
+              pageSize={visitorPage.pageSize}
+              onPage={visitorPage.setPage}
+            />
+          )}
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
-          <div className="flex items-center justify-between gap-3 px-6 py-4">
-            <div className="flex items-center gap-2">
-              <Globe className="h-4 w-4 text-gray-400" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-gray-900">Countries</h2>
-            </div>
-            <p className="text-xs text-gray-400">
-              {!liveSettled
-                ? '…'
-                : countries.length === 0
-                  ? 'No live visitors'
-                  : `${countries.length} Active ${countries.length === 1 ? 'Country' : 'Countries'}`}
-            </p>
-          </div>
-          {!liveSettled ? (
-            <div className="border-t border-gray-100 px-6 py-8 text-center text-sm text-gray-500">Loading countries...</div>
-          ) : countries.length === 0 ? (
-            <div className="border-t border-gray-100 px-6 py-8 text-center text-sm text-gray-500">No live visitors.</div>
-          ) : (
-            <ul className="space-y-4 border-t border-gray-100 px-6 py-4">
-              {countries.map((entry) => {
-                const share = activeVisitors ? Math.round((entry.visitors / activeVisitors) * 100) : 0;
-                return (
-                  <li key={entry.country}>
-                    <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                      <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-                        <span aria-hidden="true">{flagEmoji(entry.country)}</span>
-                        {countryLabel(entry.country)}
-                      </span>
-                      <span className="text-gray-500">
-                        {entry.visitors} {entry.visitors === 1 ? 'visitor' : 'visitors'} ({share}%)
-                      </span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-gray-100">
-                      <div className="h-1.5 rounded-full bg-emerald-600" style={{ width: `${Math.max(share, 4)}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        <div className="flex flex-col gap-6">
+          <SideCard
+            icon={Globe}
+            title="Countries"
+            meta={!liveSettled
+              ? '…'
+              : countries.length === 0
+                ? 'No live visitors'
+                : `${countries.length} Active ${countries.length === 1 ? 'Country' : 'Countries'}`}
+            loading={!liveSettled}
+            loadingText="Loading countries..."
+            emptyText="No live visitors."
+            items={countries}
+            renderItem={(entry) => {
+              const share = activeVisitors ? Math.round((entry.visitors / activeVisitors) * 100) : 0;
+              return (
+                <li key={entry.country}>
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                    <span className="inline-flex items-center gap-2 font-medium text-gray-900">
+                      <span aria-hidden="true">{flagEmoji(entry.country)}</span>
+                      {countryLabel(entry.country)}
+                    </span>
+                    <span className="shrink-0 text-gray-500">
+                      {entry.visitors} {entry.visitors === 1 ? 'visitor' : 'visitors'} ({share}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-gray-100">
+                    <div className="h-1.5 rounded-full bg-emerald-600" style={{ width: `${Math.max(share, 4)}%` }} />
+                  </div>
+                </li>
+              );
+            }}
+          />
+          <SideCard
+            icon={Network}
+            title="IP addresses"
+            meta={!liveSettled
+              ? '…'
+              : ips.length === 0
+                ? 'No addresses'
+                : `${ips.length} ${ips.length === 1 ? 'address' : 'addresses'}`}
+            loading={!liveSettled}
+            loadingText="Loading IP addresses..."
+            emptyText="No IP addresses in the last 2 minutes."
+            items={ips}
+            renderItem={(entry) => {
+              const share = activeVisitors ? Math.round((entry.visitors / activeVisitors) * 100) : 0;
+              const where = entry.city || (entry.country && entry.country !== 'Unknown')
+                ? placeLabel(entry.country, entry.city)
+                : '';
+              return (
+                <li key={entry.ip}>
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0">
+                      <span className="block truncate font-mono font-medium text-gray-900">{entry.ip}</span>
+                      {where && (
+                        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-gray-500">
+                          <span aria-hidden="true">{flagEmoji(entry.country)}</span>
+                          {where}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-gray-500">
+                      {entry.visitors} {entry.visitors === 1 ? 'visitor' : 'visitors'} ({share}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-gray-100">
+                    <div className="h-1.5 rounded-full bg-emerald-600" style={{ width: `${Math.max(share, 4)}%` }} />
+                  </div>
+                </li>
+              );
+            }}
+          />
         </div>
       </div>
 
@@ -469,18 +608,21 @@ const AdminTraffic = () => {
 
       <div className="space-y-6">
         <PerformanceTable
+          key={`articles-${range}`}
           title="Articles Performance"
           rows={pages?.articles || []}
           empty={pagesLoading ? 'Loading article views...' : 'No article views in this period.'}
           filename="article-views.csv"
         />
         <PerformanceTable
+          key={`tours-${range}`}
           title="Tours Performance"
           rows={pages?.tours || []}
           empty={pagesLoading ? 'Loading tour views...' : 'No tour views in this period.'}
           filename="tour-views.csv"
         />
         <PerformanceTable
+          key={`guides-${range}`}
           title="Guides Performance"
           rows={pages?.guides || []}
           empty={pagesLoading ? 'Loading guide views...' : 'No guide views in this period.'}

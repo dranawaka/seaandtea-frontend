@@ -1,19 +1,111 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, MapPin, Calendar, Edit3, Save, X, Camera, Star, Users, Clock, DollarSign, Lock, Award, AlertCircle, CheckCircle, Plus } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { User, MapPin, Lock, ShieldCheck, Settings, ChevronDown, Plus, X, AlertCircle, Star, Mail, Phone, Calendar, Clock, Compass, Edit3 } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
 import MyTrips from '../components/MyTrips';
 
+const NATIONALITIES = [
+  ['AF', 'Afghanistan'], ['AL', 'Albania'], ['DZ', 'Algeria'], ['AS', 'American Samoa'], ['AR', 'Argentina'],
+  ['AM', 'Armenia'], ['AU', 'Australia'], ['AT', 'Austria'], ['AZ', 'Azerbaijan'], ['BH', 'Bahrain'],
+  ['BD', 'Bangladesh'], ['BY', 'Belarus'], ['BE', 'Belgium'], ['BZ', 'Belize'], ['BT', 'Bhutan'],
+  ['BO', 'Bolivia'], ['BA', 'Bosnia and Herzegovina'], ['BR', 'Brazil'], ['BG', 'Bulgaria'], ['BI', 'Burundi'],
+  ['KH', 'Cambodia'], ['CA', 'Canada'], ['CL', 'Chile'], ['CN', 'China'], ['CO', 'Colombia'],
+  ['CK', 'Cook Islands'], ['CR', 'Costa Rica'], ['HR', 'Croatia'], ['CY', 'Cyprus'], ['CZ', 'Czech Republic'],
+  ['DK', 'Denmark'], ['EC', 'Ecuador'], ['EG', 'Egypt'], ['SV', 'El Salvador'], ['EE', 'Estonia'],
+  ['ET', 'Ethiopia'], ['FK', 'Falkland Islands'], ['FO', 'Faroe Islands'], ['FJ', 'Fiji'], ['FI', 'Finland'],
+  ['FR', 'France'], ['PF', 'French Polynesia'], ['GF', 'French Guiana'], ['GE', 'Georgia'], ['DE', 'Germany'],
+  ['GH', 'Ghana'], ['GR', 'Greece'], ['GL', 'Greenland'], ['GU', 'Guam'], ['GT', 'Guatemala'],
+  ['GY', 'Guyana'], ['HN', 'Honduras'], ['HK', 'Hong Kong'], ['HU', 'Hungary'], ['IS', 'Iceland'],
+  ['IN', 'India'], ['ID', 'Indonesia'], ['IR', 'Iran'], ['IQ', 'Iraq'], ['IE', 'Ireland'],
+  ['IT', 'Italy'], ['JP', 'Japan'], ['JO', 'Jordan'], ['KZ', 'Kazakhstan'], ['KE', 'Kenya'],
+  ['KI', 'Kiribati'], ['XK', 'Kosovo'], ['KW', 'Kuwait'], ['KG', 'Kyrgyzstan'], ['LA', 'Laos'],
+  ['LV', 'Latvia'], ['LB', 'Lebanon'], ['LY', 'Libya'], ['LT', 'Lithuania'], ['MG', 'Madagascar'],
+  ['MY', 'Malaysia'], ['MV', 'Maldives'], ['MT', 'Malta'], ['MH', 'Marshall Islands'], ['MU', 'Mauritius'],
+  ['MX', 'Mexico'], ['FM', 'Micronesia'], ['MD', 'Moldova'], ['MN', 'Mongolia'], ['ME', 'Montenegro'],
+  ['MA', 'Morocco'], ['MM', 'Myanmar'], ['NR', 'Nauru'], ['NP', 'Nepal'], ['NL', 'Netherlands'],
+  ['NC', 'New Caledonia'], ['NZ', 'New Zealand'], ['NI', 'Nicaragua'], ['NG', 'Nigeria'], ['NU', 'Niue'],
+  ['MK', 'North Macedonia'], ['MP', 'Northern Mariana Islands'], ['NO', 'Norway'], ['OM', 'Oman'], ['PK', 'Pakistan'],
+  ['PW', 'Palau'], ['PA', 'Panama'], ['PG', 'Papua New Guinea'], ['PY', 'Paraguay'], ['PE', 'Peru'],
+  ['PH', 'Philippines'], ['PL', 'Poland'], ['PT', 'Portugal'], ['QA', 'Qatar'], ['RO', 'Romania'],
+  ['RU', 'Russia'], ['RW', 'Rwanda'], ['WS', 'Samoa'], ['SA', 'Saudi Arabia'], ['RS', 'Serbia'],
+  ['SC', 'Seychelles'], ['SG', 'Singapore'], ['SK', 'Slovakia'], ['SI', 'Slovenia'], ['SB', 'Solomon Islands'],
+  ['ZA', 'South Africa'], ['KR', 'South Korea'], ['ES', 'Spain'], ['LK', 'Sri Lanka'], ['SD', 'Sudan'],
+  ['SR', 'Suriname'], ['SE', 'Sweden'], ['CH', 'Switzerland'], ['SY', 'Syria'], ['TW', 'Taiwan'],
+  ['TJ', 'Tajikistan'], ['TZ', 'Tanzania'], ['TH', 'Thailand'], ['TK', 'Tokelau'], ['TO', 'Tonga'],
+  ['TN', 'Tunisia'], ['TR', 'Turkey'], ['TM', 'Turkmenistan'], ['TV', 'Tuvalu'], ['UG', 'Uganda'],
+  ['UA', 'Ukraine'], ['AE', 'United Arab Emirates'], ['GB', 'United Kingdom'], ['US', 'United States'], ['UY', 'Uruguay'],
+  ['UZ', 'Uzbekistan'], ['VU', 'Vanuatu'], ['VE', 'Venezuela'], ['VN', 'Vietnam'], ['WF', 'Wallis and Futuna']
+];
+
+const LANGUAGE_FLAGS = {
+  english: '🇺🇸', sinhala: '🇱🇰', sinhalese: '🇱🇰', tamil: '🇱🇰', french: '🇫🇷', german: '🇩🇪',
+  spanish: '🇪🇸', hindi: '🇮🇳', japanese: '🇯🇵', chinese: '🇨🇳', arabic: '🇸🇦', portuguese: '🇵🇹',
+  italian: '🇮🇹', russian: '🇷🇺', dutch: '🇳🇱', korean: '🇰🇷'
+};
+
+function flagEmoji(code) {
+  if (!code || !/^[a-z]{2}$/i.test(code)) return '';
+  return String.fromCodePoint(...code.toUpperCase().split('').map((char) => 127397 + char.charCodeAt(0)));
+}
+
+function formatMemberSince(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function savedLabel(date) {
+  if (!date || Number.isNaN(date.getTime())) return 'Not yet';
+  const seconds = Math.round((Date.now() - date.getTime()) / 1000);
+  if (seconds < 45) return 'Just now';
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} min ago`;
+  if (seconds < 86400) return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function languageFlag(name) {
+  return LANGUAGE_FLAGS[String(name || '').trim().toLowerCase()] || '';
+}
+
+function Field({ label, hint, error, children, className = '' }) {
+  return (
+    <div className={className}>
+      <label className="mb-1.5 block text-sm font-medium text-ink/80">{label}</label>
+      {children}
+      {error ? <p className="mt-1.5 text-sm text-red-600">{error}</p> : null}
+      {hint ? <p className="mt-1.5 text-xs text-ink/50">{hint}</p> : null}
+    </div>
+  );
+}
+
+const fieldClass = (invalid) => `input-field py-2.5 ${invalid ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`;
+const iconField = (invalid) => `input-field py-2.5 pl-10 ${invalid ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`;
+
+function IconField({ icon: Icon, trailing, children }) {
+  return (
+    <div className="relative">
+      <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary-400" />
+      {children}
+      {trailing}
+    </div>
+  );
+}
+
 const UserProfile = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, token, login, isAuthenticated, isLoading: authLoading } = useAuth();
   
-  const [isEditing, setIsEditing] = useState(false);
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
+  const [savedAt, setSavedAt] = useState(null);
+  const [activeSection, setActiveSection] = useState(pathname === '/guide-profile' ? 'guide' : 'personal');
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [specialtyDraft, setSpecialtyDraft] = useState('');
+  const [languageDraft, setLanguageDraft] = useState('');
   
   // Guide profile state. idle/loading/found/missing/error — missing is the only state that offers a new profile.
   const [guideData, setGuideData] = useState(null);
@@ -66,8 +158,7 @@ const UserProfile = () => {
         profilePictureUrl: user.profilePictureUrl || ''
       });
       
-      // Load guide profile if user is a guide
-      if (user.role === 'GUIDE' && token) {
+      if (token) {
         loadGuideProfile();
       }
     }
@@ -80,6 +171,10 @@ const UserProfile = () => {
       navigate('/login');
     }
   }, [isAuthenticated, authLoading, navigate]);
+
+  useEffect(() => {
+    if (pathname === '/guide-profile') setActiveSection('guide');
+  }, [pathname]);
 
   const applyGuideProfile = (data) => {
     setGuideData(data);
@@ -173,23 +268,6 @@ const UserProfile = () => {
     if (guideErrors[field]) {
       setGuideErrors(prev => ({ ...prev, [field]: null }));
     }
-  };
-
-  // Handle array field changes (specialties, languages)
-  const handleArrayChange = (field, index, value) => {
-    setGuideFormData(prev => {
-      const newArray = [...prev[field]];
-      newArray[index] = value;
-      return { ...prev, [field]: newArray };
-    });
-  };
-
-  // Add new item to array field
-  const addArrayItem = (field) => {
-    setGuideFormData(prev => ({
-      ...prev,
-      [field]: [...prev[field], '']
-    }));
   };
 
   // Remove item from array field
@@ -354,7 +432,7 @@ const UserProfile = () => {
       login(updatedUser, token);
 
       setMessage({ type: 'success', text: 'Profile updated successfully!' });
-      setIsEditing(false);
+      setSavedAt(new Date());
       
       // Clear message after 3 seconds
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
@@ -444,7 +522,6 @@ const UserProfile = () => {
       if (!response.ok) {
         if (response.status === 409) {
           await loadGuideProfile();
-          setIsEditing(false);
         }
         throw new Error(data.message || 'Failed to save guide profile');
       }
@@ -459,7 +536,7 @@ const UserProfile = () => {
       }
       
       applyGuideProfile(data);
-      setIsEditing(false);
+      setSavedAt(new Date());
       
       // Clear message after 3 seconds
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
@@ -509,7 +586,7 @@ const UserProfile = () => {
       }
 
       setMessage({ type: 'success', text: 'Password changed successfully!' });
-      setIsChangingPassword(false);
+      setSavedAt(new Date());
       setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       
       // Clear message after 3 seconds
@@ -523,9 +600,7 @@ const UserProfile = () => {
   };
 
   const cancelEdit = () => {
-    setIsEditing(false);
     setErrors({});
-    // Reset to original user data
     if (user) {
       setProfileData({
         firstName: user.firstName || '',
@@ -534,15 +609,44 @@ const UserProfile = () => {
         phone: user.phone || '',
         dateOfBirth: user.dateOfBirth || '',
         nationality: user.nationality || '',
-        location: user.location || ''
+        location: user.location || '',
+        profilePictureUrl: user.profilePictureUrl || profileData.profilePictureUrl || ''
       });
     }
   };
 
+  const cancelGuideEdit = () => {
+    setGuideErrors({});
+    setSpecialtyDraft('');
+    setLanguageDraft('');
+    if (guideData) {
+      applyGuideProfile(guideData);
+    } else {
+      setGuideFormData(emptyGuideForm());
+    }
+  };
+
   const cancelPasswordChange = () => {
-    setIsChangingPassword(false);
     setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
     setErrors({});
+  };
+
+  const commitTag = (field, draft, clearDraft) => {
+    const value = draft.trim();
+    if (!value) return;
+    setGuideFormData((prev) => {
+      const existing = prev[field].filter((item) => item.trim());
+      if (existing.some((item) => item.toLowerCase() === value.toLowerCase())) return prev;
+      return { ...prev, [field]: [...existing, value] };
+    });
+    clearDraft('');
+    if (guideErrors[field]) {
+      setGuideErrors((prev) => ({ ...prev, [field]: null }));
+    }
+  };
+
+  const showSection = (id) => {
+    setActiveSection(id);
   };
 
   // Handle profile picture update
@@ -559,1068 +663,488 @@ const UserProfile = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-sand">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading profile...</p>
+          <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-primary-600" />
+          <p className="text-ink/60">Loading profile...</p>
         </div>
       </div>
     );
   }
 
+  const isGuide = user.role === 'GUIDE';
+  const memberSince = formatMemberSince(user.createdAt);
+  const knownNationality = NATIONALITIES.find(([code, name]) => code === profileData.nationality || name === profileData.nationality);
+  const nationalityValue = knownNationality ? knownNationality[0] : (profileData.nationality || '');
+  const publicGuideId = guideData?.id || guideData?.guideId;
+  const guideReady = guideProfileState === 'found' || guideProfileState === 'missing';
+  const statusLabel = isGuide && guideProfileState === 'found'
+    ? (guideFormData.isAvailable ? 'Active · Available' : 'Active · Unavailable')
+    : 'Active';
+  const navItems = [
+    { id: 'personal', label: 'Personal Information', icon: User },
+    { id: 'guide', label: 'Guide Profile', icon: ShieldCheck },
+    { id: 'trips', label: 'My Trips', icon: Compass },
+    { id: 'security', label: 'Security & Password', icon: Lock },
+    { id: 'account', label: 'Account Settings', icon: Settings }
+  ];
+  const responseTimeLabel = guideData
+    ? `${guideFormData.responseTimeHours || 24} hours`
+    : 'Arranged with your guide';
+  const specialtyCount = guideFormData.specialties.filter((item) => item.trim()).length;
+  const languageCount = guideFormData.languages.filter((item) => item.trim()).length;
+  const lastSavedText = savedLabel(savedAt || (user.updatedAt ? new Date(user.updatedAt) : null));
+
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
-          <p className="mt-2 text-gray-600">Manage your account information and preferences</p>
+    <div className="min-h-screen bg-sand">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <nav className="mb-4 text-sm text-ink/50" aria-label="Breadcrumb">
+          <Link to="/" className="hover:text-primary-800">Home</Link>
+          <span className="mx-2">/</span>
+          <span className="text-ink">My Profile</span>
+        </nav>
+        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-display text-3xl text-primary-900">My Profile</h1>
+            <p className="mt-1 text-sm text-ink/60">Manage your account information, bookings, and preferences.</p>
+          </div>
+          <p className="text-xs text-ink/50">Last saved: {lastSavedText}</p>
         </div>
-
-        {/* Message Display */}
-        {message.text && (
-          <div className={`mb-6 p-4 rounded-md ${
-            message.type === 'success' 
-              ? 'bg-green-50 border border-green-200 text-green-700' 
-              : 'bg-red-50 border border-red-200 text-red-700'
-          }`}>
-            <p className="text-sm">{message.text}</p>
-          </div>
-        )}
-
-        <MyTrips />
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Profile Information */}
-          <div className="lg:col-span-2">
-            <div className="bg-white shadow rounded-lg">
-              <div className="px-6 py-5 border-b border-gray-200">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-semibold text-gray-900">Personal Information</h2>
-                  {!isEditing && (
-                    <button
-                      onClick={() => setIsEditing(true)}
-                      className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                    >
-                      <Edit3 className="h-4 w-4 mr-2" />
-                      Edit
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="px-6 py-6">
-                {isEditing ? (
-                  <form onSubmit={handleProfileSubmit} className="space-y-5">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">First Name *</label>
-                        <input
-                          type="text"
-                          name="firstName"
-                          value={profileData.firstName}
-                          onChange={handleProfileChange}
-                          className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                            errors.firstName ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        />
-                        {errors.firstName && (
-                          <p className="mt-2 text-sm text-red-600">{errors.firstName}</p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Last Name *</label>
-                        <input
-                          type="text"
-                          name="lastName"
-                          value={profileData.lastName}
-                          onChange={handleProfileChange}
-                          className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                            errors.lastName ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        />
-                        {errors.lastName && (
-                          <p className="mt-2 text-sm text-red-600">{errors.lastName}</p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                        <input
-                          type="email"
-                          value={profileData.email}
-                          disabled
-                          className="block w-full px-3 py-2.5 border border-gray-300 rounded-md shadow-sm bg-gray-50 text-gray-500"
-                        />
-                        <p className="mt-2 text-xs text-gray-500">Email cannot be changed</p>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
-                        <input
-                          type="tel"
-                          name="phone"
-                          value={profileData.phone}
-                          onChange={handleProfileChange}
-                          className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                            errors.phone ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        />
-                        {errors.phone && (
-                          <p className="mt-2 text-sm text-red-600">{errors.phone}</p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Date of Birth *</label>
-                        <input
-                          type="date"
-                          name="dateOfBirth"
-                          value={profileData.dateOfBirth}
-                          onChange={handleProfileChange}
-                          className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                            errors.dateOfBirth ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        />
-                        {errors.dateOfBirth && (
-                          <p className="mt-2 text-sm text-red-600">{errors.dateOfBirth}</p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Nationality *</label>
-                        <select
-                          name="nationality"
-                          value={profileData.nationality}
-                          onChange={handleProfileChange}
-                          className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                            errors.nationality ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        >
-                          <option value="">Select nationality</option>
-                          <option value="US">United States</option>
-                          <option value="CA">Canada</option>
-                          <option value="GB">United Kingdom</option>
-                          <option value="AU">Australia</option>
-                          <option value="DE">Germany</option>
-                          <option value="FR">France</option>
-                          <option value="JP">Japan</option>
-                          <option value="CN">China</option>
-                          <option value="IN">India</option>
-                          <option value="BR">Brazil</option>
-                          <option value="MX">Mexico</option>
-                          <option value="IT">Italy</option>
-                          <option value="ES">Spain</option>
-                          <option value="NL">Netherlands</option>
-                          <option value="SE">Sweden</option>
-                          <option value="NO">Norway</option>
-                          <option value="DK">Denmark</option>
-                          <option value="FI">Finland</option>
-                          <option value="CH">Switzerland</option>
-                          <option value="AT">Austria</option>
-                          <option value="BE">Belgium</option>
-                          <option value="PT">Portugal</option>
-                          <option value="IE">Ireland</option>
-                          <option value="NZ">New Zealand</option>
-                          <option value="SG">Singapore</option>
-                          <option value="HK">Hong Kong</option>
-                          <option value="KR">South Korea</option>
-                          <option value="TH">Thailand</option>
-                          <option value="VN">Vietnam</option>
-                          <option value="MY">Malaysia</option>
-                          <option value="ID">Indonesia</option>
-                          <option value="PH">Philippines</option>
-                          <option value="LK">Sri Lanka</option>
-                          <option value="BD">Bangladesh</option>
-                          <option value="PK">Pakistan</option>
-                          <option value="AF">Afghanistan</option>
-                          <option value="IR">Iran</option>
-                          <option value="IQ">Iraq</option>
-                          <option value="SA">Saudi Arabia</option>
-                          <option value="AE">United Arab Emirates</option>
-                          <option value="QA">Qatar</option>
-                          <option value="KW">Kuwait</option>
-                          <option value="BH">Bahrain</option>
-                          <option value="OM">Oman</option>
-                          <option value="JO">Jordan</option>
-                          <option value="LB">Lebanon</option>
-                          <option value="SY">Syria</option>
-                          <option value="EG">Egypt</option>
-                          <option value="MA">Morocco</option>
-                          <option value="DZ">Algeria</option>
-                          <option value="TN">Tunisia</option>
-                          <option value="LY">Libya</option>
-                          <option value="SD">Sudan</option>
-                          <option value="ET">Ethiopia</option>
-                          <option value="KE">Kenya</option>
-                          <option value="NG">Nigeria</option>
-                          <option value="ZA">South Africa</option>
-                          <option value="GH">Ghana</option>
-                          <option value="UG">Uganda</option>
-                          <option value="TZ">Tanzania</option>
-                          <option value="RW">Rwanda</option>
-                          <option value="BI">Burundi</option>
-                          <option value="MG">Madagascar</option>
-                          <option value="MU">Mauritius</option>
-                          <option value="SC">Seychelles</option>
-                          <option value="MV">Maldives</option>
-                          <option value="LK">Sri Lanka</option>
-                          <option value="NP">Nepal</option>
-                          <option value="BT">Bhutan</option>
-                          <option value="MM">Myanmar</option>
-                          <option value="LA">Laos</option>
-                          <option value="KH">Cambodia</option>
-                          <option value="MN">Mongolia</option>
-                          <option value="KZ">Kazakhstan</option>
-                          <option value="UZ">Uzbekistan</option>
-                          <option value="KG">Kyrgyzstan</option>
-                          <option value="TJ">Tajikistan</option>
-                          <option value="TM">Turkmenistan</option>
-                          <option value="AZ">Azerbaijan</option>
-                          <option value="GE">Georgia</option>
-                          <option value="AM">Armenia</option>
-                          <option value="TR">Turkey</option>
-                          <option value="GR">Greece</option>
-                          <option value="CY">Cyprus</option>
-                          <option value="MT">Malta</option>
-                          <option value="HR">Croatia</option>
-                          <option value="SI">Slovenia</option>
-                          <option value="SK">Slovakia</option>
-                          <option value="CZ">Czech Republic</option>
-                          <option value="PL">Poland</option>
-                          <option value="HU">Hungary</option>
-                          <option value="RO">Romania</option>
-                          <option value="BG">Bulgaria</option>
-                          <option value="RS">Serbia</option>
-                          <option value="ME">Montenegro</option>
-                          <option value="BA">Bosnia and Herzegovina</option>
-                          <option value="MK">North Macedonia</option>
-                          <option value="AL">Albania</option>
-                          <option value="XK">Kosovo</option>
-                          <option value="MD">Moldova</option>
-                          <option value="UA">Ukraine</option>
-                          <option value="BY">Belarus</option>
-                          <option value="LT">Lithuania</option>
-                          <option value="LV">Latvia</option>
-                          <option value="EE">Estonia</option>
-                          <option value="RU">Russia</option>
-                          <option value="IS">Iceland</option>
-                          <option value="FO">Faroe Islands</option>
-                          <option value="GL">Greenland</option>
-                          <option value="CA">Canada</option>
-                          <option value="US">United States</option>
-                          <option value="MX">Mexico</option>
-                          <option value="GT">Guatemala</option>
-                          <option value="BZ">Belize</option>
-                          <option value="SV">El Salvador</option>
-                          <option value="HN">Honduras</option>
-                          <option value="NI">Nicaragua</option>
-                          <option value="CR">Costa Rica</option>
-                          <option value="PA">Panama</option>
-                          <option value="CO">Colombia</option>
-                          <option value="VE">Venezuela</option>
-                          <option value="GY">Guyana</option>
-                          <option value="SR">Suriname</option>
-                          <option value="GF">French Guiana</option>
-                          <option value="BR">Brazil</option>
-                          <option value="EC">Ecuador</option>
-                          <option value="PE">Peru</option>
-                          <option value="BO">Bolivia</option>
-                          <option value="PY">Paraguay</option>
-                          <option value="UY">Uruguay</option>
-                          <option value="AR">Argentina</option>
-                          <option value="CL">Chile</option>
-                          <option value="FK">Falkland Islands</option>
-                          <option value="AU">Australia</option>
-                          <option value="NZ">New Zealand</option>
-                          <option value="FJ">Fiji</option>
-                          <option value="PG">Papua New Guinea</option>
-                          <option value="SB">Solomon Islands</option>
-                          <option value="VU">Vanuatu</option>
-                          <option value="NC">New Caledonia</option>
-                          <option value="PF">French Polynesia</option>
-                          <option value="TO">Tonga</option>
-                          <option value="WS">Samoa</option>
-                          <option value="KI">Kiribati</option>
-                          <option value="TV">Tuvalu</option>
-                          <option value="NR">Nauru</option>
-                          <option value="PW">Palau</option>
-                          <option value="MH">Marshall Islands</option>
-                          <option value="FM">Micronesia</option>
-                          <option value="GU">Guam</option>
-                          <option value="MP">Northern Mariana Islands</option>
-                          <option value="AS">American Samoa</option>
-                          <option value="CK">Cook Islands</option>
-                          <option value="NU">Niue</option>
-                          <option value="TK">Tokelau</option>
-                          <option value="WF">Wallis and Futuna</option>
-                          <option value="TK">Tokelau</option>
-                          <option value="NU">Niue</option>
-                          <option value="CK">Cook Islands</option>
-                          <option value="PF">French Polynesia</option>
-                          <option value="NC">New Caledonia</option>
-                          <option value="VU">Vanuatu</option>
-                          <option value="SB">Solomon Islands</option>
-                          <option value="PG">Papua New Guinea</option>
-                          <option value="FJ">Fiji</option>
-                          <option value="NZ">New Zealand</option>
-                          <option value="AU">Australia</option>
-                          <option value="FK">Falkland Islands</option>
-                          <option value="CL">Chile</option>
-                          <option value="AR">Argentina</option>
-                          <option value="UY">Uruguay</option>
-                          <option value="PY">Paraguay</option>
-                          <option value="BO">Bolivia</option>
-                          <option value="PE">Peru</option>
-                          <option value="EC">Ecuador</option>
-                          <option value="BR">Brazil</option>
-                          <option value="GF">French Guiana</option>
-                          <option value="SR">Suriname</option>
-                          <option value="GY">Guyana</option>
-                          <option value="VE">Venezuela</option>
-                          <option value="CO">Colombia</option>
-                          <option value="PA">Panama</option>
-                          <option value="CR">Costa Rica</option>
-                          <option value="NI">Nicaragua</option>
-                          <option value="HN">Honduras</option>
-                          <option value="SV">El Salvador</option>
-                          <option value="BZ">Belize</option>
-                          <option value="GT">Guatemala</option>
-                          <option value="MX">Mexico</option>
-                          <option value="US">United States</option>
-                          <option value="CA">Canada</option>
-                          <option value="GL">Greenland</option>
-                          <option value="FO">Faroe Islands</option>
-                          <option value="IS">Iceland</option>
-                          <option value="RU">Russia</option>
-                          <option value="EE">Estonia</option>
-                          <option value="LV">Latvia</option>
-                          <option value="LT">Lithuania</option>
-                          <option value="BY">Belarus</option>
-                          <option value="UA">Ukraine</option>
-                          <option value="MD">Moldova</option>
-                          <option value="XK">Kosovo</option>
-                          <option value="AL">Albania</option>
-                          <option value="MK">North Macedonia</option>
-                          <option value="BA">Bosnia and Herzegovina</option>
-                          <option value="ME">Montenegro</option>
-                          <option value="RS">Serbia</option>
-                          <option value="BG">Bulgaria</option>
-                          <option value="RO">Romania</option>
-                          <option value="HU">Hungary</option>
-                          <option value="PL">Poland</option>
-                          <option value="CZ">Czech Republic</option>
-                          <option value="SK">Slovakia</option>
-                          <option value="SI">Slovenia</option>
-                          <option value="HR">Croatia</option>
-                          <option value="MT">Malta</option>
-                          <option value="CY">Cyprus</option>
-                          <option value="GR">Greece</option>
-                          <option value="TR">Turkey</option>
-                          <option value="AM">Armenia</option>
-                          <option value="GE">Georgia</option>
-                          <option value="AZ">Azerbaijan</option>
-                          <option value="TM">Turkmenistan</option>
-                          <option value="TJ">Tajikistan</option>
-                          <option value="KG">Kyrgyzstan</option>
-                          <option value="UZ">Uzbekistan</option>
-                          <option value="KZ">Kazakhstan</option>
-                          <option value="MN">Mongolia</option>
-                          <option value="KH">Cambodia</option>
-                          <option value="LA">Laos</option>
-                          <option value="MM">Myanmar</option>
-                          <option value="BT">Bhutan</option>
-                          <option value="NP">Nepal</option>
-                          <option value="LK">Sri Lanka</option>
-                          <option value="MV">Maldives</option>
-                          <option value="SC">Seychelles</option>
-                          <option value="MU">Mauritius</option>
-                          <option value="MG">Madagascar</option>
-                          <option value="BI">Burundi</option>
-                          <option value="RW">Rwanda</option>
-                          <option value="TZ">Tanzania</option>
-                          <option value="UG">Uganda</option>
-                          <option value="NG">Nigeria</option>
-                          <option value="KE">Kenya</option>
-                          <option value="ET">Ethiopia</option>
-                          <option value="SD">Sudan</option>
-                          <option value="LY">Libya</option>
-                          <option value="TN">Tunisia</option>
-                          <option value="DZ">Algeria</option>
-                          <option value="MA">Morocco</option>
-                          <option value="EG">Egypt</option>
-                          <option value="SY">Syria</option>
-                          <option value="LB">Lebanon</option>
-                          <option value="JO">Jordan</option>
-                          <option value="OM">Oman</option>
-                          <option value="BH">Bahrain</option>
-                          <option value="KW">Kuwait</option>
-                          <option value="QA">Qatar</option>
-                          <option value="AE">United Arab Emirates</option>
-                          <option value="SA">Saudi Arabia</option>
-                          <option value="IQ">Iraq</option>
-                          <option value="IR">Iran</option>
-                          <option value="AF">Afghanistan</option>
-                          <option value="PK">Pakistan</option>
-                          <option value="BD">Bangladesh</option>
-                          <option value="LK">Sri Lanka</option>
-                          <option value="ID">Indonesia</option>
-                          <option value="MY">Malaysia</option>
-                          <option value="VN">Vietnam</option>
-                          <option value="TH">Thailand</option>
-                          <option value="HK">Hong Kong</option>
-                          <option value="SG">Singapore</option>
-                          <option value="KR">South Korea</option>
-                          <option value="CN">China</option>
-                          <option value="JP">Japan</option>
-                          <option value="AT">Austria</option>
-                          <option value="CH">Switzerland</option>
-                          <option value="FI">Finland</option>
-                          <option value="DK">Denmark</option>
-                          <option value="NO">Norway</option>
-                          <option value="SE">Sweden</option>
-                          <option value="BE">Belgium</option>
-                          <option value="IE">Ireland</option>
-                          <option value="PT">Portugal</option>
-                          <option value="ES">Spain</option>
-                          <option value="IT">Italy</option>
-                          <option value="NL">Netherlands</option>
-                          <option value="FR">France</option>
-                          <option value="DE">Germany</option>
-                          <option value="GB">United Kingdom</option>
-                        </select>
-                        {errors.nationality && (
-                          <p className="mt-2 text-sm text-red-600">{errors.nationality}</p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Location *</label>
-                        <input
-                          type="text"
-                          name="location"
-                          value={profileData.location}
-                          onChange={handleProfileChange}
-                          className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                            errors.location ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                          placeholder="City, Country"
-                        />
-                        {errors.location && (
-                          <p className="mt-2 text-sm text-red-600">{errors.location}</p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
-                      <button
-                        type="button"
-                        onClick={cancelEdit}
-                        className="px-4 py-2.5 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                      >
-                        <X className="h-4 w-4 mr-2 inline" />
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isLoading}
-                        className="inline-flex items-center px-4 py-2.5 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
-                      >
-                        {isLoading ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <Save className="h-4 w-4 mr-2" />
-                            Save Changes
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="flex items-center space-x-3">
-                      <User className="h-5 w-5 text-gray-400" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-500">First Name</p>
-                        <p className="text-sm text-gray-900">{profileData.firstName}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center space-x-3">
-                      <User className="h-5 w-5 text-gray-400" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-500">Last Name</p>
-                        <p className="text-sm text-gray-900">{profileData.lastName}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center space-x-3">
-                      <Mail className="h-5 w-5 text-gray-400" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-500">Email</p>
-                        <p className="text-sm text-gray-900">{profileData.email}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center space-x-3">
-                      <Phone className="h-5 w-5 text-gray-400" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-500">Phone</p>
-                        <p className="text-sm text-gray-900">{profileData.phone}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center space-x-3">
-                      <Calendar className="h-5 w-5 text-gray-400" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-500">Date of Birth</p>
-                        <p className="text-sm text-gray-900">
-                          {profileData.dateOfBirth ? new Date(profileData.dateOfBirth).toLocaleDateString() : 'Not set'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center space-x-3">
-                      <MapPin className="h-5 w-5 text-gray-400" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-500">Nationality</p>
-                        <p className="text-sm text-gray-900">{profileData.nationality}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center space-x-3">
-                      <MapPin className="h-5 w-5 text-gray-400" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-500">Location</p>
-                        <p className="text-sm text-gray-900">{profileData.location || 'Not set'}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Guide Profile Section - Only for GUIDE users */}
-              {user && user.role === 'GUIDE' && (
-                <div className="border-t border-gray-200">
-                  <div className="px-6 py-5 border-b border-gray-200">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold text-gray-900">Guide Profile</h3>
-                      {!isEditing && guideProfileState === 'found' && (
-                        <button
-                          onClick={() => setIsEditing(true)}
-                          className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                        >
-                          <Edit3 className="h-4 w-4 mr-2" />
-                          Edit Guide Profile
-                        </button>
-                      )}
-                      {!isEditing && guideProfileState === 'missing' && (
-                        <button
-                          onClick={() => setIsEditing(true)}
-                          className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                        >
-                          <Edit3 className="h-4 w-4 mr-2" />
-                          Create Guide Profile
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="px-6 py-6">
-                    {isEditing ? (
-                      <form onSubmit={handleGuideProfileSubmit} className="space-y-6">
-                        {/* Bio */}
-                        <div className="pb-1">
-                          <label className="block text-sm font-medium text-gray-700 mb-3">Bio *</label>
-                          <textarea
-                            name="bio"
-                            rows={5}
-                            value={guideFormData.bio}
-                            onChange={(e) => handleGuideFormChange('bio', e.target.value)}
-                            className={`block w-full px-3 py-3 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 leading-relaxed ${
-                              guideErrors.bio ? 'border-red-300' : 'border-gray-300'
-                            }`}
-                            placeholder="Tell travelers about your experience, expertise, and what makes you a great guide..."
-                          />
-                          {guideErrors.bio && <p className="mt-2 text-sm text-red-600">{guideErrors.bio}</p>}
-                          <p className="mt-2 text-xs text-gray-500">Minimum 50 characters. Describe your guiding style and experience.</p>
-                          <div className="mt-4" aria-hidden />
-                        </div>
-
-                        {/* Rates */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Hourly Rate (USD) *</label>
-                            <input
-                              type="number"
-                              name="hourlyRate"
-                              value={guideFormData.hourlyRate}
-                              onChange={(e) => handleGuideFormChange('hourlyRate', e.target.value)}
-                              step="0.01"
-                              min="0"
-                              className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                                guideErrors.hourlyRate ? 'border-red-300' : 'border-gray-300'
-                              }`}
-                              placeholder="25.00"
-                            />
-                            {guideErrors.hourlyRate && <p className="mt-2 text-sm text-red-600">{guideErrors.hourlyRate}</p>}
-                          </div>
-
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Daily Rate (USD) - Optional</label>
-                            <input
-                              type="number"
-                              name="dailyRate"
-                              value={guideFormData.dailyRate}
-                              onChange={(e) => handleGuideFormChange('dailyRate', e.target.value)}
-                              step="0.01"
-                              min="0"
-                              className="block w-full px-3 py-2.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                              placeholder="200.00"
-                            />
-                            <p className="mt-2 text-xs text-gray-500">Leave empty if you only offer hourly rates</p>
-                          </div>
-                        </div>
-
-                        {/* Response Time */}
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Response Time (hours)</label>
-                          <input
-                            type="number"
-                            name="responseTimeHours"
-                            value={guideFormData.responseTimeHours}
-                            onChange={(e) => handleGuideFormChange('responseTimeHours', e.target.value)}
-                            min="1"
-                            max="168"
-                            className="block w-full px-3 py-2.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                          />
-                          <p className="mt-2 text-xs text-gray-500">How quickly you typically respond to booking requests</p>
-                        </div>
-
-                        {/* Specialties */}
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-3">Specialties *</label>
-                          <div className="space-y-3">
-                            {guideFormData.specialties.map((specialty, index) => (
-                              <div key={index} className="flex items-center space-x-3">
-                                <input
-                                  type="text"
-                                  value={specialty}
-                                  onChange={(e) => handleArrayChange('specialties', index, e.target.value)}
-                                  className={`flex-1 px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                                    guideErrors.specialties ? 'border-red-300' : 'border-gray-300'
-                                  }`}
-                                  placeholder="e.g., Cultural Tours, Wildlife Safaris"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => removeArrayItem('specialties', index)}
-                                  className="p-2.5 text-red-600 hover:text-red-800"
-                                >
-                                  <X className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ))}
-                            <button
-                              type="button"
-                              onClick={() => addArrayItem('specialties')}
-                              className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                            >
-                              <Plus className="h-4 w-4 mr-2" />
-                              Add Specialty
-                            </button>
-                          </div>
-                          {guideErrors.specialties && <p className="mt-2 text-sm text-red-600">{guideErrors.specialties}</p>}
-                          <p className="mt-2 text-xs text-gray-500">Add your areas of expertise and tour specialties</p>
-                        </div>
-
-                        {/* Languages */}
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-3">Languages *</label>
-                          <div className="space-y-3">
-                            {guideFormData.languages.map((language, index) => (
-                              <div key={index} className="flex items-center space-x-3">
-                                <input
-                                  type="text"
-                                  value={language}
-                                  onChange={(e) => handleArrayChange('languages', index, e.target.value)}
-                                  className={`flex-1 px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                                    guideErrors.languages ? 'border-red-300' : 'border-gray-300'
-                                  }`}
-                                  placeholder="e.g., English, Sinhala, Tamil"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => removeArrayItem('languages', index)}
-                                  className="p-2.5 text-red-600 hover:text-red-800"
-                                >
-                                  <X className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ))}
-                            <button
-                              type="button"
-                              onClick={() => addArrayItem('languages')}
-                              className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                            >
-                              <Plus className="h-4 w-4 mr-2" />
-                              Add Language
-                            </button>
-                          </div>
-                          {guideErrors.languages && <p className="mt-2 text-sm text-red-600">{guideErrors.languages}</p>}
-                          <p className="mt-2 text-xs text-gray-500">Languages you can guide tours in</p>
-                        </div>
-
-                        {/* Availability */}
-                        <div className="flex items-center">
-                          <input
-                            type="checkbox"
-                            name="isAvailable"
-                            checked={guideFormData.isAvailable}
-                            onChange={(e) => handleGuideFormChange('isAvailable', e.target.checked)}
-                            className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                          />
-                          <label className="ml-3 block text-sm text-gray-900">
-                            Available for new tour bookings
-                          </label>
-                        </div>
-
-                        {/* Form Actions */}
-                        <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
-                          <button
-                            type="button"
-                            onClick={() => setIsEditing(false)}
-                            className="px-4 py-2.5 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="submit"
-                            disabled={isLoading}
-                            className="inline-flex items-center px-4 py-2.5 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {isLoading ? (
-                              <>
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                                Saving...
-                              </>
-                            ) : (
-                              <>
-                                <Save className="h-4 w-4 mr-2" />
-                                {guideData ? 'Update Guide Profile' : 'Create Guide Profile'}
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="space-y-6">
-                        {guideData ? (
-                          <>
-                            {/* Verification Status Display */}
-                            <div className="p-5 bg-gray-50 border border-gray-200 rounded-md">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center space-x-3">
-                                  {verificationStatus === 'VERIFIED' ? (
-                                    <CheckCircle className="h-6 w-6 text-green-500" />
-                                  ) : (
-                                    <AlertCircle className="h-6 w-6 text-yellow-500" />
-                                  )}
-                                  <div>
-                                    <h3 className="text-lg font-medium text-gray-900">
-                                      {verificationStatus === 'VERIFIED' ? 'Profile Verified' : 'Verification Pending'}
-                                    </h3>
-                                    <p className="text-sm text-gray-600">
-                                      {verificationStatus === 'VERIFIED' 
-                                        ? 'Your profile is visible. Travelers can message you to arrange a trip.'
-                                        : 'Your profile is listed after the one-time onboarding fee is confirmed. That fee is paid directly to Sea and Tea, not on this website.'
-                                      }
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="text-right">
-                                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-                                    verificationStatus === 'VERIFIED' 
-                                      ? 'bg-green-100 text-green-800' 
-                                      : 'bg-yellow-100 text-yellow-800'
-                                  }`}>
-                                    {verificationStatus === 'VERIFIED' ? 'VERIFIED' : 'PENDING'}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Basic Information */}
-                            <div className="space-y-8">
-                              <div>
-                                <h3 className="text-lg font-medium text-gray-900 mb-5">Basic Information</h3>
-                                <div className="space-y-5">
-                                  <div className="pb-2">
-                                    <p className="text-sm font-medium text-gray-500 mb-3">Bio</p>
-                                    <p className="text-gray-900 leading-relaxed whitespace-pre-line">{guideData.bio}</p>
-                                    <div className="mt-6" aria-hidden />
-                                  </div>
-                                  
-                                  <div className="flex items-center space-x-3">
-                                    <DollarSign className="h-5 w-5 text-gray-400" />
-                                    <div>
-                                      <p className="text-sm font-medium text-gray-500">Hourly Rate</p>
-                                      <p className="text-gray-900">${guideData.hourlyRate || guideData.rate?.hourly}/hour</p>
-                                    </div>
-                                  </div>
-                                  
-                                  {guideData.dailyRate || guideData.rate?.daily ? (
-                                    <div className="flex items-center space-x-3">
-                                      <DollarSign className="h-5 w-5 text-gray-400" />
-                                      <div>
-                                        <p className="text-sm font-medium text-gray-500">Daily Rate</p>
-                                        <p className="text-gray-900">${guideData.dailyRate || guideData.rate?.daily}/day</p>
-                                      </div>
-                                    </div>
-                                  ) : null}
-                                  
-                                  <div className="flex items-center space-x-3">
-                                    <Clock className="h-5 w-5 text-gray-400" />
-                                    <div>
-                                      <p className="text-sm font-medium text-gray-500">Response Time</p>
-                                      <p className="text-gray-900">{guideData.responseTimeHours || guideData.responseTime} hours</p>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Professional Details (under Basic Information) */}
-                              <div>
-                                <h3 className="text-lg font-medium text-gray-900 mb-5">Professional Details</h3>
-                                <div className="space-y-5">
-                                  <div className="flex items-center space-x-3">
-                                    <Users className="h-5 w-5 text-gray-400" />
-                                    <div>
-                                      <p className="text-sm font-medium text-gray-500">Total Tours</p>
-                                      <p className="text-gray-900">{guideData.totalTours || 0}</p>
-                                    </div>
-                                  </div>
-                                  
-                                  <div className="flex items-center space-x-3">
-                                    <Star className="h-5 w-5 text-gray-400" />
-                                    <div>
-                                      <p className="text-sm font-medium text-gray-500">Rating</p>
-                                      <p className="text-gray-900">{guideData.averageRating || 0} ({guideData.totalReviews || 0} reviews)</p>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Specialties */}
-                            {guideData.specialties && guideData.specialties.length > 0 && (
-                              <div>
-                                <h3 className="text-lg font-medium text-gray-900 mb-4">Specialties</h3>
-                                <div className="flex flex-wrap gap-2">
-                                  {guideData.specialties.map((specialty, index) => (
-                                    <span
-                                      key={index}
-                                      className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800"
-                                    >
-                                      {typeof specialty === 'string' ? specialty : specialty.specialty || 'Unknown Specialty'}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Languages */}
-                            {guideData.languages && guideData.languages.length > 0 && (
-                              <div>
-                                <h3 className="text-lg font-medium text-gray-900 mb-4">Languages</h3>
-                                <div className="flex flex-wrap gap-2">
-                                  {guideData.languages.map((language, index) => (
-                                    <span
-                                      key={index}
-                                      className="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium bg-green-100 text-green-800"
-                                    >
-                                      {typeof language === 'string' ? language : language.language || 'Unknown Language'}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        ) : guideProfileState === 'error' ? (
-                          <div className="text-center py-8">
-                            <AlertCircle className="mx-auto h-12 w-12 text-yellow-500 mb-4" />
-                            <h3 className="text-lg font-medium text-gray-900 mb-2">Could not load your guide profile</h3>
-                            <p className="text-gray-500 mb-4">{guideProfileError}</p>
-                          </div>
-                        ) : guideProfileState === 'missing' ? (
-                          <div className="text-center py-8">
-                            <Award className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                            <h3 className="text-lg font-medium text-gray-900 mb-2">No Guide Profile Yet</h3>
-                            <p className="text-gray-500 mb-4">
-                              Create your guide profile to start offering tours and receiving bookings from travelers.
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="text-center py-8">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
-                            <p className="text-gray-500">Loading your guide profile...</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="lg:col-span-1">
-            {/* Profile Picture */}
-            <div className="bg-white shadow rounded-lg mb-6">
-              <div className="px-6 py-5 border-b border-gray-200">
-                <h3 className="text-lg font-medium text-gray-900">Profile Picture</h3>
-              </div>
-              <div className="px-6 py-6">
+        <div className="grid items-start gap-6 lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-8">
+          <aside className="lg:sticky lg:top-24">
+            <div className="overflow-hidden rounded-2xl border border-primary-100 bg-white shadow-card">
+              <div className="px-6 pb-5 pt-7">
                 <ProfilePictureUpload
+                  variant="sidebar"
                   currentImageUrl={profileData.profilePictureUrl}
                   onImageUpdate={handleProfilePictureUpdate}
                   userId={user?.id}
                   userRole={user?.role}
-                  size="large"
                   disabled={isLoading}
                 />
+                <h2 className="mt-4 text-center text-lg font-semibold text-ink">
+                  {profileData.firstName} {profileData.lastName}
+                </h2>
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary-800">
+                    {user.role || 'USER'}
+                  </span>
+                  <span className="rounded-full border border-accent-200 bg-accent-50 px-2.5 py-0.5 text-[11px] font-semibold text-accent-700">
+                    {statusLabel}
+                  </span>
+                </div>
+                {memberSince && (
+                  <p className="mt-3 text-center text-xs text-ink/50">Member since {memberSince}</p>
+                )}
               </div>
-            </div>
 
-            {/* Password Change */}
-            <div className="bg-white shadow rounded-lg mb-6">
-              <div className="px-6 py-5 border-b border-gray-200">
-                <h3 className="text-lg font-medium text-gray-900">Security</h3>
-              </div>
-              <div className="px-6 py-6">
-                {!isChangingPassword ? (
-                  <button
-                    onClick={() => setIsChangingPassword(true)}
-                    className="w-full inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                  >
-                    <Lock className="h-4 w-4 mr-2" />
-                    Change Password
-                  </button>
-                ) : (
-                  <form onSubmit={handlePasswordSubmit} className="space-y-5">
+              <nav className="space-y-1 border-t border-primary-100 px-3 py-3" aria-label="Profile sections">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => showSection(item.id)}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${active ? 'bg-primary-50 text-primary-900' : 'text-ink/70 hover:bg-primary-50/70 hover:text-primary-900'}`}
+                      aria-current={active ? 'true' : undefined}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="border-t border-primary-100">
+                <button
+                  type="button"
+                  onClick={() => setSummaryOpen((open) => !open)}
+                  className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-ink/80"
+                  aria-expanded={summaryOpen}
+                >
+                  <span className="flex items-center gap-2">
+                    <User className="h-4 w-4" />
+                    Quick account summary
+                  </span>
+                  <ChevronDown className={`h-4 w-4 transition ${summaryOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {summaryOpen && (
+                  <dl className="space-y-3 px-4 pb-4 text-sm">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Current Password *</label>
-                      <input
-                        type="password"
-                        name="currentPassword"
-                        value={passwordData.currentPassword}
-                        onChange={handlePasswordChange}
-                        className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                          errors.currentPassword ? 'border-red-500' : 'border-gray-300'
-                        }`}
-                      />
-                      {errors.currentPassword && (
-                        <p className="mt-2 text-sm text-red-600">{errors.currentPassword}</p>
-                      )}
+                      <dt className="text-xs text-ink/50">Email</dt>
+                      <dd className="text-ink">{profileData.email || '—'}</dd>
                     </div>
-
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">New Password *</label>
-                      <input
-                        type="password"
-                        name="newPassword"
-                        value={passwordData.newPassword}
-                        onChange={handlePasswordChange}
-                        className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                          errors.newPassword ? 'border-red-500' : 'border-gray-300'
-                        }`}
-                      />
-                      {errors.newPassword && (
-                        <p className="mt-2 text-sm text-red-600">{errors.newPassword}</p>
-                      )}
+                      <dt className="text-xs text-ink/50">Phone</dt>
+                      <dd className="text-ink">{profileData.phone || '—'}</dd>
                     </div>
-
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Confirm New Password *</label>
-                      <input
-                        type="password"
-                        name="confirmPassword"
-                        value={passwordData.confirmPassword}
-                        onChange={handlePasswordChange}
-                        className={`block w-full px-3 py-2.5 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                          errors.confirmPassword ? 'border-red-500' : 'border-gray-300'
-                        }`}
-                      />
-                      {errors.confirmPassword && (
-                        <p className="mt-2 text-sm text-red-600">{errors.confirmPassword}</p>
-                      )}
+                      <dt className="text-xs text-ink/50">Location</dt>
+                      <dd className="text-ink">{profileData.location || '—'}</dd>
                     </div>
-
-                    <div className="flex space-x-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={cancelPasswordChange}
-                        className="flex-1 px-3 py-2.5 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isLoading}
-                        className="flex-1 inline-flex items-center justify-center px-3 py-2.5 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
-                      >
-                        {isLoading ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Updating...
-                          </>
-                        ) : (
-                          'Update'
-                        )}
-                      </button>
-                    </div>
-                  </form>
+                    {isGuide && guideData && (
+                      <div className="flex items-center gap-1.5 text-ink/70">
+                        <Star className="h-3.5 w-3.5 text-accent-500" />
+                        <span>{guideData.averageRating || 0} · {guideData.totalTours || 0} tours</span>
+                      </div>
+                    )}
+                  </dl>
                 )}
               </div>
             </div>
+          </aside>
 
-            {/* Account Info */}
-            <div className="bg-white shadow rounded-lg">
-              <div className="px-6 py-5 border-b border-gray-200">
-                <h3 className="text-lg font-medium text-gray-900">Account Information</h3>
+          <div className="space-y-6">
+            {message.text && (
+              <div className={`rounded-xl border px-4 py-3 text-sm ${message.type === 'success' ? 'border-primary-200 bg-primary-50 text-primary-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
+                {message.text}
               </div>
-              <div className="px-6 py-6 space-y-5">
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Account Type</p>
-                  <p className="text-sm text-gray-900 capitalize">{user.role || 'User'}</p>
+            )}
+            {activeSection === 'personal' && (
+            <>
+            <section className="rounded-2xl border border-primary-100 bg-white p-6 shadow-card">
+              <div className="mb-4 flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
+                  <Compass className="h-4 w-4" />
+                </span>
+                <h2 className="text-base font-semibold text-ink">My Trips</h2>
+              </div>
+              <div className="flex items-center gap-3 rounded-xl border border-primary-100 bg-primary-50 px-4 py-3 text-sm text-primary-800">
+                <Clock className="h-4 w-4 shrink-0 text-primary-600" />
+                Trips are arranged directly with your local guide.
+              </div>
+              <Link to="/guides" className="btn-primary mt-4 inline-flex text-sm">Message a Guide</Link>
+              <p className="mt-4 border-t border-primary-100 pt-4 text-sm text-ink/60">
+                Need assistance?{' '}
+                <Link to="/tours" className="font-medium text-primary-800 hover:text-primary-900">Browse recommended experiences</Link>
+                {' '}or connect with operators.
+              </p>
+            </section>
+            <section id="personal" className="rounded-2xl border border-primary-100 bg-white shadow-card">
+              <div className="flex items-center justify-between gap-3 border-b border-primary-100 px-6 py-4">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
+                    <User className="h-4 w-4" />
+                  </span>
+                  <h2 className="text-base font-semibold text-ink">Personal information</h2>
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Member Since</p>
-                  <p className="text-sm text-gray-900">
-                    {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
-                  </p>
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('profile-first-name')?.focus()}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 px-3 py-1.5 text-sm font-medium text-primary-800 hover:bg-primary-50"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  Edit Profile
+                </button>
+              </div>
+              <form onSubmit={handleProfileSubmit} className="space-y-5 px-6 py-6">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <Field label="First Name" error={errors.firstName}>
+                    <IconField icon={User}>
+                      <input id="profile-first-name" name="firstName" value={profileData.firstName} onChange={handleProfileChange} className={iconField(errors.firstName)} />
+                    </IconField>
+                  </Field>
+                  <Field label="Last Name" error={errors.lastName}>
+                    <IconField icon={User}>
+                      <input name="lastName" value={profileData.lastName} onChange={handleProfileChange} className={iconField(errors.lastName)} />
+                    </IconField>
+                  </Field>
+                  <Field label="Email" hint="Email cannot be changed">
+                    <IconField icon={Mail} trailing={<Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/30" />}>
+                      <input type="email" value={profileData.email} disabled className={`${iconField(false)} cursor-not-allowed bg-primary-50 pr-10 text-ink/50`} />
+                    </IconField>
+                  </Field>
+                  <Field label="Phone" error={errors.phone}>
+                    <IconField icon={Phone}>
+                      <input type="tel" name="phone" value={profileData.phone} onChange={handleProfileChange} className={iconField(errors.phone)} />
+                    </IconField>
+                  </Field>
+                  <Field label="Date of Birth" error={errors.dateOfBirth}>
+                    <IconField icon={Calendar}>
+                      <input type="date" name="dateOfBirth" value={profileData.dateOfBirth ? String(profileData.dateOfBirth).slice(0, 10) : ''} onChange={handleProfileChange} className={iconField(errors.dateOfBirth)} />
+                    </IconField>
+                  </Field>
+                  <Field label="Nationality" error={errors.nationality}>
+                    <div className="relative">
+                      <select name="nationality" value={nationalityValue} onChange={handleProfileChange} className={fieldClass(errors.nationality)}>
+                        <option value="">Select nationality</option>
+                        {nationalityValue && !knownNationality && (
+                          <option value={nationalityValue}>{profileData.nationality}</option>
+                        )}
+                        {NATIONALITIES.map(([code, name]) => (
+                          <option key={code} value={code}>{flagEmoji(code)} {name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </Field>
+                  <Field label="Location" error={errors.location}>
+                    <IconField icon={MapPin}>
+                      <input name="location" value={profileData.location} onChange={handleProfileChange} placeholder="Add city, country" className={iconField(errors.location)} />
+                    </IconField>
+                  </Field>
+                  <Field label="Response Time">
+                    <IconField icon={Clock}>
+                      <input readOnly value={responseTimeLabel} className={`${iconField(false)} text-ink/70`} />
+                    </IconField>
+                  </Field>
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Status</p>
-                  <p className="text-sm text-gray-900">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                      Active
+                <div className="flex flex-wrap items-center gap-4">
+                  <button type="submit" disabled={isLoading} className="btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-50">
+                    {isLoading ? 'Saving...' : 'Save Changes'}
+                  </button>
+                  <button type="button" onClick={cancelEdit} className="text-sm font-semibold text-ink/70 hover:text-primary-800">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </section>
+            </>
+            )}
+
+            {activeSection === 'guide' && (
+              <section id="guide" className="scroll-mt-24 rounded-2xl border border-primary-100 bg-white shadow-card">
+                <div className="flex flex-wrap items-center gap-2 border-b border-primary-100 px-6 py-4">
+                  <ShieldCheck className="h-4 w-4 text-primary-700" />
+                  <h2 className="font-display text-xl text-primary-900">Guide Profile</h2>
+                  {guideProfileState === 'found' && (
+                    <span className="rounded-full bg-accent-100 px-2.5 py-0.5 text-xs font-semibold text-accent-700">
+                      {verificationStatus === 'VERIFIED' ? 'Certified Guide' : 'Verification pending'}
                     </span>
-                  </p>
+                  )}
                 </div>
+                <div className="px-6 py-6">
+                  {guideProfileState === 'error' ? (
+                    <div className="py-8 text-center">
+                      <AlertCircle className="mx-auto mb-3 h-10 w-10 text-accent-500" />
+                      <h3 className="font-semibold text-ink">Could not load your guide profile</h3>
+                      <p className="mt-2 text-sm text-ink/60">{guideProfileError}</p>
+                    </div>
+                  ) : !guideReady ? (
+                    <div className="py-8 text-center">
+                      <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-b-2 border-primary-600" />
+                      <p className="text-sm text-ink/60">Loading your guide profile...</p>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleGuideProfileSubmit} className="space-y-6">
+                      {guideProfileState === 'missing' && (
+                        <p className="text-sm text-ink/70">
+                          Create your guide profile to start offering tours and receiving inquiries from travelers.
+                        </p>
+                      )}
+                      {guideProfileState === 'found' && verificationStatus !== 'VERIFIED' && (
+                        <p className="rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 text-sm text-accent-700">
+                          Your profile is listed after the one-time onboarding fee is confirmed. That fee is paid directly to Sea and Tea, not on this website.
+                        </p>
+                      )}
+                      <Field label="Bio" error={guideErrors.bio}>
+                        <textarea
+                          name="bio"
+                          rows={4}
+                          value={guideFormData.bio}
+                          onChange={(e) => handleGuideFormChange('bio', e.target.value)}
+                          placeholder="Tell travelers about your experience, expertise, and what makes you a great guide..."
+                          className={fieldClass(guideErrors.bio)}
+                        />
+                        <p className="mt-1.5 text-right text-xs text-ink/45">{guideFormData.bio.length} characters · minimum 50</p>
+                      </Field>
+                      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                        <Field label="Hourly Rate" error={guideErrors.hourlyRate}>
+                          <div className="relative">
+                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink/40">$</span>
+                            <input type="number" min="0" step="0.01" value={guideFormData.hourlyRate} onChange={(e) => handleGuideFormChange('hourlyRate', e.target.value)} placeholder="25.00" className={`${fieldClass(guideErrors.hourlyRate)} pl-7 pr-14`} />
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-ink/40">USD</span>
+                          </div>
+                        </Field>
+                        <Field label="Daily Rate">
+                          <div className="relative">
+                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink/40">$</span>
+                            <input type="number" min="0" step="0.01" value={guideFormData.dailyRate} onChange={(e) => handleGuideFormChange('dailyRate', e.target.value)} placeholder="200.00" className={`${fieldClass(false)} pl-7 pr-14`} />
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-ink/40">USD</span>
+                          </div>
+                        </Field>
+                        <Field label="Response Time" hint="Typically responds within">
+                          <div className="relative">
+                            <input type="number" min="1" max="168" value={guideFormData.responseTimeHours} onChange={(e) => handleGuideFormChange('responseTimeHours', e.target.value)} className={`${fieldClass(false)} pr-16`} />
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink/40">hours</span>
+                          </div>
+                        </Field>
+                      </div>
+
+                      <div>
+                        <p className="mb-2 text-sm font-medium text-ink/80">Specialties</p>
+                        <div className="flex flex-wrap gap-2">
+                          {guideFormData.specialties.map((specialty, index) => (
+                            specialty.trim() ? (
+                              <span key={`${specialty}-${index}`} className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-sm text-primary-800">
+                                {specialty}
+                                <button type="button" onClick={() => removeArrayItem('specialties', index)} className="text-primary-400 hover:text-primary-800" aria-label={`Remove ${specialty}`}>
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </span>
+                            ) : null
+                          ))}
+                          {specialtyCount < 10 && (
+                            <span className="inline-flex items-center rounded-full border border-dashed border-primary-300 pl-3 pr-1">
+                              <input
+                                value={specialtyDraft}
+                                onChange={(e) => setSpecialtyDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    commitTag('specialties', specialtyDraft, setSpecialtyDraft);
+                                  }
+                                }}
+                                placeholder="+ Add Specialty"
+                                className="w-32 bg-transparent py-1 text-sm text-ink placeholder:text-primary-500 focus:outline-none"
+                              />
+                              <button type="button" onClick={() => commitTag('specialties', specialtyDraft, setSpecialtyDraft)} className="rounded-full p-1 text-primary-700 hover:bg-primary-50" aria-label="Add specialty">
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                        {guideErrors.specialties && <p className="mt-1.5 text-sm text-red-600">{guideErrors.specialties}</p>}
+                      </div>
+
+                      <div>
+                        <p className="mb-2 text-sm font-medium text-ink/80">Languages</p>
+                        <div className="flex flex-wrap gap-2">
+                          {guideFormData.languages.map((language, index) => (
+                            language.trim() ? (
+                              <span key={`${language}-${index}`} className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-sm text-primary-800">
+                                {languageFlag(language) && <span aria-hidden>{languageFlag(language)}</span>}
+                                {language}
+                                <button type="button" onClick={() => removeArrayItem('languages', index)} className="text-primary-400 hover:text-primary-800" aria-label={`Remove ${language}`}>
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </span>
+                            ) : null
+                          ))}
+                          {languageCount < 5 && (
+                            <span className="inline-flex items-center rounded-full border border-dashed border-primary-300 pl-3 pr-1">
+                              <input
+                                value={languageDraft}
+                                onChange={(e) => setLanguageDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    commitTag('languages', languageDraft, setLanguageDraft);
+                                  }
+                                }}
+                                placeholder="+ Add Language"
+                                className="w-32 bg-transparent py-1 text-sm text-ink placeholder:text-primary-500 focus:outline-none"
+                              />
+                              <button type="button" onClick={() => commitTag('languages', languageDraft, setLanguageDraft)} className="rounded-full p-1 text-primary-700 hover:bg-primary-50" aria-label="Add language">
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                        {guideErrors.languages && <p className="mt-1.5 text-sm text-red-600">{guideErrors.languages}</p>}
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={guideFormData.isAvailable}
+                          onClick={() => handleGuideFormChange('isAvailable', !guideFormData.isAvailable)}
+                          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${guideFormData.isAvailable ? 'bg-primary-800' : 'bg-primary-200'}`}
+                        >
+                          <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${guideFormData.isAvailable ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                        </button>
+                        <div>
+                          <p className="text-sm font-medium text-ink">Available for new tour bookings</p>
+                          <p className="text-xs text-ink/50">Show your profile in guide searches and accept traveler inquiries</p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button type="submit" disabled={isLoading} className="btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-50">
+                          {isLoading ? 'Saving...' : (guideData ? 'Update Guide Profile' : 'Create Guide Profile')}
+                        </button>
+                        <button type="button" onClick={cancelGuideEdit} className="text-sm font-semibold text-ink/70 hover:text-primary-800">
+                          Cancel
+                        </button>
+                        {publicGuideId ? (
+                          <Link to={`/guide/${publicGuideId}`} className="btn-outline px-5 py-2 text-sm">View Public Profile</Link>
+                        ) : (
+                          <span className="btn-outline pointer-events-none px-5 py-2 text-sm opacity-50">View Public Profile</span>
+                        )}
+                      </div>
+                    </form>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {activeSection === 'trips' && <MyTrips />}
+
+            {activeSection === 'security' && (
+            <section id="security" className="rounded-2xl border border-primary-100 bg-white shadow-card">
+              <div className="flex items-center gap-2 border-b border-primary-100 px-6 py-4">
+                <Lock className="h-4 w-4 text-primary-700" />
+                <h2 className="font-display text-xl text-primary-900">Security & Password</h2>
               </div>
-            </div>
+              <form onSubmit={handlePasswordSubmit} className="space-y-5 px-6 py-6">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                  <Field label="Current Password" error={errors.currentPassword}>
+                    <input type="password" name="currentPassword" value={passwordData.currentPassword} onChange={handlePasswordChange} autoComplete="current-password" className={fieldClass(errors.currentPassword)} />
+                  </Field>
+                  <Field label="New Password" error={errors.newPassword}>
+                    <input type="password" name="newPassword" value={passwordData.newPassword} onChange={handlePasswordChange} autoComplete="new-password" className={fieldClass(errors.newPassword)} />
+                  </Field>
+                  <Field label="Confirm New Password" error={errors.confirmPassword}>
+                    <input type="password" name="confirmPassword" value={passwordData.confirmPassword} onChange={handlePasswordChange} autoComplete="new-password" className={fieldClass(errors.confirmPassword)} />
+                  </Field>
+                </div>
+                <div className="flex flex-wrap items-center gap-4">
+                  <button type="submit" disabled={isLoading} className="btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-50">
+                    {isLoading ? 'Updating...' : 'Update Password'}
+                  </button>
+                  <button type="button" onClick={cancelPasswordChange} className="text-sm font-semibold text-ink/70 hover:text-primary-800">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </section>
+            )}
+
+            {activeSection === 'account' && (
+            <section id="account" className="rounded-2xl border border-primary-100 bg-white shadow-card">
+              <div className="flex items-center gap-2 border-b border-primary-100 px-6 py-4">
+                <Settings className="h-4 w-4 text-primary-700" />
+                <h2 className="font-display text-xl text-primary-900">Account Settings</h2>
+              </div>
+              <dl className="grid grid-cols-1 gap-5 px-6 py-6 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-medium text-ink/50">Account type</dt>
+                  <dd className="mt-1 text-sm font-medium capitalize text-ink">{String(user.role || 'User').toLowerCase()}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-ink/50">Email</dt>
+                  <dd className="mt-1 text-sm text-ink">{profileData.email || '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-ink/50">Member since</dt>
+                  <dd className="mt-1 text-sm text-ink">{memberSince || '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-ink/50">Status</dt>
+                  <dd className="mt-1">
+                    <span className="inline-flex rounded-full border border-accent-200 bg-accent-50 px-2.5 py-0.5 text-xs font-semibold text-accent-700">{statusLabel}</span>
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            )}
           </div>
         </div>
       </div>
     </div>
   );
-};
+}
 
 export default UserProfile;

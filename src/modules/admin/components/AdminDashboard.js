@@ -315,7 +315,7 @@ const AdminDashboard = () => {
         <StatCard to="/admin/enquiries" icon={MessageCircle} iconClass="text-gray-400" label="In conversation" value={statNumber(stats?.enquiriesReplied)} hint="replied" />
         <StatCard to="/admin/enquiries" icon={CheckCircle} iconClass="text-emerald-600" label="Arranged" value={statNumber(stats?.enquiriesArranged)} hint="arranged" hintClass="text-emerald-600" />
         <StatCard
-          to="/admin/enquiries"
+          to="/admin/reports?status=OPEN"
           icon={AlertTriangle}
           iconClass={reports > 0 ? 'text-amber-500' : 'text-gray-400'}
           label="Open reports"

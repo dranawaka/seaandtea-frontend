@@ -11,7 +11,8 @@ const ProfilePictureUpload = ({
   userRole = 'USER',
   size = 'large',
   className = '',
-  disabled = false 
+  disabled = false,
+  variant = 'default'
 }) => {
   const { updateProfilePicture } = useAuth();
   const [isUploading, setIsUploading] = useState(false);
@@ -206,6 +207,72 @@ const ProfilePictureUpload = ({
   };
 
   const displayImage = previewUrl || currentImageUrl;
+
+  if (variant === 'sidebar') {
+    return (
+      <div className={`flex flex-col items-center ${className}`}>
+        <button
+          type="button"
+          onClick={triggerFileInput}
+          disabled={disabled || isUploading}
+          className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border border-primary-100 bg-primary-50 text-primary-400 transition hover:border-primary-300 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-label={displayImage ? 'Change profile photo' : 'Upload profile photo'}
+        >
+          {displayImage ? (
+            <img src={displayImage} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <Camera className="h-7 w-7" />
+          )}
+          {isUploading && (
+            <span className="absolute inset-0 flex items-center justify-center bg-primary-900/45">
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-white border-b-transparent" />
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={triggerFileInput}
+          disabled={disabled || isUploading}
+          className="mt-3 text-sm font-semibold text-ink hover:text-primary-700 disabled:opacity-60"
+        >
+          {isUploading ? 'Uploading…' : 'Upload Photo'}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/jpg,image/png,image/webp"
+          onChange={handleFileSelect}
+          className="hidden"
+          disabled={disabled || isUploading}
+        />
+        <p className="mt-1 text-center text-[11px] text-ink/50">
+          Max size: {UPLOAD_CONSTRAINTS.MAX_SIZE_MB} MB · JPEG, PNG, WebP
+        </p>
+        {displayImage && !disabled && (
+          <button
+            type="button"
+            onClick={handleRemoveImage}
+            disabled={isUploading}
+            className="mt-1 text-[11px] text-ink/45 hover:text-red-600 disabled:opacity-50"
+          >
+            Remove photo
+          </button>
+        )}
+        {error && (
+          <div className="mt-2 flex items-center gap-1.5 text-center text-xs text-red-600">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+        {success && (
+          <div className="mt-2 flex items-center gap-1.5 text-center text-xs text-primary-700">
+            <Check className="h-3.5 w-3.5 shrink-0" />
+            <span>{success}</span>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col items-center space-y-4 ${className}`}>

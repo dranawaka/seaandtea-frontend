@@ -1970,6 +1970,7 @@ export const replyEnquiryDeskApi = (kind, id, body, token) => apiRequest(`/admin
 export const escalateEnquiryDeskApi = (kind, id, token) => apiRequest(`/admin/enquiry-desk/${kind}/${id}/escalate`, { method: 'POST', token, body: {} });
 export const resolveEnquiryDeskApi = (kind, id, note, token) => apiRequest(`/admin/enquiry-desk/${kind}/${id}/resolve`, { method: 'POST', token, body: { note } });
 export const listAdminReportsApi = (token, signal) => apiRequest('/admin/reports', { token, signal });
+export const getAdminReportApi = (id, token, signal) => apiRequest(`/admin/reports/${id}`, { token, signal });
 export const loadReportThreadApi = (id, reason, token) => apiRequest(`/admin/reports/${id}/thread`, { method: 'POST', token, body: { reason } });
 export const getAdminSettingApi = (key, token, signal) => apiRequest(`/admin/settings/${encodeURIComponent(key)}`, { token, signal });
 export const putAdminSettingApi = (key, value, token) => apiRequest(`/admin/settings/${encodeURIComponent(key)}`, { method: 'PUT', token, body: { value } });

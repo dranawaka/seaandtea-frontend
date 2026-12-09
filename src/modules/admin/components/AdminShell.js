@@ -6,6 +6,7 @@ import {
   Building2,
   Compass,
   Contact,
+  Flag,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -27,6 +28,7 @@ const GROUPS = [
       { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/admin/bookings', label: 'Bookings', icon: BookOpen },
       { to: '/admin/enquiries', label: 'Enquiries', icon: Contact },
+      { to: '/admin/reports', label: 'Reports', icon: Flag },
       ...(FEATURE_THINGS_TO_DO_ENABLED
         ? [{ to: '/admin/things-to-do', label: 'Things to do', icon: Compass }]
         : [])
@@ -56,6 +58,7 @@ const CRUMBS = [
   { test: (path) => path.startsWith('/admin/users'), label: 'Users' },
   { test: (path) => path.startsWith('/admin/bookings'), label: 'Bookings' },
   { test: (path) => path.startsWith('/admin/enquiries'), label: 'Enquiries' },
+  { test: (path) => path.startsWith('/admin/reports'), label: 'Reports' },
   { test: (path) => path.startsWith('/admin/things-to-do'), label: 'Things to do' },
   { test: (path) => path.startsWith('/admin/agencies'), label: 'Agencies' },
   { test: (path) => path.startsWith('/admin/verification'), label: 'Verification' },
