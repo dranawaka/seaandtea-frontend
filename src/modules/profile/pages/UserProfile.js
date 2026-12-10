@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { User, MapPin, Lock, ShieldCheck, Settings, ChevronDown, Plus, X, AlertCircle, Star, Mail, Phone, Calendar, Clock, Compass, Edit3 } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
@@ -7,6 +7,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { useAccount } from '../../../shared/context/AccountContext';
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
 import MyTrips from '../components/MyTrips';
+import GuideSetupChecklist from '../../guides/components/GuideSetupChecklist';
 
 const NATIONALITIES = [
   ['AF', 'Afghanistan'], ['AL', 'Albania'], ['DZ', 'Algeria'], ['AS', 'American Samoa'], ['AR', 'Argentina'],
@@ -73,6 +74,15 @@ function savedLabel(date) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function asDateInput(value) {
+  if (!value) return '';
+  if (Array.isArray(value) && value.length >= 3) {
+    const [year, month, day] = value;
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+  return String(value).slice(0, 10);
+}
+
 function yearsFromSpecialties(specialties) {
   const years = (Array.isArray(specialties) ? specialties : [])
     .map((item) => (item && typeof item === 'object' ? Number(item.yearsExperience) : NaN))
@@ -84,10 +94,12 @@ function languageFlag(name) {
   return LANGUAGE_FLAGS[String(name || '').trim().toLowerCase()] || '';
 }
 
-function Field({ label, hint, error, children, className = '' }) {
+function Field({ label, hint, error, required, children, className = '' }) {
   return (
     <div className={className}>
-      <label className="mb-1.5 block text-sm font-medium text-ink/80">{label}</label>
+      <label className="mb-1.5 block text-sm font-medium text-ink/80">
+        {label}{required ? <span className="text-red-600"> *</span> : null}
+      </label>
       {children}
       {error ? <p className="mt-1.5 text-sm text-red-600">{error}</p> : null}
       {hint ? <p className="mt-1.5 text-xs text-ink/50">{hint}</p> : null}
@@ -127,7 +139,6 @@ const UserProfile = () => {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [fullName, setFullName] = useState('');
   const [specialtyDraft, setSpecialtyDraft] = useState('');
-  const guideStepOpened = useRef(false);
   
   // Guide profile state. idle/loading/found/missing/error — missing is the only state that offers a new profile.
   const [guideData, setGuideData] = useState(null);
@@ -179,7 +190,7 @@ const UserProfile = () => {
         lastName: user.lastName || '',
         email: user.email || '',
         phone: user.phone || '',
-        dateOfBirth: user.dateOfBirth || '',
+        dateOfBirth: asDateInput(user.dateOfBirth),
         nationality: user.nationality || '',
         location: user.location || '',
         profilePictureUrl: user.profilePictureUrl || ''
@@ -210,11 +221,7 @@ const UserProfile = () => {
       setActiveSection('guide');
       return;
     }
-    if (!guideStepOpened.current && isGuideAccount && guideProfileState === 'missing') {
-      guideStepOpened.current = true;
-      setActiveSection('guide');
-    }
-  }, [pathname, showGuideProfile, isGuideAccount, guideProfileState, user?.role]);
+  }, [pathname, showGuideProfile, user?.role]);
 
   const applyGuideProfile = (data) => {
     setGuideData(data);
@@ -445,7 +452,9 @@ const UserProfile = () => {
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     
+    setGuideErrors({});
     if (!validateProfile()) {
+      setActiveSection('personal');
       return;
     }
 
@@ -460,7 +469,8 @@ const UserProfile = () => {
         lastName: name.lastName,
         phone: profileData.phone,
         nationality: profileData.nationality,
-        location: profileData.location
+        location: profileData.location,
+        dateOfBirth: profileData.dateOfBirth || null
       };
       
       console.log(`🚀 Updating user profile: ${url}`, profileUpdateData);
@@ -489,7 +499,8 @@ const UserProfile = () => {
         firstName: name.firstName,
         lastName: name.lastName,
         ...data,
-        location: data.location ?? profileData.location
+        location: data.location ?? profileData.location,
+        dateOfBirth: asDateInput(data.dateOfBirth) || profileData.dateOfBirth
       };
       setProfileData((current) => ({
         ...current,
@@ -497,7 +508,8 @@ const UserProfile = () => {
         lastName: updatedUser.lastName || current.lastName,
         phone: updatedUser.phone || current.phone,
         nationality: updatedUser.nationality || current.nationality,
-        location: updatedUser.location || ''
+        location: updatedUser.location || '',
+        dateOfBirth: asDateInput(updatedUser.dateOfBirth) || current.dateOfBirth
       }));
       login(updatedUser, token);
 
@@ -519,6 +531,7 @@ const UserProfile = () => {
     e.preventDefault();
     
     if (!validateGuideProfile()) {
+      setActiveSection('guide');
       return;
     }
 
@@ -684,7 +697,7 @@ const UserProfile = () => {
         lastName: user.lastName || '',
         email: user.email || '',
         phone: user.phone || '',
-        dateOfBirth: user.dateOfBirth || '',
+        dateOfBirth: asDateInput(user.dateOfBirth),
         nationality: user.nationality || '',
         location: user.location || '',
         profilePictureUrl: user.profilePictureUrl || profileData.profilePictureUrl || ''
@@ -756,9 +769,16 @@ const UserProfile = () => {
   const nationalityValue = knownNationality ? knownNationality[0] : (profileData.nationality || '');
   const publicGuideId = guideData?.id || guideData?.guideId;
   const guideReady = guideProfileState === 'found' || guideProfileState === 'missing';
-  const statusLabel = isGuide && guideProfileState === 'found'
-    ? (guideFormData.isAvailable ? 'Active · Available' : 'Active · Unavailable')
-    : 'Active';
+  const guideSetup = showGuideProfile && guideProfileState !== 'idle' && guideProfileState !== 'loading' && verificationStatus !== 'VERIFIED';
+  const statusLabel = !(isGuide || pathname === '/guide-profile')
+    ? 'Active'
+    : guideProfileState === 'missing'
+      ? 'Setup needed'
+      : verificationStatus === 'VERIFIED'
+        ? (guideFormData.isAvailable ? 'Verified · Available' : 'Verified · Unavailable')
+        : verificationStatus === 'REJECTED'
+          ? 'Not approved'
+          : 'Pending · Fee due';
   const navItems = [
     { id: 'personal', label: 'Personal Information', icon: User },
     ...(showGuideProfile ? [
@@ -783,12 +803,12 @@ const UserProfile = () => {
         <nav className="mb-4 text-sm text-ink/50" aria-label="Breadcrumb">
           <Link to="/" className="hover:text-primary-800">Home</Link>
           <span className="mx-2">/</span>
-          <span className="text-ink">My Profile</span>
+          <span className="text-ink">{guideSetup ? 'Guide setup' : 'My Profile'}</span>
         </nav>
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-3xl text-primary-900">My Profile</h1>
-            <p className="mt-1 text-sm text-ink/60">{isAdmin ? 'Manage your account information and preferences.' : 'Manage your account information, bookings, and preferences.'}</p>
+            <h1 className="font-display text-3xl text-primary-900">{guideSetup ? 'Guide setup' : 'My Profile'}</h1>
+            <p className="mt-1 text-sm text-ink/60">{guideSetup ? 'Complete these steps before travelers can find you.' : (isAdmin ? 'Manage your account information and preferences.' : 'Manage your account information, bookings, and preferences.')}</p>
           </div>
           <p className="text-xs text-ink/50">Last saved: {lastSavedText}</p>
         </div>
@@ -879,6 +899,13 @@ const UserProfile = () => {
           </aside>
 
           <div className="space-y-6">
+            {guideSetup && (
+              <GuideSetupChecklist
+                user={{ ...user, ...profileData, dateOfBirth: profileData.dateOfBirth, firstName: profileData.firstName, lastName: profileData.lastName }}
+                guide={guideProfileState === 'found' ? { ...guideData, ...guideFormData, verificationStatus } : null}
+                token={token}
+              />
+            )}
             {message.text && (
               <div className={`rounded-xl border px-4 py-3 text-sm ${message.type === 'success' ? 'border-primary-200 bg-primary-50 text-primary-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
                 {message.text}
@@ -886,7 +913,7 @@ const UserProfile = () => {
             )}
             {section === 'personal' && (
             <>
-            {!isAdmin && (
+            {!isAdmin && !isGuide && pathname !== '/guide-profile' && (
             <section className="rounded-2xl border border-primary-100 bg-white p-6 shadow-card">
               <div className="mb-4 flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
@@ -925,7 +952,7 @@ const UserProfile = () => {
               </div>
               <form onSubmit={handleProfileSubmit} className="space-y-5 px-6 py-6">
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  <Field label="Full name" error={errors.fullName} className="md:col-span-2" hint="Enter your name as it should appear. You do not need to split it.">
+                  <Field label="Full name" required error={errors.fullName} className="md:col-span-2" hint="Enter your name as it should appear. You do not need to split it.">
                     <IconField icon={User}>
                       <input
                         id="profile-first-name"
@@ -936,7 +963,7 @@ const UserProfile = () => {
                           setFullName(event.target.value);
                           if (errors.fullName) setErrors((current) => ({ ...current, fullName: '' }));
                         }}
-                        placeholder="S.M.D. Joseph Rohan Appuhamy"
+                        placeholder="Your full name"
                         className={iconField(errors.fullName)}
                       />
                     </IconField>
@@ -946,17 +973,17 @@ const UserProfile = () => {
                       <input type="email" value={profileData.email} disabled className={`${iconField(false)} cursor-not-allowed bg-primary-50 pr-10 text-ink/50`} />
                     </IconField>
                   </Field>
-                  <Field label="Phone" error={errors.phone}>
+                  <Field label="Phone" required error={errors.phone}>
                     <IconField icon={Phone}>
                       <input type="tel" name="phone" value={profileData.phone} onChange={handleProfileChange} className={iconField(errors.phone)} />
                     </IconField>
                   </Field>
-                  <Field label="Date of Birth" error={errors.dateOfBirth}>
+                  <Field label="Date of Birth" required error={errors.dateOfBirth}>
                     <IconField icon={Calendar}>
                       <input type="date" name="dateOfBirth" value={profileData.dateOfBirth ? String(profileData.dateOfBirth).slice(0, 10) : ''} onChange={handleProfileChange} className={iconField(errors.dateOfBirth)} />
                     </IconField>
                   </Field>
-                  <Field label="Nationality" error={errors.nationality}>
+                  <Field label="Nationality" required error={errors.nationality}>
                     <div className="relative">
                       <select name="nationality" value={nationalityValue} onChange={handleProfileChange} className={fieldClass(errors.nationality)}>
                         <option value="">Select nationality</option>
@@ -969,7 +996,7 @@ const UserProfile = () => {
                       </select>
                     </div>
                   </Field>
-                  <Field label="Location" error={errors.location}>
+                  <Field label="Location" required error={errors.location}>
                     <IconField icon={MapPin}>
                       <input name="location" value={profileData.location} onChange={handleProfileChange} placeholder="Add city, country" className={iconField(errors.location)} />
                     </IconField>
@@ -1199,8 +1226,10 @@ const UserProfile = () => {
                         <button type="button" onClick={cancelGuideEdit} className="text-sm font-semibold text-ink/70 hover:text-primary-800">
                           Cancel
                         </button>
-                        {publicGuideId ? (
+                        {publicGuideId && verificationStatus === 'VERIFIED' ? (
                           <Link to={`/guide/${publicGuideId}`} className="btn-outline px-5 py-2 text-sm">View Public Profile</Link>
+                        ) : publicGuideId ? (
+                          <Link to="/guide/verification" className="btn-outline px-5 py-2 text-sm">Profile not public yet</Link>
                         ) : (
                           <span className="btn-outline pointer-events-none px-5 py-2 text-sm opacity-50">View Public Profile</span>
                         )}

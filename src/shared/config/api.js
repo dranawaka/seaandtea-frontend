@@ -461,17 +461,18 @@ export const getGuideDashboard = async (token) => {
 };
 
 // Get guide profile by ID without authentication (public endpoint)
-export const getPublicGuideProfile = async (guideId) => {
+export const getPublicGuideProfile = async (guideId, token = null) => {
   try {
     const url = buildApiUrl(API_CONFIG.ENDPOINTS.GUIDES.DETAIL, { id: guideId });
-    
+    const headers = { 'Content-Type': 'application/json' };
+    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('authToken') : null);
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
     logApiCall('GET', url);
-    
+
     const response = await fetch(url, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json'
-      }
+      headers
     });
 
     if (!response.ok) {
@@ -636,14 +637,15 @@ export const getPublicVerifiedToursPaginated = async (page = 0, size = 20, filte
 export const getTourById = async (tourId) => {
   try {
     const url = buildApiUrl(API_CONFIG.ENDPOINTS.TOURS.DETAIL, { id: tourId });
-    
+    const headers = { 'Content-Type': 'application/json' };
+    const authToken = typeof localStorage !== 'undefined' ? localStorage.getItem('authToken') : null;
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
     logApiCall('GET', url);
-    
+
     const response = await fetch(url, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json'
-      }
+      headers
     });
 
     if (!response.ok) {
@@ -1945,6 +1947,13 @@ export const deleteAvailabilityBlock = (id, token) => apiRequest(`/guides/me/ava
 export const getGuideEarnings = (token, signal) => apiRequest('/guides/me/earnings', { token, signal });
 export const getMyGuideReviews = (token, signal) => apiRequest('/guides/me/reviews', { token, signal });
 export const listMyLicences = (token, signal) => apiRequest('/guides/my-profile/licences', { token, signal });
+
+export const addMyLicence = (token, { category = 'NATIONAL', licenceNumber }) => {
+  const formData = new FormData();
+  formData.append('category', category);
+  if (licenceNumber) formData.append('licenceNumber', licenceNumber);
+  return apiRequest('/guides/my-profile/licences', { method: 'POST', token, formData });
+};
 export const updatePublicContact = (body, token) => apiRequest('/guides/my-profile/public-contact', { method: 'PUT', token, body });
 export const getInvitePreview = (token, signal) => apiRequest(`/invites/${encodeURIComponent(token)}`, { signal });
 export const acceptInvite = (token, body, authToken) => apiRequest(`/invites/${encodeURIComponent(token)}/accept`, { method: 'POST', token: authToken, body });

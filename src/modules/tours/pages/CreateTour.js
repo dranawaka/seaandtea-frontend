@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Plus, X, ArrowLeft, Save, Image as ImageIcon } from 'lucide-react';
-import { buildApiUrl, API_CONFIG, getTourById, createTour as createTourApi } from '../../../shared/config/api';
+import { buildApiUrl, API_CONFIG, getTourById, createTour as createTourApi, getGuideDashboard } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useAccount } from '../../../shared/context/AccountContext';
 import ImagePicker from '../../../shared/components/ImagePicker';
@@ -27,14 +27,15 @@ const CreateTour = () => {
   const navigate = useNavigate();
   const { id: tourId } = useParams();
   const isEditMode = Boolean(tourId);
-  const { user, token, isAuthenticated } = useAuth();
+  const { user, token, isAuthenticated, isLoading: authLoading } = useAuth();
   const { can } = useAccount();
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadingTour, setLoadingTour] = useState(isEditMode);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [currentStep, setCurrentStep] = useState(1);
-  const totalSteps = 5;
+  const totalSteps = 6;
+  const [listingGate, setListingGate] = useState({ ready: false, canPublish: true, reason: '' });
 
   const [tourForm, setTourForm] = useState({
     title: '',
@@ -97,9 +98,11 @@ const CreateTour = () => {
     return () => { cancelled = true; };
   }, [isEditMode, tourId]);
 
-  // Redirect if not authenticated; allow GUIDE or ADMIN (ADMIN only in edit mode)
+  // Wait until the saved session is restored. A direct visit must not bounce a signed-in guide to login.
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated) {
+      sessionStorage.setItem('postLoginPath', isEditMode ? `/edit-tour/${tourId}` : '/create-tour');
       navigate('/login');
       return;
     }
@@ -110,7 +113,41 @@ const CreateTour = () => {
     if (isEditMode && user?.role !== 'GUIDE' && user?.role !== 'ADMIN') {
       navigate('/');
     }
-  }, [isAuthenticated, user, navigate, isEditMode]);
+  }, [authLoading, isAuthenticated, user, navigate, isEditMode, tourId]);
+
+  useEffect(() => {
+    if (!token || isEditMode || user?.role !== 'GUIDE') return undefined;
+    let cancelled = false;
+    getGuideDashboard(token)
+      .then((data) => {
+        if (cancelled) return;
+        const status = data?.listing?.status;
+        const fee = data?.listing?.feeStatus;
+        const canPublish = status === 'VERIFIED' && (fee === 'PAID' || fee === 'WAIVED');
+        const reason = status !== 'VERIFIED'
+          ? 'Your profile is still pending and the onboarding fee is not confirmed. You can save a private draft. It will not appear on the public site until Sea & Tea approves your profile and the fee is paid.'
+          : fee !== 'PAID' && fee !== 'WAIVED'
+            ? 'The onboarding fee is still due. You can save a private draft. It will not appear on the public site until the fee is confirmed.'
+            : '';
+        setListingGate({ ready: true, canPublish, reason });
+        const languages = (data?.profile?.languages || [])
+          .map((item) => (typeof item === 'string' ? item : item?.language))
+          .filter(Boolean);
+        if (languages.length) {
+          setTourForm((prev) => (prev.languages.length ? prev : { ...prev, languages }));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setListingGate({
+            ready: true,
+            canPublish: false,
+            reason: 'We could not confirm that your profile is approved. Saving now keeps this tour private.'
+          });
+        }
+      });
+    return () => { cancelled = true; };
+  }, [token, isEditMode, user?.role]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -211,7 +248,16 @@ const CreateTour = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateStep(currentStep)) return;
+    if (currentStep < totalSteps) {
+      nextStep();
+      return;
+    }
+    for (let step = 1; step <= 4; step += 1) {
+      if (!validateStep(step)) {
+        setCurrentStep(step);
+        return;
+      }
+    }
 
     setIsLoading(true);
     setMessage({ type: '', text: '' });
@@ -250,8 +296,14 @@ const CreateTour = () => {
         setTimeout(() => navigate(user?.role === 'ADMIN' ? '/admin' : '/guide/tours'), 1500);
       } else {
         const data = await createTourApi(tourPayload, token);
-        setMessage({ type: 'success', text: 'Tour created successfully! Redirecting to tour...' });
-        setTimeout(() => navigate(`/tour/${data.id}`), 1500);
+        const published = data?.isActive !== false && listingGate.canPublish;
+        if (published) {
+          setMessage({ type: 'success', text: 'Tour created. Opening it now…' });
+          setTimeout(() => navigate(`/tour/${data.id}`), 800);
+        } else {
+          setMessage({ type: 'success', text: 'Tour saved as a private draft. It stays off the public site until your profile is verified and the onboarding fee is paid.' });
+          setTimeout(() => navigate('/guide/tours'), 1600);
+        }
       }
     } catch (error) {
       setMessage({ type: 'error', text: error.message || (isEditMode ? 'Failed to update tour' : 'Failed to create tour') });
@@ -265,11 +317,12 @@ const CreateTour = () => {
     { number: 2, title: 'Details & Pricing', description: 'Duration (hours), group size, price' },
     { number: 3, title: 'Logistics', description: 'Meeting point, cancellation policy' },
     { number: 4, title: 'Additional Info', description: 'Included, excluded, highlights, languages' },
-    { number: 5, title: 'Images', description: 'Upload or paste image URLs' }
+    { number: 5, title: 'Images', description: 'Upload or paste image URLs' },
+    { number: 6, title: 'Review', description: 'Check the tour, then save it' }
   ];
 
   const canAccess = user && (user.role === 'GUIDE' || (isEditMode && user.role === 'ADMIN'));
-  if (!user || !canAccess) {
+  if (authLoading || !user || !canAccess) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -351,6 +404,12 @@ const CreateTour = () => {
         </div>
 
         {/* Message Display */}
+        {!isEditMode && listingGate.reason && (
+          <div className="mb-6 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            {listingGate.reason}
+          </div>
+        )}
+
         {message.text && (
           <div className={`mb-6 p-4 rounded-md ${
             message.type === 'success' 
@@ -475,9 +534,9 @@ const CreateTour = () => {
                         placeholder="e.g. 4"
                       />
                       {errors.durationHours && (
-                        <p className="mt-1 text-sm text-red-600">{errors.durationHours}</p>
+                        <p className="mt-2 text-sm text-red-600">{errors.durationHours}</p>
                       )}
-                      <p className="mt-1 text-xs text-gray-500">1–168 hours (max 1 week)</p>
+                      <p className="mt-2 text-xs text-gray-500">1–168 hours (max 1 week)</p>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700">Max group size *</label>
@@ -494,9 +553,9 @@ const CreateTour = () => {
                         placeholder="10"
                       />
                       {errors.maxGroupSize && (
-                        <p className="mt-1 text-sm text-red-600">{errors.maxGroupSize}</p>
+                        <p className="mt-2 text-sm text-red-600">{errors.maxGroupSize}</p>
                       )}
-                      <p className="mt-1 text-xs text-gray-500">1–50</p>
+                      <p className="mt-2 text-xs text-gray-500">1–50</p>
                     </div>
                     <div className="md:col-span-2">
                       <label className="block text-sm font-medium text-gray-700">Price per person (USD) *</label>
@@ -514,9 +573,9 @@ const CreateTour = () => {
                         placeholder="65.00"
                       />
                       {errors.price && (
-                        <p className="mt-1 text-sm text-red-600">{errors.price}</p>
+                        <p className="mt-2 text-sm text-red-600">{errors.price}</p>
                       )}
-                      <p className="mt-1 text-xs text-gray-500">0.01 – 10,000</p>
+                      <p className="mt-2 text-xs text-gray-500">0.01 – 10,000</p>
                     </div>
                   </div>
                 </div>
@@ -655,8 +714,22 @@ const CreateTour = () => {
               </div>
             )}
 
+            {currentStep === 6 && (
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium text-gray-900">Review</h3>
+                <dl className="grid gap-3 text-sm text-gray-800 sm:grid-cols-2">
+                  <div><dt className="text-gray-500">Title</dt><dd>{tourForm.title || '—'}</dd></div>
+                  <div><dt className="text-gray-500">Destination</dt><dd>{tourForm.destination || '—'}</dd></div>
+                  <div><dt className="text-gray-500">Duration</dt><dd>{tourForm.durationHours ? `${tourForm.durationHours} hours` : '—'}</dd></div>
+                  <div><dt className="text-gray-500">Price</dt><dd>{tourForm.price ? `USD ${tourForm.price}` : '—'}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-gray-500">Languages</dt><dd>{(tourForm.languages || []).join(', ') || '—'}</dd></div>
+                  <div><dt className="text-gray-500">Images</dt><dd>{(tourForm.imageUrls || []).length}</dd></div>
+                </dl>
+              </div>
+            )}
+
             {/* Navigation Buttons */}
-            <div className="flex justify-between pt-6 border-t border-gray-200">
+            <div className="mt-8 flex justify-between border-t border-gray-200 pt-6">
               <button
                 type="button"
                 onClick={prevStep}
@@ -689,7 +762,7 @@ const CreateTour = () => {
                     ) : (
                       <>
                         <Save className="h-4 w-4 mr-2" />
-                        {isEditMode ? 'Update Tour' : 'Create Tour'}
+                        {isEditMode ? 'Update Tour' : (listingGate.canPublish ? 'Create Tour' : 'Save private draft')}
                       </>
                     )}
                   </button>

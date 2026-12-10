@@ -119,6 +119,7 @@ function App() {
               <Route path="/guide/reviews" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideReviews /></RequireAccount></Suspense>} />
               <Route path="/guide/verification" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideVerification /></RequireAccount></Suspense>} />
               <Route path="/guide/invitations" element={<Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><GuideInvitations /></RequireAccount></Suspense>} />
+              <Route path="/guide/messages" element={<RequireAuth><Messages /></RequireAuth>} />
               <Route path="/invite/:token" element={<Suspense fallback={<p className="p-8">Loading…</p>}><InviteConsent /></Suspense>} />
               <Route path="/agency/new" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount><AgencyNewWizard /></RequireAccount></Suspense> : <Navigate to="/" replace />} />
               <Route path="/agency" element={FEATURE_AGENCIES_ENABLED ? <Suspense fallback={<p className="p-8">Loading…</p>}><RequireAccount permission="agency.view"><AgencyOverview /></RequireAccount></Suspense> : <Navigate to="/" replace />} />

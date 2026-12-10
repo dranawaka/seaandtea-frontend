@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useAccount } from '../../../shared/context/AccountContext';
@@ -7,7 +7,9 @@ import { MonthGrid, AgendaList } from '../../../shared/components/dashboard/Mont
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { useAsync } from '../../../shared/hooks/useAsync';
 import { formatMoney } from '../../../shared/utils/money';
+import { useSiteContact } from '../../../shared/hooks/useSiteContact';
 import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import GuideSetupChecklist from '../components/GuideSetupChecklist';
 import EnquiryInbox from '../../bookings/pages/EnquiryInbox';
 import EnquiryDetail from '../../bookings/pages/EnquiryDetail';
 import {
@@ -21,17 +23,46 @@ import {
   createAvailabilityBlock,
   getGuideEarnings,
   getMyGuideReviews,
-  listMyLicences
+  getMyGuideProfile,
+  listMyLicences,
+  addMyLicence
 } from '../../../shared/config/api';
 
 const RECORDS = 'These figures are records of bookings made through Sea & Tea. Payment for tours is arranged directly between you and the traveller.';
+
+const LISTING_STATUS = { PENDING: 'Pending approval', VERIFIED: 'Approved', REJECTED: 'Not approved' };
+const FEE_STATUS = { DUE: 'Fee due', PAID: 'Paid', WAIVED: 'Waived' };
+const LICENCE_STATUS = {
+  NONE: 'None',
+  ON_FILE: 'On file',
+  PENDING: 'Pending review',
+  VERIFIED: 'Verified',
+  EXPIRED: 'Expired',
+  REJECTED: 'Rejected',
+  NATIONAL: 'National',
+  CHAUFFEUR: 'Chauffeur',
+  AREA: 'Area',
+  SITE: 'Site'
+};
+
+function humanStatus(map, value, fallback) {
+  if (!value) return fallback;
+  return map[value] || value;
+}
+
+function formatFeeAmount(amount, currency) {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return 'LKR 5,000';
+  if ((currency || 'LKR').toUpperCase() === 'LKR') return `LKR ${value.toLocaleString('en-US')}`;
+  return `${currency} ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 function usePrivateTitle(title) {
   usePageMeta({ title, noindex: true });
 }
 
 export function GuideDashboardV2() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { mode } = useAccount();
   usePrivateTitle('Guide dashboard | Sea & Tea');
   const dashboard = useAsync((signal) => getGuideDashboard(token, signal), [token]);
@@ -40,9 +71,11 @@ export function GuideDashboardV2() {
   if (mode === 'NONE') {
     return (
       <DashboardShell title="Guide dashboard">
-        <div className="rounded-lg bg-white p-6 shadow">
+          <GuideSetupChecklist user={user} guide={null} token={token} />
+        <div className="mt-4 rounded-lg bg-white p-6 shadow">
           <h2 className="text-xl font-semibold text-gray-900">Create your guide profile</h2>
-          <Link className="btn-primary mt-4 inline-flex min-h-[44px] items-center" to="/profile">Create guide profile</Link>
+          <p className="mt-2 text-gray-700">Your public page stays hidden until the profile, licence, and onboarding fee are confirmed.</p>
+          <Link className="btn-primary mt-4 inline-flex min-h-[44px] items-center" to="/guide-profile">Create guide profile</Link>
         </div>
       </DashboardShell>
     );
@@ -50,9 +83,22 @@ export function GuideDashboardV2() {
   return (
     <DashboardShell title="Guide dashboard">
       <Widget title="Listing" loading={dashboard.loading} error={dashboard.error} onRetry={dashboard.reload}>
-        <p className="text-gray-800">Status: {stats.listing?.status || 'Pending approval'}. Fee: {stats.listing?.feeStatus || 'Fee due'}. Licence: {stats.listing?.licenceStatus || 'None'}.</p>
+        <p className="text-gray-800">
+          Status: {humanStatus(LISTING_STATUS, stats.listing?.status, 'Pending approval')}.
+          {' '}Fee: {humanStatus(FEE_STATUS, stats.listing?.feeStatus, 'Fee due')}.
+          {' '}Licence: {humanStatus(LICENCE_STATUS, stats.listing?.licenceStatus, 'None')}.
+        </p>
         {stats.profileCompleteness != null && <p className="mt-2 text-gray-800">Profile completeness {stats.profileCompleteness}%.</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link className="btn-primary inline-flex min-h-[44px] items-center" to="/guide/tours">My tours</Link>
+          <Link className="btn-outline inline-flex min-h-[44px] items-center" to="/guide/verification">Verification and fee</Link>
+        </div>
       </Widget>
+      {!dashboard.loading && (
+        <div className="mt-4">
+          <GuideSetupChecklist user={user} guide={stats.profile} listing={stats.listing} />
+        </div>
+      )}
       <div className="mt-4">
         <Widget title="Needs your attention" loading={bookings.loading} error={bookings.error} onRetry={bookings.reload}
           empty={!bookings.data?.length ? <p>No requests right now. Travellers can message you from your profile and tours.</p> : null}>
@@ -79,8 +125,13 @@ function LegacyGuideBookings() {
   return (
     <DashboardShell title="Bookings">
       <div className="mb-4 flex flex-wrap gap-2">
-        {['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'].map((item) => (
-          <button key={item} type="button" className="min-h-[44px] rounded border px-3" onClick={() => setTab(item)}>{item === 'PENDING' ? 'Requests' : item}</button>
+        {[
+          { id: 'PENDING', label: 'Requests' },
+          { id: 'CONFIRMED', label: 'Confirmed' },
+          { id: 'COMPLETED', label: 'Completed' },
+          { id: 'CANCELLED', label: 'Cancelled' }
+        ].map((item) => (
+          <button key={item.id} type="button" className={`min-h-[44px] rounded border px-3 ${tab === item.id ? 'border-primary-700 bg-primary-50 font-semibold' : ''}`} onClick={() => setTab(item.id)}>{item.label}</button>
         ))}
       </div>
       <Widget loading={list.loading} error={list.error} onRetry={list.reload}
@@ -218,18 +269,93 @@ export function GuideReviews() {
 
 export function GuideVerification() {
   const { token } = useAuth();
+  const contact = useSiteContact();
   usePrivateTitle('Verification | Sea & Tea');
+  const dashboard = useAsync((signal) => getGuideDashboard(token, signal), [token]);
+  const profile = useAsync(() => getMyGuideProfile(token), [token]);
   const licences = useAsync((signal) => listMyLicences(token, signal), [token]);
+  const listing = dashboard.data?.listing || {};
+  const [number, setNumber] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    const saved = profile.data?.licenceNumber;
+    if (saved) setNumber(saved);
+  }, [profile.data]);
+  const feeAmount = formatFeeAmount(listing.feeAmount ?? 5000, listing.feeCurrency || 'LKR');
+  const email = contact.emails[0];
+  const phone = contact.phones[0];
+  const saveLicence = async (event) => {
+    event.preventDefault();
+    const licenceNumber = number.trim();
+    if (!licenceNumber) {
+      setNotice('Enter your licence number.');
+      return;
+    }
+    setSaving(true);
+    setNotice('');
+    try {
+      await addMyLicence(token, { category: 'NATIONAL', licenceNumber });
+      setNotice('Licence number saved. Sea & Tea will review it.');
+      licences.reload();
+      dashboard.reload();
+    } catch (error) {
+      setNotice(error.message || 'The licence number could not be saved.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const licenceRows = Array.isArray(licences.data) ? licences.data : [];
   return (
     <DashboardShell title="Verification">
-      <section className="mb-4 rounded-lg bg-white p-4 shadow"><h2 className="font-semibold">Profile review</h2><p>Your profile is reviewed by Sea & Tea.</p></section>
-      <section className="mb-4 rounded-lg bg-white p-4 shadow"><h2 className="font-semibold">Onboarding fee</h2><p>Guides pay a one-time onboarding fee directly to Sea and Tea. The fee is not charged on this website.</p></section>
-      <section className="rounded-lg bg-white p-4 shadow">
-        <h2 className="font-semibold">SLTDA licence</h2>
-        <p>Add your SLTDA licence to show a verified badge.</p>
-        <Widget loading={licences.loading} error={licences.error} onRetry={licences.reload}>
-          <ul>{(licences.data || []).map((licence) => <li key={licence.id}>{licence.category} · {licence.status}</li>)}</ul>
-        </Widget>
+      <section className="mb-4 rounded-lg bg-white p-5 shadow">
+        <h2 className="font-semibold text-gray-900">Profile review</h2>
+        <p className="mt-2 text-gray-800">Status: {humanStatus(LISTING_STATUS, listing.status, dashboard.loading ? 'Loading…' : 'Pending approval')}.</p>
+        <p className="mt-2 text-sm text-gray-700">Sea & Tea reviews your profile, licence, and onboarding fee before your profile and tours are public.</p>
+      </section>
+      <section className="mb-4 rounded-lg bg-white p-5 shadow">
+        <h2 className="font-semibold text-gray-900">Onboarding fee</h2>
+        <p className="mt-2 text-gray-900">Amount: {feeAmount}. Status: {humanStatus(FEE_STATUS, listing.feeStatus, 'Fee due')}.</p>
+        <p className="mt-2 text-sm text-gray-700">
+          Pay this once, directly to Sea & Tea. The website does not charge the fee. After you pay, send the receipt
+          {email ? <> to <a className="font-medium text-primary-800" href={`mailto:${email}`}>{email}</a></> : ' from the contact page'}
+          {phone ? <> or call {phone}</> : ''}
+          {' '}and include your guide name. Your profile and tours stay private until the fee is confirmed and your profile is approved.
+        </p>
+      </section>
+      <section className="rounded-lg bg-white p-5 shadow">
+        <h2 className="font-semibold text-gray-900">Tourism licence</h2>
+        <p className="mt-2 text-sm text-gray-700">Add the licence number on your tourism licence. It is reviewed with your profile.</p>
+        <form onSubmit={saveLicence} className="mt-4 space-y-3">
+          <label className="block text-sm font-medium text-gray-800" htmlFor="licence-number">Licence number</label>
+          <input
+            id="licence-number"
+            value={number}
+            onChange={(event) => setNumber(event.target.value)}
+            placeholder="Enter your licence number"
+            className="input-field w-full max-w-md"
+          />
+          <button type="submit" disabled={saving} className="btn-primary min-h-[44px] disabled:opacity-50">
+            {saving ? 'Saving…' : 'Save licence number'}
+          </button>
+          {notice && <p role="status" className="text-sm text-gray-800">{notice}</p>}
+        </form>
+        <div className="mt-4">
+          {licences.loading && <p className="text-sm text-gray-700">Loading licences…</p>}
+          {licences.error && <p className="text-sm text-gray-800">We could not load saved licences. <button type="button" className="underline" onClick={licences.reload}>Retry</button></p>}
+          {!licences.loading && !licences.error && licenceRows.length === 0 && (
+            <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-700">No licence on file yet. Enter the number above.</p>
+          )}
+          {licenceRows.length > 0 && (
+            <ul className="space-y-2">
+              {licenceRows.map((licence) => (
+                <li key={licence.id} className="rounded border px-3 py-2 text-sm text-gray-800">
+                  {licence.licenceNumber ? `${licence.licenceNumber} · ` : ''}{humanStatus(LICENCE_STATUS, licence.category, licence.category)} · {humanStatus(LICENCE_STATUS, licence.status, licence.status)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
     </DashboardShell>
   );
@@ -239,7 +365,10 @@ export function GuideInvitations() {
   usePrivateTitle('Invitations | Sea & Tea');
   return (
     <DashboardShell title="Invitations">
-      <p className="text-gray-800">When an agency invites you, open the link they send and review what they can see before you join.</p>
+      <section className="rounded-lg bg-white p-8 text-center shadow">
+        <h2 className="text-lg font-semibold text-gray-900">No invitations yet</h2>
+        <p className="mx-auto mt-2 max-w-md text-gray-700">When an agency invites you, open the link they send. You can review what they can see before you join.</p>
+      </section>
     </DashboardShell>
   );
 }

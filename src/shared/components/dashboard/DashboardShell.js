@@ -6,13 +6,14 @@ import { FEATURE_ENQUIRIES_ENABLED } from '../../config/features';
 
 const SOLO = [
   { to: '/guide/dashboard', label: 'Home' },
+  { to: '/guide/tours', label: 'Tours' },
   { to: '/guide/bookings', label: 'Bookings' },
   { to: '/guide/calendar', label: 'Calendar' },
   { to: '/guide/earnings', label: 'Earnings' },
   { to: '/guide/reviews', label: 'Reviews' },
   { to: '/guide/verification', label: 'Verification' },
   { to: '/guide/invitations', label: 'Invitations' },
-  { to: '/messages', label: 'Messages' }
+  { to: '/guide/messages', label: 'Messages' }
 ];
 
 const AGENCY = [
@@ -64,9 +65,9 @@ export default function DashboardShell({ title, children }) {
   ];
   const tabs = [
     { to: '/guide/dashboard', label: 'Home' },
+    { to: '/guide/tours', label: 'Tours' },
     { to: '/guide/bookings', label: 'Bookings' },
-    { to: '/guide/calendar', label: 'Calendar' },
-    { to: '/messages', label: 'Messages' },
+    { to: '/guide/messages', label: 'Messages' },
     { to: '/guide/earnings', label: 'More' }
   ];
   return (
@@ -76,7 +77,7 @@ export default function DashboardShell({ title, children }) {
           <nav aria-label="Dashboard" className="space-y-1">
             {links.map((link) => (
               <NavLink key={link.to} to={link.to} className={({ isActive }) => `block rounded px-3 py-2 text-sm ${isActive ? 'bg-primary-900 text-white' : 'text-gray-800 hover:bg-gray-100'}`}>
-                {link.label}{link.to === '/messages' ? messageBadge : ''}
+                {link.label}{link.to === '/guide/messages' ? messageBadge : ''}
               </NavLink>
             ))}
           </nav>
@@ -90,7 +91,7 @@ export default function DashboardShell({ title, children }) {
       <nav aria-label="Dashboard tabs" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-gray-200 bg-white lg:hidden">
         {tabs.map((tab) => (
           <NavLink key={tab.to} to={tab.to} className="flex min-h-[44px] items-center justify-center text-xs text-gray-800">
-            {tab.label}{tab.to === '/messages' ? messageBadge : ''}
+            {tab.label}{tab.to === '/guide/messages' ? messageBadge : ''}
           </NavLink>
         ))}
       </nav>

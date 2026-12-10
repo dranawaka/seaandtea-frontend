@@ -37,14 +37,14 @@ const GuideProfileViewer = () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await getPublicGuideProfile(id);
+      const data = await getPublicGuideProfile(id, token);
       setGuideData(data);
     } catch (err) {
       setError(err.message || 'Failed to load guide profile');
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, token]);
 
   useEffect(() => {
     if (id) {

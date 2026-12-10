@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getThreadApi, listThreadsApi, openThreadApi } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { statusLabel } from '../../bookings/utils/bookingStatus';
+import { INBOX_FILTERS } from '../../bookings/utils/inboxFilters';
 import ThreadView from '../components/ThreadView';
 
 export default function ChatPage() {
@@ -53,8 +54,8 @@ export default function ChatPage() {
       <aside>
         <h1 className="mb-3 text-2xl font-semibold text-gray-900">Messages</h1>
         <div className="mb-3 flex flex-wrap gap-2">
-          {['all', 'needsReply', 'unassigned', 'mine'].map((item) => (
-            <button key={item} type="button" className="min-h-[44px] rounded border px-3 text-sm" onClick={() => setFilter(item)}>{item}</button>
+          {INBOX_FILTERS.map((item) => (
+            <button key={item.id} type="button" className={`min-h-[44px] rounded border px-3 text-sm ${filter === item.id ? 'border-primary-700 bg-primary-50 font-semibold text-primary-900' : ''}`} onClick={() => setFilter(item.id)}>{item.label}</button>
           ))}
         </div>
         {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}

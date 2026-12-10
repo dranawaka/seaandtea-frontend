@@ -140,7 +140,7 @@ const TourDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, user } = useAuth();
   const [tour, setTour] = useState(null);
   const [guide, setGuide] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -210,7 +210,7 @@ const TourDetail = () => {
           const identity = operatorIdentity(embedded);
           setGuide({
             id: embedded.id,
-            userId: embedded.userId ?? embedded.user?.id,
+            userId: embedded.userId ?? embedded.user?.id ?? tourData.guideUserId,
             name: identity.name,
             personName: identity.personName,
             image: embedded.profilePictureUrl,
@@ -226,7 +226,7 @@ const TourDetail = () => {
         const guideId = tourData.guideId ?? embedded?.id;
         if (guideId != null) {
           try {
-            const guideData = await getGuideProfileById(guideId);
+            const guideData = await getGuideProfileById(guideId, token);
             const identity = operatorIdentity(guideData);
             setGuide((current) => ({
               id: guideData.id ?? current?.id,
@@ -277,7 +277,7 @@ const TourDetail = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
     loadTourData();
-  }, [id]);
+  }, [id, token]);
 
   useEffect(() => {
     if (!id) return;
@@ -804,7 +804,12 @@ const TourDetail = () => {
                     </div>
                     <p className="text-sm text-ink/70">{guide.location} · {guide.tours} experiences</p>
                     {guide.bio && <p className="text-sm text-ink/80 mt-2">{guide.bio}</p>}
-                    {guide.id && <Link to={`/guide/${guide.id}`} className="inline-block mt-3 text-sm font-bold text-primary-700">View profile</Link>}
+                    {guide.id && guide.verified && (
+                      <Link to={`/guide/${guide.id}`} className="inline-block mt-3 text-sm font-bold text-primary-700">View profile</Link>
+                    )}
+                    {guide.id && !guide.verified && user?.id && guide.userId && String(user.id) === String(guide.userId) && (
+                      <Link to="/guide/verification" className="inline-block mt-3 text-sm font-bold text-primary-700">Your public profile is not live yet</Link>
+                    )}
                   </div>
                 </div>
               </section>

@@ -286,12 +286,21 @@ const Guides = () => {
           {guides.map((guide) => (
             <div key={guide.id} className="card overflow-hidden">
               <div className="relative">
+                {guide.image && guide.image !== PLACEHOLDER_IMAGES.GUIDE ? (
                 <img 
                   src={guide.image} 
                   alt={guide.name}
                   className="w-full h-64 object-cover"
                   onError={(e) => handleImageError(e, 'GUIDE')}
                 />
+                ) : (
+                  <div className="flex h-64 w-full flex-col items-center justify-center bg-gradient-to-br from-primary-800 via-primary-700 to-accent-600 text-white">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/15 text-3xl font-semibold">
+                      {(guide.name || 'G').trim().charAt(0).toUpperCase()}
+                    </div>
+                    <p className="mt-3 text-sm font-medium tracking-wide">Local guide</p>
+                  </div>
+                )}
                 <div className="absolute top-4 right-4 bg-white rounded-full px-3 py-1 text-sm font-medium text-primary-600">
                   {guide.rating} ★
                 </div>

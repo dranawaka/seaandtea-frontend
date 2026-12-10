@@ -4,6 +4,7 @@ import { listThreadsApi } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import DashboardShell from '../../../shared/components/dashboard/DashboardShell';
 import { statusLabel } from '../utils/bookingStatus';
+import { INBOX_FILTERS } from '../utils/inboxFilters';
 import { DISCLAIMER } from '../utils/policy';
 
 export default function EnquiryInbox({ scope, agencyId }) {
@@ -24,8 +25,8 @@ export default function EnquiryInbox({ scope, agencyId }) {
     <DashboardShell title={scope === 'agency' ? 'Agency inbox' : 'Enquiries'}>
       <p className="mb-3 text-sm text-gray-700">{DISCLAIMER}</p>
       <div className="mb-3 flex flex-wrap gap-2">
-        {['all', 'needsReply', 'unassigned', 'mine'].map((item) => (
-          <button key={item} type="button" className="min-h-[44px] rounded border px-3" onClick={() => setFilter(item)}>{item}</button>
+        {INBOX_FILTERS.map((item) => (
+          <button key={item.id} type="button" className={`min-h-[44px] rounded border px-3 ${filter === item.id ? 'border-primary-700 bg-primary-50 font-semibold text-primary-900' : ''}`} onClick={() => setFilter(item.id)}>{item.label}</button>
         ))}
       </div>
       {error && <p role="alert">{error}</p>}
