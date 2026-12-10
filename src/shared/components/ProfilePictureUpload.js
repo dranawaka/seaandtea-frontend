@@ -12,7 +12,8 @@ const ProfilePictureUpload = ({
   size = 'large',
   className = '',
   disabled = false,
-  variant = 'default'
+  variant = 'default',
+  guideId = null
 }) => {
   const { updateProfilePicture } = useAuth();
   const [isUploading, setIsUploading] = useState(false);
@@ -83,12 +84,14 @@ const ProfilePictureUpload = ({
       const formData = new FormData();
       formData.append('file', file);
 
-      // Use the appropriate endpoint based on user role
-      const endpoint = userRole === 'GUIDE' 
-        ? API_CONFIG.ENDPOINTS.FILES.UPLOAD_GUIDE_PROFILE_PICTURE
-        : API_CONFIG.ENDPOINTS.FILES.UPLOAD_PROFILE_PICTURE;
+      // guideId uploads onto that guide's account. Otherwise the signed-in user is updated.
+      const endpoint = guideId
+        ? API_CONFIG.ENDPOINTS.GUIDES.PICTURE
+        : userRole === 'GUIDE'
+          ? API_CONFIG.ENDPOINTS.FILES.UPLOAD_GUIDE_PROFILE_PICTURE
+          : API_CONFIG.ENDPOINTS.FILES.UPLOAD_PROFILE_PICTURE;
       
-      const url = buildApiUrl(endpoint);
+      const url = guideId ? buildApiUrl(endpoint, { id: guideId }) : buildApiUrl(endpoint);
       
       // Get auth token from localStorage
       const token = localStorage.getItem('authToken');
@@ -127,8 +130,10 @@ const ProfilePictureUpload = ({
         onImageUpdate(imageUrl);
       }
 
-      // Update the auth context
-      updateProfilePicture(imageUrl);
+      // Only the signed-in user's own photo belongs in the auth context.
+      if (!guideId) {
+        updateProfilePicture(imageUrl);
+      }
 
       setSuccess('Profile picture updated successfully!');
       setPreviewUrl(null);
@@ -152,12 +157,13 @@ const ProfilePictureUpload = ({
     setError('');
 
     try {
-      // Use the appropriate endpoint based on user role
-      const endpoint = userRole === 'GUIDE' 
-        ? API_CONFIG.ENDPOINTS.FILES.UPLOAD_GUIDE_PROFILE_PICTURE
-        : API_CONFIG.ENDPOINTS.FILES.UPLOAD_PROFILE_PICTURE;
+      const endpoint = guideId
+        ? API_CONFIG.ENDPOINTS.GUIDES.PICTURE
+        : userRole === 'GUIDE'
+          ? API_CONFIG.ENDPOINTS.FILES.UPLOAD_GUIDE_PROFILE_PICTURE
+          : API_CONFIG.ENDPOINTS.FILES.UPLOAD_PROFILE_PICTURE;
       
-      const url = buildApiUrl(endpoint);
+      const url = guideId ? buildApiUrl(endpoint, { id: guideId }) : buildApiUrl(endpoint);
       
       // Get auth token from localStorage
       const token = localStorage.getItem('authToken');
@@ -186,8 +192,9 @@ const ProfilePictureUpload = ({
         onImageUpdate(null);
       }
 
-      // Update the auth context
-      updateProfilePicture(null);
+      if (!guideId) {
+        updateProfilePicture(null);
+      }
 
       setSuccess('Profile picture removed successfully!');
       setTimeout(() => setSuccess(''), 3000);
@@ -294,6 +301,7 @@ const ProfilePictureUpload = ({
         {!disabled && (
           <div className="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
             <button
+              type="button"
               onClick={triggerFileInput}
               disabled={isUploading}
               className="bg-white bg-opacity-90 hover:bg-opacity-100 rounded-full p-2 transition-all duration-200 disabled:opacity-50"
@@ -310,6 +318,7 @@ const ProfilePictureUpload = ({
         {/* Remove Button */}
         {displayImage && !disabled && (
           <button
+            type="button"
             onClick={handleRemoveImage}
             disabled={isUploading}
             className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 transition-colors duration-200 disabled:opacity-50"
@@ -333,6 +342,7 @@ const ProfilePictureUpload = ({
       {!disabled && (
         <div className="flex space-x-2">
           <button
+            type="button"
             onClick={triggerFileInput}
             disabled={isUploading}
             className={`inline-flex items-center ${config.button} border border-gray-300 rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed`}
@@ -352,6 +362,7 @@ const ProfilePictureUpload = ({
 
           {displayImage && (
             <button
+              type="button"
               onClick={handleRemoveImage}
               disabled={isUploading}
               className={`inline-flex items-center ${config.button} border border-red-300 rounded-md shadow-sm text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed`}

@@ -37,6 +37,8 @@ export const API_CONFIG = {
     GUIDES: {
       LIST: '/guides',
       DETAIL: '/guides/:id',
+      MANAGE: '/guides/:id/manage',
+      PICTURE: '/guides/:id/picture',
       CREATE: '/guides',
       UPDATE: '/guides/:id',
       DELETE: '/guides/:id',
@@ -408,6 +410,20 @@ export const getGuideProfileById = async (guideId, token = null) => {
     logApiCall('GET', buildApiUrl(API_CONFIG.ENDPOINTS.GUIDES.DETAIL, { id: guideId }), null, null, error);
     throw error;
   }
+};
+
+// Full guide profile for the admin editor, including fields hidden on the public profile.
+export const getGuideForAdmin = async (guideId, token) => {
+  const url = buildApiUrl(API_CONFIG.ENDPOINTS.GUIDES.MANAGE, { id: guideId });
+  const headers = getDefaultHeaders(true, token);
+  logApiCall('GET', url);
+  const response = await fetch(url, { method: 'GET', headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || `Failed to fetch guide profile: ${response.status}`);
+  }
+  logApiCall('GET', url, null, response);
+  return data;
 };
 
 // Get current user's guide profile using the existing working endpoint
