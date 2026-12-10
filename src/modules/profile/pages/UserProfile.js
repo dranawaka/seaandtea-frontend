@@ -4,6 +4,7 @@ import { User, MapPin, Lock, ShieldCheck, Settings, ChevronDown, Plus, X, AlertC
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
 import { joinFullName, splitFullName } from '../../../shared/utils/personName';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { useAccount } from '../../../shared/context/AccountContext';
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
 import MyTrips from '../components/MyTrips';
 
@@ -94,6 +95,8 @@ function Field({ label, hint, error, children, className = '' }) {
   );
 }
 
+const AGENCY_MODES = new Set(['AGENCY_OWNER', 'AGENCY_MANAGER', 'AGENCY_GUIDE']);
+
 const fieldClass = (invalid) => `input-field py-2.5 ${invalid ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`;
 const iconField = (invalid) => `input-field py-2.5 pl-10 ${invalid ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`;
 
@@ -111,6 +114,11 @@ const UserProfile = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, token, login, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { mode } = useAccount();
+  const isAgencyAccount = AGENCY_MODES.has(mode);
+  const isGuideAccount = user?.role === 'GUIDE' || isAgencyAccount;
+  // /guide-profile is the explicit "become a guide" page. A traveler's My Profile does not include this section.
+  const showGuideProfile = Boolean(user) && user.role !== 'ADMIN' && (isGuideAccount || pathname === '/guide-profile');
   
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -177,11 +185,11 @@ const UserProfile = () => {
         profilePictureUrl: user.profilePictureUrl || ''
       });
       
-      if (token && user.role !== 'ADMIN') {
+      if (token && showGuideProfile) {
         loadGuideProfile();
       }
     }
-  }, [user, token]);
+  }, [user, token, showGuideProfile]);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -192,19 +200,21 @@ const UserProfile = () => {
   }, [isAuthenticated, authLoading, navigate]);
 
   useEffect(() => {
-    if (user?.role === 'ADMIN') {
-      setActiveSection((section) => (section === 'guide' || section === 'trips' ? 'personal' : section));
+    if (!showGuideProfile) {
+      setActiveSection((section) => (
+        section === 'guide' || (user?.role === 'ADMIN' && section === 'trips') ? 'personal' : section
+      ));
       return;
     }
     if (pathname === '/guide-profile') {
       setActiveSection('guide');
       return;
     }
-    if (!guideStepOpened.current && user?.role === 'GUIDE' && guideProfileState === 'missing') {
+    if (!guideStepOpened.current && isGuideAccount && guideProfileState === 'missing') {
       guideStepOpened.current = true;
       setActiveSection('guide');
     }
-  }, [pathname, user?.role, guideProfileState]);
+  }, [pathname, showGuideProfile, isGuideAccount, guideProfileState, user?.role]);
 
   const applyGuideProfile = (data) => {
     setGuideData(data);
@@ -740,6 +750,7 @@ const UserProfile = () => {
 
   const isGuide = user.role === 'GUIDE';
   const isAdmin = user.role === 'ADMIN';
+  const section = activeSection === 'guide' && !showGuideProfile ? 'personal' : activeSection;
   const memberSince = formatMemberSince(user.createdAt);
   const knownNationality = NATIONALITIES.find(([code, name]) => code === profileData.nationality || name === profileData.nationality);
   const nationalityValue = knownNationality ? knownNationality[0] : (profileData.nationality || '');
@@ -750,8 +761,10 @@ const UserProfile = () => {
     : 'Active';
   const navItems = [
     { id: 'personal', label: 'Personal Information', icon: User },
-    ...(!isAdmin ? [
+    ...(showGuideProfile ? [
       { id: 'guide', label: 'Guide Profile', icon: ShieldCheck },
+    ] : []),
+    ...(!isAdmin ? [
       { id: 'trips', label: 'My Trips', icon: Compass },
     ] : []),
     { id: 'security', label: 'Security & Password', icon: Lock },
@@ -810,7 +823,7 @@ const UserProfile = () => {
               <nav className="space-y-1 border-t border-primary-100 px-3 py-3" aria-label="Profile sections">
                 {navItems.map((item) => {
                   const Icon = item.icon;
-                  const active = activeSection === item.id;
+                  const active = section === item.id;
                   return (
                     <button
                       key={item.id}
@@ -871,7 +884,7 @@ const UserProfile = () => {
                 {message.text}
               </div>
             )}
-            {activeSection === 'personal' && (
+            {section === 'personal' && (
             <>
             {!isAdmin && (
             <section className="rounded-2xl border border-primary-100 bg-white p-6 shadow-card">
@@ -982,7 +995,7 @@ const UserProfile = () => {
             </>
             )}
 
-            {activeSection === 'guide' && !isAdmin && (
+            {section === 'guide' && (
               <section id="guide" className="scroll-mt-24 rounded-2xl border border-primary-100 bg-white shadow-card">
                 <div className="flex flex-wrap items-center gap-2 border-b border-primary-100 px-6 py-4">
                   <ShieldCheck className="h-4 w-4 text-primary-700" />
@@ -1198,9 +1211,9 @@ const UserProfile = () => {
               </section>
             )}
 
-            {activeSection === 'trips' && !isAdmin && <MyTrips />}
+            {section === 'trips' && !isAdmin && <MyTrips />}
 
-            {activeSection === 'security' && (
+            {section === 'security' && (
             <section id="security" className="rounded-2xl border border-primary-100 bg-white shadow-card">
               <div className="flex items-center gap-2 border-b border-primary-100 px-6 py-4">
                 <Lock className="h-4 w-4 text-primary-700" />
@@ -1230,7 +1243,7 @@ const UserProfile = () => {
             </section>
             )}
 
-            {activeSection === 'account' && (
+            {section === 'account' && (
             <section id="account" className="rounded-2xl border border-primary-100 bg-white shadow-card">
               <div className="flex items-center gap-2 border-b border-primary-100 px-6 py-4">
                 <Settings className="h-4 w-4 text-primary-700" />

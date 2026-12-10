@@ -12,6 +12,8 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Shield,
+  ShieldOff,
   Trash2,
   UserCheck,
   Users,
@@ -266,8 +268,10 @@ const AdminUsers = () => {
 
   const openMenu = (event, account) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const width = 208;
-    const height = account.guideSummary ? 148 : 112;
+    const width = 224;
+    const isAdminAccount = (account.role || 'USER') === 'ADMIN';
+    const itemCount = (account.guideSummary ? 1 : 0) + (isAdminAccount ? 1 : 3);
+    const height = itemCount * 40 + 12;
     const top = rect.bottom + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : rect.bottom + 6;
     setMenu({
       account,
@@ -294,6 +298,32 @@ const AdminUsers = () => {
   const closeDrawer = () => {
     setViewUserId(null);
     setUserDetail(null);
+  };
+
+  const setAdminAccess = async (userId, admin) => {
+    if (userId === user?.id) return;
+    try {
+      setActingOnUserId(userId);
+      setError(null);
+      const response = await fetch(buildApiUrl(API_CONFIG.ENDPOINTS.ADMIN.USER_ADMIN, { id: userId }), {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || (admin ? 'Failed to give admin access' : 'Failed to remove admin access'));
+      setUserDetail((current) => (current?.id === userId ? data : current));
+      flash(admin
+        ? 'Admin access granted.'
+        : data.role === 'GUIDE'
+          ? 'Admin access removed. This account is a guide again.'
+          : 'Admin access removed. This account is a regular user again.');
+      await loadUsers(page, currentFilters());
+    } catch (err) {
+      setError(err.message || 'Failed to update admin access.');
+    } finally {
+      setActingOnUserId(null);
+    }
   };
 
   const banUser = async (userId, active) => {
@@ -363,6 +393,8 @@ const AdminUsers = () => {
     setConfirm(null);
     if (pending.type === 'reset') await handleResetReview(pending.account.id);
     if (pending.type === 'remove') await removeUser(pending.account.id);
+    if (pending.type === 'grant-admin') await setAdminAccess(pending.account.id, true);
+    if (pending.type === 'revoke-admin') await setAdminAccess(pending.account.id, false);
   };
 
   const exportCsv = async () => {
@@ -394,10 +426,12 @@ const AdminUsers = () => {
   const menuAccount = menu?.account;
   const menuIsGuide = Boolean(menuAccount?.guideSummary);
   const menuCanModerate = menuAccount && menuAccount.role !== 'ADMIN' && menuAccount.id !== user?.id;
+  const menuCanGrantAdmin = menuCanModerate;
+  const menuCanRevokeAdmin = menuAccount && menuAccount.role === 'ADMIN' && menuAccount.id !== user?.id;
   const menuActive = menuAccount?.isActive !== false;
 
   return (
-    <AdminShell title="Users" description="Search accounts, manage bans, and see which guides are still pending.">
+    <AdminShell title="Users" description="Search accounts, grant or remove admin access, and see which guides are still pending.">
       {error && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md flex">
           <AlertCircle className="h-5 w-5 text-red-400" />
@@ -518,9 +552,8 @@ const AdminUsers = () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {allUsers.map((account) => {
                   const isCurrentUser = account.id === user?.id;
-                  const isAdmin = (account.role || 'USER') === 'ADMIN';
                   const acting = actingOnUserId === account.id;
-                  const hasMenu = Boolean(account.guideSummary) || (!isAdmin && !isCurrentUser);
+                  const hasMenu = !isCurrentUser;
                   return (
                     <tr key={account.id} className="hover:bg-gray-50">
                       <td className="px-6 py-4">
@@ -620,9 +653,31 @@ const AdminUsers = () => {
         <div
           ref={menuRef}
           role="menu"
-          className="fixed z-50 w-52 rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+          className="fixed z-50 w-56 rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
           style={{ top: menu.top, left: menu.left }}
         >
+          {menuCanGrantAdmin && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => { setMenu(null); setConfirm({ type: 'grant-admin', account: menuAccount }); }}
+              className="flex w-full items-center px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+            >
+              <Shield className="h-4 w-4 mr-2 text-primary-800" />
+              Make admin
+            </button>
+          )}
+          {menuCanRevokeAdmin && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => { setMenu(null); setConfirm({ type: 'revoke-admin', account: menuAccount }); }}
+              className="flex w-full items-center px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50"
+            >
+              <ShieldOff className="h-4 w-4 mr-2" />
+              Remove admin access
+            </button>
+          )}
           {menuIsGuide && (
             <button
               type="button"
@@ -676,12 +731,16 @@ const AdminUsers = () => {
           <div className="absolute inset-0 bg-primary-900/40" onClick={() => setConfirm(null)} />
           <div className="relative w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
             <h3 className="text-lg font-semibold text-gray-900">
-              {confirm.type === 'remove' ? 'Remove user' : 'Reset guide review'}
+              {confirm.type === 'remove' && 'Remove user'}
+              {confirm.type === 'reset' && 'Reset guide review'}
+              {confirm.type === 'grant-admin' && 'Give admin access'}
+              {confirm.type === 'revoke-admin' && 'Remove admin access'}
             </h3>
             <p className="mt-2 text-sm text-gray-600">
-              {confirm.type === 'remove'
-                ? `Remove ${displayName(confirm.account)}? This permanently deletes the account and related guide, tour, booking, and review data.`
-                : `Reset ${displayName(confirm.account)}'s guide verification to pending? The account's updated time will be stamped now.`}
+              {confirm.type === 'remove' && `Remove ${displayName(confirm.account)}? This permanently deletes the account and related guide, tour, booking, and review data.`}
+              {confirm.type === 'reset' && `Reset ${displayName(confirm.account)}'s guide verification to pending? The account's updated time will be stamped now.`}
+              {confirm.type === 'grant-admin' && `Give ${displayName(confirm.account)} admin access? They can open the admin portal and manage accounts on their next visit.`}
+              {confirm.type === 'revoke-admin' && `Remove admin access from ${displayName(confirm.account)}? ${confirm.account.guideSummary ? 'They keep their guide account.' : 'Their account stays active as a regular user.'}`}
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirm(null)} className="px-3 py-2 text-sm font-medium rounded-md border border-gray-300 text-gray-700 bg-white hover:bg-gray-50">
@@ -690,9 +749,12 @@ const AdminUsers = () => {
               <button
                 type="button"
                 onClick={runConfirm}
-                className={`px-3 py-2 text-sm font-medium rounded-md text-white ${confirm.type === 'remove' ? 'bg-red-700 hover:bg-red-800' : 'bg-primary-800 hover:bg-primary-700'}`}
+                className={`px-3 py-2 text-sm font-medium rounded-md text-white ${confirm.type === 'remove' || confirm.type === 'revoke-admin' ? 'bg-red-700 hover:bg-red-800' : 'bg-primary-800 hover:bg-primary-700'}`}
               >
-                {confirm.type === 'remove' ? 'Remove user' : 'Reset review'}
+                {confirm.type === 'remove' && 'Remove user'}
+                {confirm.type === 'reset' && 'Reset review'}
+                {confirm.type === 'grant-admin' && 'Make admin'}
+                {confirm.type === 'revoke-admin' && 'Remove admin access'}
               </button>
             </div>
           </div>
@@ -775,16 +837,37 @@ const AdminUsers = () => {
                     </dl>
                   </section>
                 </div>
-                {userDetail.id !== user?.id && userDetail.role !== 'ADMIN' && (
-                  <div className="border-t border-gray-200 px-6 py-4">
-                    <button
-                      type="button"
-                      onClick={() => banUser(userDetail.id, userDetail.isActive !== false)}
-                      disabled={actingOnUserId === userDetail.id}
-                      className={`inline-flex w-full items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-white disabled:opacity-50 ${userDetail.isActive !== false ? 'bg-red-700 hover:bg-red-800' : 'bg-primary-800 hover:bg-primary-700'}`}
-                    >
-                      {userDetail.isActive !== false ? 'Ban account' : 'Restore account'}
-                    </button>
+                {userDetail.id !== user?.id && (
+                  <div className="space-y-2 border-t border-gray-200 px-6 py-4">
+                    {userDetail.role === 'ADMIN' ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirm({ type: 'revoke-admin', account: userDetail })}
+                        disabled={actingOnUserId === userDetail.id}
+                        className="inline-flex w-full items-center justify-center rounded-md bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50"
+                      >
+                        Remove admin access
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setConfirm({ type: 'grant-admin', account: userDetail })}
+                          disabled={actingOnUserId === userDetail.id}
+                          className="inline-flex w-full items-center justify-center rounded-md bg-primary-800 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                        >
+                          Make admin
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => banUser(userDetail.id, userDetail.isActive !== false)}
+                          disabled={actingOnUserId === userDetail.id}
+                          className={`inline-flex w-full items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-white disabled:opacity-50 ${userDetail.isActive !== false ? 'bg-red-700 hover:bg-red-800' : 'bg-primary-800 hover:bg-primary-700'}`}
+                        >
+                          {userDetail.isActive !== false ? 'Ban account' : 'Restore account'}
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </>

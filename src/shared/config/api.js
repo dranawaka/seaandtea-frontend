@@ -57,6 +57,7 @@ export const API_CONFIG = {
     ADMIN: {
       USERS: '/admin/users',
       USER_BY_ID: '/admin/users/:id',
+      USER_ADMIN: '/admin/users/:id/admin',
       USER_BAN: '/admin/users/:id/ban',
       USER_UNBAN: '/admin/users/:id/unban',
       USER_REMOVE: '/admin/users/:id',
