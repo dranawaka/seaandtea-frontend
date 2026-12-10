@@ -4,7 +4,7 @@ const { spawnSync } = require('child_process');
 const { HOST, SHARE_IMAGE, PAGES, SITEMAP_PATHS } = require('../src/shared/seo/publicPages');
 const { INDEX_ROBOTS, SITE_NAME, breadcrumbJsonLd } = require('../src/shared/seo/google');
 
-const DEFAULT_API = 'https://seaandtea-api.vercel.app/api/v1';
+const DEFAULT_API = 'https://api.seaandtea.com/api/v1';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value)
