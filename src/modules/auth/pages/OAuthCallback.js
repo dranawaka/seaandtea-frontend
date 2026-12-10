@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { buildApiUrl, API_CONFIG } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { pathAfterLogin } from '../afterLogin';
+import { AuthFrame } from '../components/AuthFrame';
 
 let capturedOAuthResult = null;
 
@@ -93,27 +94,24 @@ const OAuthCallback = () => {
   }, [login, navigate, oauthResult]);
 
   return (
-    <div className="min-h-screen auth-shell flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow-card rounded-3xl border border-primary-100 sm:px-10 text-center">
-          {error ? (
-            <>
-              <h2 className="font-display text-2xl font-medium text-primary-900">Sign-in stopped</h2>
-              <p className="mt-3 text-sm text-red-600">{error}</p>
-              <div className="mt-6 flex justify-center gap-4 text-sm">
-                <Link to="/login" className="font-medium text-primary-600 hover:text-primary-500">Back to sign in</Link>
-                <Link to="/register" className="font-medium text-primary-600 hover:text-primary-500">Create an account</Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-primary-600" />
-              <p className="mt-4 text-sm text-gray-600">Signing you in...</p>
-            </>
-          )}
-        </div>
+    <AuthFrame eyebrow="Account" title={error ? 'Sign-in stopped' : 'Signing you in'}>
+      <div className="text-center">
+        {error ? (
+          <>
+            <p className="text-sm text-red-600">{error}</p>
+            <div className="mt-6 flex justify-center gap-4 text-sm">
+              <Link to="/login" className="font-semibold text-primary-800 hover:text-accent-700">Back to sign in</Link>
+              <Link to="/register" className="font-semibold text-primary-800 hover:text-accent-700">Create an account</Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-primary-800" />
+            <p className="mt-4 text-sm text-ink/70">One moment.</p>
+          </>
+        )}
       </div>
-    </div>
+    </AuthFrame>
   );
 };
 

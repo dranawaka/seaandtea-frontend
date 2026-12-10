@@ -1,4 +1,3 @@
-// Kept for later. Login and Register do not render this until Google and Facebook sign-in return.
 import React, { useEffect, useState } from 'react';
 import { buildApiUrl, API_CONFIG } from '../../../shared/config/api';
 
@@ -8,7 +7,7 @@ const startOAuth = (provider) => {
   window.location.assign(`${url}?returnTo=${returnTo}`);
 };
 
-const SocialLoginButtons = ({ onError, accountType }) => {
+const SocialLoginButtons = ({ onError, accountType, googleOnly = false }) => {
   const [providers, setProviders] = useState(null);
   const [starting, setStarting] = useState('');
 
@@ -44,17 +43,17 @@ const SocialLoginButtons = ({ onError, accountType }) => {
   };
 
   const googleOff = providers?.google === false;
-  const facebookOff = providers?.facebook === false;
+  const facebookOff = googleOnly || providers?.facebook === false;
   if (googleOff && facebookOff) return null;
 
   return (
     <div className="mt-6">
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-gray-300" />
+          <div className="w-full border-t border-primary-100" />
         </div>
         <div className="relative flex justify-center text-sm">
-          <span className="px-2 bg-white text-gray-500">Or continue with</span>
+          <span className="bg-white px-3 text-ink/60">or</span>
         </div>
       </div>
 
@@ -64,7 +63,7 @@ const SocialLoginButtons = ({ onError, accountType }) => {
           onClick={() => begin('google', 'Google')}
           disabled={Boolean(starting)}
           title="Continue with Google"
-          className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex w-full items-center justify-center rounded-full border border-primary-200 bg-white px-4 py-2.5 text-sm font-semibold text-primary-800 hover:border-primary-400 hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -80,7 +79,7 @@ const SocialLoginButtons = ({ onError, accountType }) => {
           onClick={() => begin('facebook', 'Facebook')}
           disabled={Boolean(starting)}
           title="Continue with Facebook"
-          className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex w-full items-center justify-center rounded-full border border-primary-200 bg-white px-4 py-2.5 text-sm font-semibold text-primary-800 hover:border-primary-400 hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
