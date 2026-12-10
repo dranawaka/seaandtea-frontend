@@ -263,14 +263,6 @@ const Navbar = () => {
               </Link>
             )}
             <CartButton className="flex h-12 w-12 items-center justify-center text-primary-800 hover:text-primary-600" />
-            {user?.role !== 'GUIDE' && user?.role !== 'ADMIN' && (
-              <Link
-                to={isAuthenticated ? '/guide-profile' : '/register?type=guide'}
-                className="inline-flex min-h-12 items-center whitespace-nowrap px-2 text-sm font-semibold text-primary-800 hover:text-primary-600"
-              >
-                Become a guide
-              </Link>
-            )}
             {isAuthenticated ? (
               <div className="relative" ref={profileDropdownRef}>
                 <button
@@ -540,15 +532,6 @@ const Navbar = () => {
                     <User className="h-4 w-4 inline mr-2" />
                     My Profile
                   </Link>
-                  {user?.role !== 'GUIDE' && user?.role !== 'ADMIN' && (
-                    <Link
-                      to="/guide-profile"
-                      className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                      onClick={() => setIsOpen(false)}
-                    >
-                      Become a guide
-                    </Link>
-                  )}
                   <Link
                     to="/messages"
                     className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
@@ -630,15 +613,6 @@ const Navbar = () => {
                 </>
               ) : (
                 <>
-                  {user?.role !== 'GUIDE' && user?.role !== 'ADMIN' && (
-                    <Link
-                      to={isAuthenticated ? '/guide-profile' : '/register?type=guide'}
-                      className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                      onClick={() => setIsOpen(false)}
-                    >
-                      Become a guide
-                    </Link>
-                  )}
                   <Link
                     to="/login"
                     className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
