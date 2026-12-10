@@ -2,7 +2,7 @@ import {
   clearCatalogCache,
   isCatalogRead,
   isCatalogWrite,
-  readCatalogCache,
+  readCatalogCacheState,
   writeCatalogCache
 } from './readCache';
 
@@ -1179,7 +1179,7 @@ export const listProductsApi = async (params = {}) => {
     let url = buildApiUrl(API_CONFIG.ENDPOINTS.PRODUCTS.LIST);
     const search = new URLSearchParams();
     const { category, searchTerm, page = 0, size = 10, sortBy, sortDirection, sort } = params;
-    if (category && category !== 'all') search.append('category', category);
+    if (category && category !== 'all') search.append('category', String(category).toUpperCase());
     if (searchTerm && searchTerm.trim()) search.append('searchTerm', searchTerm.trim());
     search.append('page', page);
     search.append('size', size);
@@ -1242,7 +1242,8 @@ export const getBestSellersApi = async (page = 0, size = 10) => {
 /** Products by category (public). Returns same paginated shape. */
 export const getProductsByCategoryApi = async (category, page = 0, size = 10) => {
   try {
-    let url = `${API_CONFIG.BASE_URL}/products/category/${encodeURIComponent(category)}?page=${page}&size=${size}`;
+    const categoryPath = String(category).toLowerCase() === 'all' ? 'all' : String(category).toUpperCase();
+    let url = `${API_CONFIG.BASE_URL}/products/category/${encodeURIComponent(categoryPath)}?page=${page}&size=${size}`;
     logApiCall('GET', url);
     const response = await fetch(url, {
       method: 'GET',
@@ -1718,19 +1719,93 @@ const appendQuery = (query) => {
   return text ? `?${text}` : '';
 };
 
+const abortError = () => {
+  const error = new Error('Aborted');
+  error.name = 'AbortError';
+  return error;
+};
+
+const watchAbort = (promise, signal) => {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener('abort', onAbort);
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+};
+
+const readFailedResponse = async (response) => {
+  let message = 'Something went wrong. Please try again.';
+  let errorCode = null;
+  let errorFlags = null;
+  try {
+    const data = await response.json();
+    if (data && data.message) message = data.message;
+    if (data && data.details && typeof data.details === 'object') {
+      const detailText = Object.values(data.details).filter((item) => typeof item === 'string' && item).join(' ');
+      if (detailText) message = detailText;
+    }
+    if (data && data.code) errorCode = data.code;
+    if (data && data.flags) errorFlags = data.flags;
+  } catch (parseError) {
+    message = 'Something went wrong. Please try again.';
+  }
+  const error = new Error(message);
+  error.status = response.status;
+  if (errorCode) error.code = errorCode;
+  if (errorFlags) error.flags = errorFlags;
+  return error;
+};
+
+const catalogInflight = new Map();
+
+const fetchCatalog = (url, nullOn404) => {
+  const existing = catalogInflight.get(url);
+  if (existing) return existing;
+  const pending = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), API_CONFIG.TIMEOUT);
+    try {
+      const response = await fetch(url, { method: 'GET', signal: controller.signal, cache: 'no-store' });
+      if (response.status === 404 && nullOn404) return null;
+      if (!response.ok) throw await readFailedResponse(response);
+      const text = await response.text();
+      const parsed = text ? JSON.parse(text) : null;
+      writeCatalogCache(url, parsed);
+      return parsed;
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        const timeout = new Error('The request timed out');
+        timeout.status = 0;
+        throw timeout;
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      catalogInflight.delete(url);
+    }
+  })();
+  catalogInflight.set(url, pending);
+  return pending;
+};
+
 const thingsRequest = async (path, options = {}) => {
   const { method = 'GET', token, body, signal, query, nullOn404 = false, formData } = options;
   const url = `${API_CONFIG.BASE_URL}${path}${appendQuery(query)}`;
   const cacheable = isCatalogRead(method, url, token);
   if (cacheable) {
-    const cached = readCatalogCache(url);
-    if (cached !== undefined) {
-      if (signal?.aborted) {
-        const aborted = new Error('Aborted');
-        aborted.name = 'AbortError';
-        throw aborted;
-      }
-      return cached;
+    if (signal?.aborted) throw abortError();
+    const hit = readCatalogCacheState(url);
+    if (hit) {
+      if (hit.stale) fetchCatalog(url, nullOn404).catch(() => {});
+      return hit.value;
+    }
+    try {
+      return await watchAbort(fetchCatalog(url, nullOn404), signal);
+    } catch (error) {
+      if (error.name === 'AbortError') throw abortError();
+      throw error;
     }
   }
   const controller = new AbortController();
@@ -1752,48 +1827,21 @@ const thingsRequest = async (path, options = {}) => {
       method,
       headers,
       body: formData || (body !== undefined ? JSON.stringify(body) : undefined),
-      signal: controller.signal,
-      cache: cacheable ? 'no-store' : 'default'
+      signal: controller.signal
     });
     if (response.status === 404 && nullOn404) return null;
-    if (!response.ok) {
-      let message = 'Something went wrong. Please try again.';
-      let errorCode = null;
-      let errorFlags = null;
-      try {
-        const data = await response.json();
-        if (data && data.message) message = data.message;
-        if (data && data.details && typeof data.details === 'object') {
-          const detailText = Object.values(data.details).filter((item) => typeof item === 'string' && item).join(' ');
-          if (detailText) message = detailText;
-        }
-        if (data && data.code) errorCode = data.code;
-        if (data && data.flags) errorFlags = data.flags;
-      } catch (parseError) {
-        message = 'Something went wrong. Please try again.';
-      }
-      const error = new Error(message);
-      error.status = response.status;
-      if (errorCode) error.code = errorCode;
-      if (errorFlags) error.flags = errorFlags;
-      throw error;
-    }
+    if (!response.ok) throw await readFailedResponse(response);
     if (response.status === 204) {
       if (isCatalogWrite(method, url)) clearCatalogCache();
       return null;
     }
     const text = await response.text();
     const parsed = text ? JSON.parse(text) : null;
-    if (cacheable) writeCatalogCache(url, parsed);
     if (isCatalogWrite(method, url)) clearCatalogCache();
     return parsed;
   } catch (error) {
     if (error.name === 'AbortError') {
-      if (!timedOut) {
-        const aborted = new Error('Aborted');
-        aborted.name = 'AbortError';
-        throw aborted;
-      }
+      if (!timedOut) throw abortError();
       const timeout = new Error('The request timed out');
       timeout.status = 0;
       throw timeout;

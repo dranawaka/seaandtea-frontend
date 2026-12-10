@@ -8,6 +8,7 @@ const SaveEventButton = ({ slug, saved, count, onChange, iconOnly = false }) => 
   const { token } = useAuth();
   const navigate = useNavigate();
   const [pressed, setPressed] = useState(Boolean(saved));
+  const [shownCount, setShownCount] = useState(count);
   const [busy, setBusy] = useState(false);
 
   const toggle = async () => {
@@ -22,6 +23,7 @@ const SaveEventButton = ({ slug, saved, count, onChange, iconOnly = false }) => 
     try {
       const result = next ? await saveEventInterest(slug, token) : await removeEventInterest(slug, token);
       setPressed(result.saved);
+      setShownCount(result.count);
       if (onChange) onChange(result);
     } catch (error) {
       setPressed(!next);
@@ -34,7 +36,7 @@ const SaveEventButton = ({ slug, saved, count, onChange, iconOnly = false }) => 
     <button type="button" className="btn-outline inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2" aria-pressed={pressed} disabled={busy} onClick={toggle}>
       <Heart aria-hidden="true" className={`h-4 w-4 ${pressed ? 'fill-current text-red-700' : ''}`} />
       <span className={iconOnly ? 'sr-only' : ''}>{pressed ? 'Saved' : 'Save'}</span>
-      {!iconOnly && count != null && <span className="text-sm">{count} people saved this</span>}
+      {!iconOnly && shownCount != null && <span className="text-sm">{shownCount} people saved this</span>}
     </button>
   );
 };

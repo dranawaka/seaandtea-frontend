@@ -163,7 +163,17 @@ const Shop = () => {
         console.warn('Products API unavailable, using local:', error);
         if (!cancelled) {
           const stored = getProducts();
-          const local = (stored.length ? stored : FALLBACK_PRODUCTS).map((product) => mapProductFromApi(product)).filter(Boolean);
+          let local = (stored.length ? stored : FALLBACK_PRODUCTS).map((product) => mapProductFromApi(product)).filter(Boolean);
+          if (selectedCategory !== 'all') {
+            local = local.filter((product) => product.category === selectedCategory);
+          }
+          if (searchTerm) {
+            const query = searchTerm.toLowerCase();
+            local = local.filter((product) => `${product.title} ${product.description}`.toLowerCase().includes(query));
+          }
+          if (onlyBest) {
+            local = local.filter((product) => product.isBestSeller);
+          }
           setProducts(local);
           setTotalPages(1);
           setTotalElements(local.length);
