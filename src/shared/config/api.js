@@ -741,7 +741,7 @@ export const listPublicGuideTours = async (guideId) => {
  * @param {string[]} [body.excludedItems] - max 30
  * @param {string} [body.meetingPoint] - max 500
  * @param {string} [body.cancellationPolicy] - max 1000
- * @param {string[]} [body.imageUrls] - max 10
+ * @param {string[]} [body.imageUrls] - max 24
  * @param {number} [body.primaryImageIndex] - 0-based, default 0
  * @param {string} token - JWT
  * @returns {Promise<Object>} Created tour (TourResponse)
@@ -766,7 +766,7 @@ export const createTour = async (body, token) => {
   if (Array.isArray(body.excludedItems) && body.excludedItems.length) payload.excludedItems = body.excludedItems.slice(0, 30);
   if (body.meetingPoint != null && String(body.meetingPoint).trim()) payload.meetingPoint = String(body.meetingPoint).trim().slice(0, 500);
   if (body.cancellationPolicy != null && String(body.cancellationPolicy).trim()) payload.cancellationPolicy = String(body.cancellationPolicy).trim().slice(0, 1000);
-  const imageUrls = Array.isArray(body.imageUrls) ? body.imageUrls.filter(Boolean).slice(0, 10) : [];
+  const imageUrls = Array.isArray(body.imageUrls) ? body.imageUrls.filter(Boolean).slice(0, 24) : [];
   if (imageUrls.length) payload.imageUrls = imageUrls;
   if (body.primaryImageIndex != null && imageUrls.length) payload.primaryImageIndex = Math.max(0, Math.min(imageUrls.length - 1, Number(body.primaryImageIndex) || 0));
 

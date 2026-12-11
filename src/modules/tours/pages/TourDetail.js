@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, Star, Calendar as CalendarIcon, Users, Clock, Check, X, Heart, Share2, Languages, ShieldCheck, ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 import { FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
-import { getTourById, getTourReviews, getReviewsRating, submitReview, listBookings, getGuideProfileById, getTourAvailability, createBooking, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
+import { API_CONFIG, buildApiUrl, getTourById, getTourReviews, getReviewsRating, submitReview, listBookings, getGuideProfileById, getTourAvailability, createBooking, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { categoryLabel, destinationSummary, formatDuration, formatLkr, formatUsd, hasListedPrice, splitDestinations } from '../../../shared/data/destinations';
 import { preferSriLankanPhoto } from '../../../shared/utils/imageUtils';
+import ImagePicker from '../../../shared/components/ImagePicker';
 import ItineraryMap, { buildItineraryStops, itineraryUsesWalking } from '../components/ItineraryMap';
+import { MAX_TOUR_PHOTOS, galleryLayout, orderedPhotoUrls } from '../utils/tourPhotos';
 import { absoluteAsset, CANONICAL_HOST, usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { breadcrumbJsonLd } from '../../../shared/seo/google';
 import { SHARE_IMAGE } from '../../../shared/seo/publicPages';
@@ -64,60 +66,77 @@ function Stars({ value, className = 'h-4 w-4' }) {
   );
 }
 
-function PhotoGrid({ images, title }) {
+export function PhotoGrid({ images, title }) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const photos = images.length ? images : [FALLBACK_IMAGE];
+  const layout = galleryLayout(photos);
   const current = photos[Math.min(active, photos.length - 1)];
-  const side = photos.map((src, index) => ({ src, index })).filter((item) => item.index !== active).slice(0, 3);
+  const openAt = (index) => {
+    setActive(index);
+    setOpen(true);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (event) => {
       if (event.key === 'Escape') setOpen(false);
       if (event.key === 'ArrowRight') setActive((index) => (index + 1) % photos.length);
       if (event.key === 'ArrowLeft') setActive((index) => (index - 1 + photos.length) % photos.length);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open, photos.length]);
 
   return (
     <>
-      <div className={`grid gap-2 ${side.length ? 'md:grid-cols-3 md:h-[420px]' : ''}`}>
+      <div className={`grid gap-2 ${layout.side.length ? 'md:h-[440px] md:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]' : ''}`}>
         <button
           type="button"
-          onClick={() => setOpen(true)}
-          className={`relative overflow-hidden rounded-2xl ${side.length ? 'md:col-span-2 h-64 md:h-full' : 'h-72 md:h-[420px]'}`}
+          onClick={() => openAt(0)}
+          aria-label={`View cover photo${photos.length > 1 ? `, 1 of ${photos.length}` : ''}`}
+          className={`relative overflow-hidden rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${layout.side.length ? 'h-64 md:h-full' : 'h-72 md:h-[440px]'}`}
         >
-          <img src={current} alt={title} width={1200} height={800} fetchPriority="high" decoding="async" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }} />
+          <img src={layout.hero} alt={title} width={1200} height={800} fetchpriority="high" decoding="async" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }} />
         </button>
-        {side.length > 0 && (
-          <div className="hidden md:grid grid-rows-3 gap-2">
-            {side.map((item, position) => (
-              <button key={`${item.src}-${item.index}`} type="button" onClick={() => setActive(item.index)} className="relative overflow-hidden rounded-2xl">
-                <img src={item.src} alt="" width={600} height={400} loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }} />
-                {position === side.length - 1 && photos.length > 1 && (
-                  <span className="absolute inset-0 flex items-end justify-end bg-gradient-to-t from-ink/50 to-transparent p-3 text-sm font-bold text-white">
-                    {photos.length} photos
-                  </span>
-                )}
-              </button>
-            ))}
+        {layout.side.length > 0 && (
+          <div className={`grid h-32 gap-2 md:h-full ${layout.side.length > 1 ? 'grid-cols-2 md:grid-cols-1 md:grid-rows-2' : ''}`}>
+            {layout.side.map((src, position) => {
+              const index = position + 1;
+              const showCount = position === layout.side.length - 1 && layout.extra > 0;
+              return (
+                <div key={`${src}-${index}`} className="relative h-full min-h-0 overflow-hidden rounded-2xl">
+                  <button
+                    type="button"
+                    onClick={() => openAt(index)}
+                    aria-label={`View photo ${index + 1} of ${photos.length}`}
+                    className="block h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                  >
+                    <img src={src} alt="" width={600} height={400} loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }} />
+                  </button>
+                  {showCount && (
+                    <button
+                      type="button"
+                      onClick={() => openAt(layout.firstHidden)}
+                      aria-label={`Show ${layout.extra} more ${layout.extra === 1 ? 'photo' : 'photos'}`}
+                      className="absolute bottom-2 right-2 z-10 rounded-lg bg-black/70 px-3 py-1.5 text-sm font-semibold text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:bottom-3 md:right-3"
+                    >
+                      +{layout.extra} {layout.extra === 1 ? 'Photo' : 'Photos'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
-      {photos.length > 1 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto md:hidden">
-          {photos.map((src, index) => (
-            <button key={`${src}-${index}`} type="button" onClick={() => setActive(index)} className={`h-16 w-24 shrink-0 overflow-hidden rounded-xl ring-2 ${index === active ? 'ring-primary-600' : 'ring-transparent'}`}>
-              <img src={src} alt="" width={160} height={96} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-            </button>
-          ))}
-        </div>
-      )}
       {open && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/90 p-4" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/90 p-4" role="dialog" aria-modal="true" aria-label="Tour photos" onClick={() => setOpen(false)}>
           <button type="button" className="absolute right-4 top-4 rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white" onClick={() => setOpen(false)}>Close</button>
           {photos.length > 1 && (
             <button type="button" aria-label="Previous photo" className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-3 text-white" onClick={(event) => { event.stopPropagation(); setActive((index) => (index - 1 + photos.length) % photos.length); }}>
@@ -126,9 +145,12 @@ function PhotoGrid({ images, title }) {
           )}
           <img src={current} alt={title} className="max-h-[80vh] max-w-5xl rounded-2xl object-contain" onClick={(event) => event.stopPropagation()} />
           {photos.length > 1 && (
-            <button type="button" aria-label="Next photo" className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-3 text-white" onClick={(event) => { event.stopPropagation(); setActive((index) => (index + 1) % photos.length); }}>
+            <button type="button" aria-label="Next photo" className="absolute right-16 top-4 rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white md:right-4 md:top-1/2 md:-translate-y-1/2 md:p-3" onClick={(event) => { event.stopPropagation(); setActive((index) => (index + 1) % photos.length); }}>
               <ChevronRight className="h-6 w-6" />
             </button>
+          )}
+          {photos.length > 1 && (
+            <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm font-semibold text-white">{active + 1} / {photos.length}</p>
           )}
         </div>
       )}
@@ -162,6 +184,16 @@ const TourDetail = () => {
   const [completedBookings, setCompletedBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [draftPhotos, setDraftPhotos] = useState(null);
+  const [draftPrimary, setDraftPrimary] = useState(0);
+  const [photoStatus, setPhotoStatus] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const draftRef = useRef(null);
+  const primaryRef = useRef(0);
+  const saveTimer = useRef(null);
+  const saveChain = useRef(Promise.resolve());
+  const saveGeneration = useRef(0);
+  const savePhotosRef = useRef(async () => {});
 
   const normalizeTour = (t) => {
     if (!t) return t;
@@ -197,6 +229,62 @@ const TourDetail = () => {
       notIncluded: Array.isArray(t.excludedItems) ? t.excludedItems : (Array.isArray(t.notIncluded) ? t.notIncluded : [])
     };
   };
+
+  savePhotosRef.current = async (urls, primaryIndex) => {
+    if (!tour?.id || !token) return;
+    const generation = saveGeneration.current;
+    setPhotoError('');
+    setPhotoStatus('Saving photos…');
+    try {
+      const url = buildApiUrl(API_CONFIG.ENDPOINTS.TOURS.UPDATE, { id: tour.id });
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          imageUrls: urls,
+          primaryImageIndex: urls.length ? primaryIndex : 0
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Could not save photos');
+      if (generation !== saveGeneration.current) return;
+      setTour(normalizeTour(data));
+      if ((draftRef.current || []).join('|') === urls.join('|') && primaryRef.current === primaryIndex) {
+        setDraftPhotos(null);
+      }
+      setPhotoStatus('Photos saved');
+      window.setTimeout(() => setPhotoStatus((current) => (current === 'Photos saved' ? '' : current)), 2000);
+    } catch (error) {
+      if (generation !== saveGeneration.current) return;
+      setPhotoStatus('');
+      setPhotoError(error.message || 'Could not save photos');
+    }
+  };
+
+  const queuePhotoSave = (urls, primaryIndex) => {
+    const limited = orderedPhotoUrls(urls);
+    const primary = limited.length ? Math.max(0, Math.min(limited.length - 1, Number(primaryIndex) || 0)) : 0;
+    saveGeneration.current += 1;
+    draftRef.current = limited;
+    primaryRef.current = primary;
+    setDraftPhotos(limited);
+    setDraftPrimary(primary);
+    setPhotoError('');
+    setPhotoStatus('Saving photos…');
+    clearTimeout(saveTimer.current);
+    const generation = saveGeneration.current;
+    saveTimer.current = setTimeout(() => {
+      if (generation !== saveGeneration.current) return;
+      saveChain.current = saveChain.current
+        .catch(() => {})
+        .then(() => savePhotosRef.current(limited, primary));
+    }, 400);
+  };
+
+  useEffect(() => () => clearTimeout(saveTimer.current), []);
 
   const loadTourData = async () => {
     setLoading(true);
@@ -556,8 +644,15 @@ const TourDetail = () => {
 
   const score = Number(ratingSummary?.averageRating ?? tour.rating ?? 0);
   const reviewCount = ratingSummary?.totalCount ?? tour.reviews ?? reviews.length;
-  const photos = tour.images.map((img) => preferSriLankanPhoto(img.imageUrl || img.url)).filter(Boolean);
-  if (photos.length === 0 && tour.image) photos.push(tour.image);
+  const savedPhotos = orderedPhotoUrls(tour.images);
+  const photos = draftPhotos ?? (savedPhotos.length ? savedPhotos : (tour.image ? [tour.image] : []));
+  const editablePhotos = draftPhotos ?? savedPhotos;
+  const ownsTour = Boolean(
+    isAuthenticated && user && (
+      user.role === 'ADMIN'
+      || (guide?.userId != null && String(user.id) === String(guide.userId))
+    )
+  );
   const spoken = languageList(tour.languages);
   const departure = formatClock(tour.departureTime);
   const facts = [
@@ -708,6 +803,28 @@ const TourDetail = () => {
             </div>
             <div className="mt-5">
               <PhotoGrid images={photos} title={tour.title} />
+              {ownsTour && (
+                <section className="mt-4 rounded-2xl border border-primary-100 bg-white p-4">
+                  <h2 className="text-lg font-extrabold text-ink">Photos</h2>
+                  <ImagePicker
+                    label=""
+                    helpText={`Add up to ${MAX_TOUR_PHOTOS} photos. The cover is the large photo. The next two sit beside it, and the rest open from the photo count.`}
+                    value={editablePhotos}
+                    onChange={(urls) => queuePhotoSave(urls, primaryRef.current)}
+                    primaryIndex={draftPhotos ? draftPrimary : 0}
+                    onPrimaryChange={(index) => queuePhotoSave(draftRef.current || savedPhotos, index)}
+                    maxFiles={MAX_TOUR_PHOTOS}
+                    enableUpload
+                    allowUrlInput
+                    tourId={Number(tour.id)}
+                    onTourUpdated={(updated) => {
+                      if (updated?.images) setTour(normalizeTour(updated));
+                    }}
+                  />
+                  {photoStatus && <p className="text-sm font-semibold text-primary-800">{photoStatus}</p>}
+                  {photoError && <p className="text-sm text-red-600">{photoError}</p>}
+                </section>
+              )}
             </div>
           </div>
 

@@ -200,7 +200,7 @@ const GuideTours = () => {
         excludedItems: tourForm.excludes || [],
         meetingPoint: tourForm.meetingPoint || '',
         cancellationPolicy: tourForm.cancellationPolicy || '',
-        imageUrls: (tourForm.imageUrls || []).slice(0, 10),
+        imageUrls: (tourForm.imageUrls || []).slice(0, 24),
         primaryImageIndex: Math.max(0, Math.min((tourForm.imageUrls || []).length - 1, Number(tourForm.primaryImageIndex) || 0))
       };
       
@@ -266,7 +266,7 @@ const GuideTours = () => {
         excludedItems: tourForm.excludes || [],
         meetingPoint: tourForm.meetingPoint || '',
         cancellationPolicy: tourForm.cancellationPolicy || '',
-        imageUrls: (tourForm.imageUrls || []).slice(0, 10),
+        imageUrls: (tourForm.imageUrls || []).slice(0, 24),
         primaryImageIndex: Math.max(0, Math.min((tourForm.imageUrls || []).length - 1, Number(tourForm.primaryImageIndex) || 0))
       };
       
@@ -954,12 +954,12 @@ const TourModal = ({ isOpen, onClose, onSubmit, tourForm, setTourForm, handleInp
             {/* Tour images - upload or paste URLs; set cover image */}
             <ImagePicker
               label="Tour images"
-              helpText="Upload or add image URLs (max 10). Set which image is the cover."
+              helpText="Upload or add image URLs (max 24). Set which image is the cover."
               value={tourForm.imageUrls || []}
               onChange={(urls) => setTourForm(prev => ({ ...prev, imageUrls: urls }))}
               primaryIndex={tourForm.primaryImageIndex}
               onPrimaryChange={(index) => setTourForm(prev => ({ ...prev, primaryImageIndex: index }))}
-              maxFiles={10}
+              maxFiles={24}
               enableUpload={true}
               allowUrlInput={true}
               tourId={editTourId}

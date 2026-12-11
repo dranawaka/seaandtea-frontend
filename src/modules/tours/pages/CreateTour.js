@@ -165,7 +165,7 @@ const CreateTour = () => {
     }
   };
 
-  const maxByField = { languages: 10, highlights: 20, includes: 30, excludes: 30, imageUrls: 10 };
+  const maxByField = { languages: 10, highlights: 20, includes: 30, excludes: 30, imageUrls: 24 };
 
   const handleArrayInputChange = (field, value, action = 'add') => {
     if (action === 'add' && value.trim()) {
@@ -278,7 +278,7 @@ const CreateTour = () => {
       excludedItems: (tourForm.excludes || []).slice(0, 30),
       meetingPoint: (tourForm.meetingPoint || '').trim().slice(0, 500),
       cancellationPolicy: (tourForm.cancellationPolicy || '').trim().slice(0, 1000),
-      imageUrls: (tourForm.imageUrls || []).slice(0, 10),
+      imageUrls: (tourForm.imageUrls || []).slice(0, 24),
       primaryImageIndex: Math.max(0, Math.min((tourForm.imageUrls || []).length - 1, Number(tourForm.primaryImageIndex) || 0))
     };
 
@@ -697,12 +697,12 @@ const CreateTour = () => {
               <div className="space-y-6">
                 <ImagePicker
                   label="Tour images"
-                  helpText="Upload images (after saving) or paste URLs (max 10). Set which image is the cover."
+                  helpText="Upload images (after saving) or paste URLs (max 24). Set which image is the cover."
                   value={tourForm.imageUrls || []}
                   onChange={(urls) => setTourForm(prev => ({ ...prev, imageUrls: urls }))}
                   primaryIndex={tourForm.primaryImageIndex}
                   onPrimaryChange={(index) => setTourForm(prev => ({ ...prev, primaryImageIndex: index }))}
-                  maxFiles={10}
+                  maxFiles={24}
                   enableUpload={true}
                   allowUrlInput={true}
                   tourId={isEditMode && tourId ? Number(tourId) : null}
