@@ -8,7 +8,7 @@ import { FEATURE_TOURS_ENABLED, FEATURE_ENQUIRIES_ENABLED } from '../../../share
 import { absoluteAsset, CANONICAL_HOST, usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { breadcrumbJsonLd } from '../../../shared/seo/google';
 import { SHARE_IMAGE } from '../../../shared/seo/publicPages';
-import { coverPosition } from '../../events/utils/cover';
+import { coverStyle } from '../../events/utils/cover';
 
 const GuideProfileViewer = () => {
   const { id } = useParams();
@@ -266,13 +266,19 @@ const GuideProfileViewer = () => {
             <div className="flex flex-col sm:flex-row items-start gap-6 sm:gap-8">
               <div className="flex-shrink-0">
                 {profilePicture ? (
-                  <img
-                    src={profilePicture}
-                    alt={`${guideDisplayName}`}
-                    className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover ring-2 ring-white shadow-lg"
-                    style={{ objectPosition: coverPosition({ heroFocusX: guideData.imageFocusX, heroFocusY: guideData.imageFocusY }) }}
-                    onError={(e) => { e.target.style.display = 'none'; }}
-                  />
+                  <div className="h-28 w-28 overflow-hidden rounded-2xl ring-2 ring-white shadow-lg sm:h-32 sm:w-32">
+                    <img
+                      src={profilePicture}
+                      alt={`${guideDisplayName}`}
+                      className="h-full w-full object-cover"
+                      style={coverStyle({
+                        imageFocusX: guideData.imageFocusX,
+                        imageFocusY: guideData.imageFocusY,
+                        imageFocusZoom: guideData.imageFocusZoom
+                      })}
+                      onError={(e) => { e.target.style.display = 'none'; }}
+                    />
+                  </div>
                 ) : (
                   <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-primary-600 flex items-center justify-center text-white text-3xl sm:text-4xl font-semibold shadow-lg">
                     {firstName ? firstName.charAt(0) : 'G'}

@@ -6,8 +6,8 @@ import { joinFullName, splitFullName } from '../../../shared/utils/personName';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useAccount } from '../../../shared/context/AccountContext';
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
-import EventCoverEditor from '../../admin/components/EventCoverEditor';
-import { axis } from '../../events/utils/cover';
+import GuideCardPhotoEditor from '../../admin/components/GuideCardPhotoEditor';
+import { axis, zoomAxis } from '../../events/utils/cover';
 import MyTrips from '../components/MyTrips';
 import GuideSetupChecklist from '../../guides/components/GuideSetupChecklist';
 
@@ -173,7 +173,8 @@ const UserProfile = () => {
     licenceNumber: '',
     yearsExperience: '',
     imageFocusX: 50,
-    imageFocusY: 50
+    imageFocusY: 50,
+    imageFocusZoom: 100
   });
   
   const [passwordData, setPasswordData] = useState({
@@ -245,7 +246,8 @@ const UserProfile = () => {
       licenceNumber: data.licenceNumber || '',
       yearsExperience: yearsFromSpecialties(data.specialties),
       imageFocusX: axis(data.imageFocusX),
-      imageFocusY: axis(data.imageFocusY)
+      imageFocusY: axis(data.imageFocusY),
+      imageFocusZoom: zoomAxis(data.imageFocusZoom)
     });
   };
 
@@ -262,7 +264,8 @@ const UserProfile = () => {
     licenceNumber: '',
     yearsExperience: '',
     imageFocusX: 50,
-    imageFocusY: 50
+    imageFocusY: 50,
+    imageFocusZoom: 100
   });
 
   // The exists endpoint already returns the full profile. A failed follow-up request must not look like "no profile".
@@ -560,6 +563,7 @@ const UserProfile = () => {
         isAvailable: guideFormData.isAvailable,
         imageFocusX: axis(guideFormData.imageFocusX),
         imageFocusY: axis(guideFormData.imageFocusY),
+        imageFocusZoom: zoomAxis(guideFormData.imageFocusZoom),
         specialties: guideFormData.specialties.filter(s => s.trim()).map(specialty => ({
           specialty: specialty.trim(),
           yearsExperience,
@@ -758,7 +762,7 @@ const UserProfile = () => {
     // Update the user context with new profile picture
     const updatedUser = { ...user, profilePictureUrl: newImageUrl };
     login(updatedUser, token);
-    setGuideFormData((prev) => ({ ...prev, imageFocusX: 50, imageFocusY: 50 }));
+    setGuideFormData((prev) => ({ ...prev, imageFocusX: 50, imageFocusY: 50, imageFocusZoom: 100 }));
   };
 
   if (!user) {
@@ -1074,18 +1078,20 @@ const UserProfile = () => {
                         </p>
                       )}
                       <div>
-                        <p className="mb-2 text-sm font-medium text-ink/80">Card photo position</p>
-                        <EventCoverEditor
+                        <GuideCardPhotoEditor
                           url={profileData.profilePictureUrl}
                           alt={joinFullName(profileData.firstName, profileData.lastName) || fullName}
+                          name={joinFullName(profileData.firstName, profileData.lastName) || fullName}
+                          badgeLabel={verificationStatus === 'VERIFIED' ? 'Certified Guide' : 'Verification pending'}
+                          dailyRate={guideFormData.dailyRate}
+                          hourlyRate={guideFormData.hourlyRate}
                           focusX={guideFormData.imageFocusX}
                           focusY={guideFormData.imageFocusY}
-                          frameClassName="aspect-[3/2]"
-                          idPrefix="guide-image"
+                          zoom={guideFormData.imageFocusZoom}
+                          idPrefix="my-guide-image"
                           emptyLabel="Upload a photo in the sidebar to position it"
-                          description="Drag the photo, or use the sliders, to choose what stays visible on your guide card. Save this profile to publish the crop."
-                          onChange={(imageFocusX, imageFocusY) => {
-                            setGuideFormData((prev) => ({ ...prev, imageFocusX, imageFocusY }));
+                          onChange={(imageFocusX, imageFocusY, imageFocusZoom) => {
+                            setGuideFormData((prev) => ({ ...prev, imageFocusX, imageFocusY, imageFocusZoom }));
                           }}
                         />
                       </div>

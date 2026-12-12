@@ -4,8 +4,8 @@ import { AlertCircle, CheckCircle, Plus, ShieldCheck, X } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, getGuideForAdmin } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
-import EventCoverEditor from '../components/EventCoverEditor';
-import { axis } from '../../events/utils/cover';
+import GuideCardPhotoEditor from '../components/GuideCardPhotoEditor';
+import { axis, zoomAxis } from '../../events/utils/cover';
 import AdminShell from '../components/AdminShell';
 
 const GUIDE_LANGUAGES = [
@@ -69,7 +69,8 @@ const emptyForm = () => ({
   licenceNumber: '',
   yearsExperience: '',
   imageFocusX: 50,
-  imageFocusY: 50
+  imageFocusY: 50,
+  imageFocusZoom: 100
 });
 
 const formFromGuide = (data) => ({
@@ -85,7 +86,8 @@ const formFromGuide = (data) => ({
   licenceNumber: data.licenceNumber || '',
   yearsExperience: yearsFromSpecialties(data.specialties),
   imageFocusX: axis(data.imageFocusX),
-  imageFocusY: axis(data.imageFocusY)
+  imageFocusY: axis(data.imageFocusY),
+  imageFocusZoom: zoomAxis(data.imageFocusZoom)
 });
 
 const AdminEditGuide = () => {
@@ -201,6 +203,7 @@ const AdminEditGuide = () => {
         isAvailable: form.isAvailable,
         imageFocusX: axis(form.imageFocusX),
         imageFocusY: axis(form.imageFocusY),
+        imageFocusZoom: zoomAxis(form.imageFocusZoom),
         verificationDocuments: Array.isArray(guide?.verificationDocuments) ? guide.verificationDocuments : [],
         specialties: form.specialties.filter((item) => item.trim()).map((specialty) => {
           const existing = (guide?.specialties || []).find((item) => (
@@ -301,7 +304,7 @@ const AdminEditGuide = () => {
                 onImageUpdate={(url) => {
                   const next = url || '';
                   setPictureUrl(next);
-                  setForm((current) => ({ ...current, imageFocusX: 50, imageFocusY: 50 }));
+                  setForm((current) => ({ ...current, imageFocusX: 50, imageFocusY: 50, imageFocusZoom: 100 }));
                   setGuide((current) => (current ? { ...current, profilePictureUrl: next || null } : current));
                 }}
                 guideId={guideId}
@@ -311,19 +314,20 @@ const AdminEditGuide = () => {
               <h3 className="mt-4 text-lg font-semibold text-ink">{name}</h3>
               {guide.userEmail && <p className="mt-1 text-sm text-ink/50">{guide.userEmail}</p>}
               <div className="mt-6 w-full text-left">
-                <p className="mb-2 text-sm font-medium text-ink/80">Card photo position</p>
-                <EventCoverEditor
+                <GuideCardPhotoEditor
                   url={pictureUrl}
                   alt={name}
+                  name={name}
+                  badgeLabel={verified ? 'Certified Guide' : guide.verificationStatus === 'REJECTED' ? 'Not approved' : 'Verification pending'}
+                  dailyRate={form.dailyRate}
+                  hourlyRate={form.hourlyRate}
                   focusX={form.imageFocusX}
                   focusY={form.imageFocusY}
-                  frameClassName="aspect-[3/2]"
+                  zoom={form.imageFocusZoom}
                   idPrefix="guide-image"
                   emptyLabel="Upload a photo to position it"
-                  description="Drag the photo, or use the sliders, to choose what stays visible on the guide card. Save the profile to publish this crop."
-                  onChange={(imageFocusX, imageFocusY) => {
-                    handleChange('imageFocusX', imageFocusX);
-                    handleChange('imageFocusY', imageFocusY);
+                  onChange={(imageFocusX, imageFocusY, imageFocusZoom) => {
+                    setForm((current) => ({ ...current, imageFocusX, imageFocusY, imageFocusZoom }));
                   }}
                 />
               </div>

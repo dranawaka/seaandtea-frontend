@@ -90,8 +90,11 @@ test('admin edits the same guide fields and can change that guide photo', async 
   expect(body.verificationDocuments).toEqual(['https://files.example/id.pdf']);
   expect(body.imageFocusX).toBe(50);
   expect(body.imageFocusY).toBe(50);
-  expect(screen.getByLabelText('Horizontal')).toBeInTheDocument();
-  expect(screen.getByLabelText('Vertical')).toBeInTheDocument();
+  expect(body.imageFocusZoom).toBe(100);
+  expect(screen.getByLabelText('X (%)')).toBeInTheDocument();
+  expect(screen.getByLabelText('Y (%)')).toBeInTheDocument();
+  expect(screen.getByRole('slider', { name: 'Zoom' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reset to center' })).toBeDisabled();
 
   const file = new File(['photo'], 'nimal.png', { type: 'image/png' });
   const input = document.querySelector('input[type="file"]');
