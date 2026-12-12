@@ -4,6 +4,7 @@ import { MapPin, Star, Users, Globe, Filter, Search, Clock, Shield, CheckCircle,
 import { getVerifiedGuidesPaginated } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { PLACEHOLDER_IMAGES, handleImageError } from '../../../shared/utils/imageUtils';
+import { coverPosition } from '../../events/utils/cover';
 import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { PAGES } from '../../../shared/seo/publicPages';
@@ -71,6 +72,8 @@ const Guides = () => {
             name: guide.companyName || personName || 'Guide Name',
             personName: guide.companyName ? personName : '',
             image: profilePicture || PLACEHOLDER_IMAGES.GUIDE,
+            imageFocusX: guide.imageFocusX,
+            imageFocusY: guide.imageFocusY,
             location: guide.address || guide.location || 'Sri Lanka',
             rating: guide.averageRating || 0,
             reviews: guide.totalReviews || 0,
@@ -291,6 +294,7 @@ const Guides = () => {
                   src={guide.image} 
                   alt={guide.name}
                   className="w-full h-64 object-cover"
+                  style={{ objectPosition: coverPosition({ heroFocusX: guide.imageFocusX, heroFocusY: guide.imageFocusY }) }}
                   onError={(e) => handleImageError(e, 'GUIDE')}
                 />
                 ) : (

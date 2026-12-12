@@ -6,6 +6,8 @@ import { joinFullName, splitFullName } from '../../../shared/utils/personName';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useAccount } from '../../../shared/context/AccountContext';
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
+import EventCoverEditor from '../../admin/components/EventCoverEditor';
+import { axis } from '../../events/utils/cover';
 import MyTrips from '../components/MyTrips';
 import GuideSetupChecklist from '../../guides/components/GuideSetupChecklist';
 
@@ -169,7 +171,9 @@ const UserProfile = () => {
     address: '',
     nationalId: '',
     licenceNumber: '',
-    yearsExperience: ''
+    yearsExperience: '',
+    imageFocusX: 50,
+    imageFocusY: 50
   });
   
   const [passwordData, setPasswordData] = useState({
@@ -239,7 +243,9 @@ const UserProfile = () => {
       address: data.address || '',
       nationalId: data.nationalId || '',
       licenceNumber: data.licenceNumber || '',
-      yearsExperience: yearsFromSpecialties(data.specialties)
+      yearsExperience: yearsFromSpecialties(data.specialties),
+      imageFocusX: axis(data.imageFocusX),
+      imageFocusY: axis(data.imageFocusY)
     });
   };
 
@@ -254,7 +260,9 @@ const UserProfile = () => {
     address: '',
     nationalId: '',
     licenceNumber: '',
-    yearsExperience: ''
+    yearsExperience: '',
+    imageFocusX: 50,
+    imageFocusY: 50
   });
 
   // The exists endpoint already returns the full profile. A failed follow-up request must not look like "no profile".
@@ -550,6 +558,8 @@ const UserProfile = () => {
         dailyRate: guideFormData.dailyRate ? parseFloat(guideFormData.dailyRate) : null,
         responseTimeHours: parseInt(guideFormData.responseTimeHours),
         isAvailable: guideFormData.isAvailable,
+        imageFocusX: axis(guideFormData.imageFocusX),
+        imageFocusY: axis(guideFormData.imageFocusY),
         specialties: guideFormData.specialties.filter(s => s.trim()).map(specialty => ({
           specialty: specialty.trim(),
           yearsExperience,
@@ -748,6 +758,7 @@ const UserProfile = () => {
     // Update the user context with new profile picture
     const updatedUser = { ...user, profilePictureUrl: newImageUrl };
     login(updatedUser, token);
+    setGuideFormData((prev) => ({ ...prev, imageFocusX: 50, imageFocusY: 50 }));
   };
 
   if (!user) {
@@ -1062,6 +1073,22 @@ const UserProfile = () => {
                           Your profile is listed after the one-time onboarding fee is confirmed. That fee is paid directly to Sea and Tea, not on this website.
                         </p>
                       )}
+                      <div>
+                        <p className="mb-2 text-sm font-medium text-ink/80">Card photo position</p>
+                        <EventCoverEditor
+                          url={profileData.profilePictureUrl}
+                          alt={joinFullName(profileData.firstName, profileData.lastName) || fullName}
+                          focusX={guideFormData.imageFocusX}
+                          focusY={guideFormData.imageFocusY}
+                          frameClassName="aspect-[3/2]"
+                          idPrefix="guide-image"
+                          emptyLabel="Upload a photo in the sidebar to position it"
+                          description="Drag the photo, or use the sliders, to choose what stays visible on your guide card. Save this profile to publish the crop."
+                          onChange={(imageFocusX, imageFocusY) => {
+                            setGuideFormData((prev) => ({ ...prev, imageFocusX, imageFocusY }));
+                          }}
+                        />
+                      </div>
                       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                         <Field label="Address" error={guideErrors.address} className="md:col-span-2">
                           <input

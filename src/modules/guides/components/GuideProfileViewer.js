@@ -8,6 +8,7 @@ import { FEATURE_TOURS_ENABLED, FEATURE_ENQUIRIES_ENABLED } from '../../../share
 import { absoluteAsset, CANONICAL_HOST, usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { breadcrumbJsonLd } from '../../../shared/seo/google';
 import { SHARE_IMAGE } from '../../../shared/seo/publicPages';
+import { coverPosition } from '../../events/utils/cover';
 
 const GuideProfileViewer = () => {
   const { id } = useParams();
@@ -269,6 +270,7 @@ const GuideProfileViewer = () => {
                     src={profilePicture}
                     alt={`${guideDisplayName}`}
                     className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover ring-2 ring-white shadow-lg"
+                    style={{ objectPosition: coverPosition({ heroFocusX: guideData.imageFocusX, heroFocusY: guideData.imageFocusY }) }}
                     onError={(e) => { e.target.style.display = 'none'; }}
                   />
                 ) : (

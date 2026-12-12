@@ -88,6 +88,10 @@ test('admin edits the same guide fields and can change that guide photo', async 
   ]);
   expect(body.languages).toEqual([{ language: 'English', proficiencyLevel: 'NATIVE' }]);
   expect(body.verificationDocuments).toEqual(['https://files.example/id.pdf']);
+  expect(body.imageFocusX).toBe(50);
+  expect(body.imageFocusY).toBe(50);
+  expect(screen.getByLabelText('Horizontal')).toBeInTheDocument();
+  expect(screen.getByLabelText('Vertical')).toBeInTheDocument();
 
   const file = new File(['photo'], 'nimal.png', { type: 'image/png' });
   const input = document.querySelector('input[type="file"]');
