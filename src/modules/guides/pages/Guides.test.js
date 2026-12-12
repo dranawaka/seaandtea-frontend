@@ -97,6 +97,7 @@ function renderGuides() {
 }
 
 beforeEach(() => {
+  window.scrollTo = jest.fn();
   getVerifiedGuidesPaginated.mockResolvedValue(guides);
   useAuth.mockReturnValue({ user: null, isAuthenticated: false });
 });
@@ -157,4 +158,120 @@ test('a signed-in visitor messages another guide and not their own profile', asy
 
   await userEvent.click(within(kamal).getByRole('button', { name: 'Message' }));
   expect(await screen.findByTestId('where')).toHaveTextContent('/messages/new?providerType=GUIDE&providerId=1');
+});
+
+test('shows each page once and the range of guides on that page', async () => {
+  const roster = Array.from({ length: 11 }, (_, index) => ({
+    id: index + 1,
+    userId: index + 20,
+    userFirstName: 'Guide',
+    userLastName: String(index + 1),
+    address: 'Colombo',
+    isAvailable: true,
+    languages: [],
+    specialties: []
+  }));
+  getVerifiedGuidesPaginated.mockResolvedValue({
+    content: roster,
+    totalPages: 1,
+    totalElements: 11
+  });
+
+  renderGuides();
+
+  expect(await screen.findByText('Showing 1 to 10 of 11 guides')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Guide 1' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Guide 11' })).not.toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Page 1' })).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Page 2' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: /previous/i })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /next/i })).toBeEnabled();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+
+  expect(screen.getByRole('heading', { name: 'Guide 11' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Guide 1' })).not.toBeInTheDocument();
+  expect(screen.getByText('Showing 11 to 11 of 11 guides')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /previous/i })).toBeEnabled();
+  expect(getVerifiedGuidesPaginated).toHaveBeenCalledTimes(1);
+  expect(getVerifiedGuidesPaginated).toHaveBeenCalledWith(0, 50);
+
+  await userEvent.selectOptions(screen.getByLabelText(/page size/i), '20');
+
+  expect(screen.getByText('Showing 1 to 11 of 11 guides')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Guide 11' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Page 2' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /previous/i })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
+});
+
+test('filters the full catalog by search, location, language, specialty, and availability', async () => {
+  const hidden = {
+    id: 19,
+    userId: 63,
+    userFirstName: 'Dhanushka',
+    userLastName: 'Weligamage',
+    address: 'Gampola',
+    bio: 'Hill country driver',
+    isAvailable: true,
+    languages: [{ language: 'Tamil' }],
+    specialties: [{ specialty: 'Train rides' }]
+  };
+  getVerifiedGuidesPaginated.mockImplementation(async (page) => (
+    page === 0
+      ? { content: guides.content, totalPages: 2, totalElements: 4 }
+      : { content: [hidden], totalPages: 2, totalElements: 4 }
+  ));
+
+  renderGuides();
+
+  expect(await screen.findByRole('heading', { name: 'Dhanushka Weligamage' })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Tamil' })).toBeInTheDocument();
+  expect(getVerifiedGuidesPaginated).toHaveBeenCalledWith(1, 50);
+
+  const search = screen.getByRole('textbox', { name: 'Search guides' });
+  await userEvent.type(search, 'gampola{enter}');
+  expect(screen.getByRole('heading', { name: 'Dhanushka Weligamage' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Kamal Deshappriya' })).not.toBeInTheDocument();
+  expect(screen.getByText('Showing 1 to 1 of 1 guide')).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Ja-Ela' })).toBeInTheDocument();
+
+  await userEvent.clear(search);
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Location' }), 'Ja-Ela');
+  await userEvent.click(screen.getByRole('button', { name: /apply filters/i }));
+  expect(screen.getByRole('heading', { name: 'Kamal Deshappriya' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Shehan Croos' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Dhanushka Weligamage' })).not.toBeInTheDocument();
+
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Location' }), '');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'French');
+  await userEvent.click(screen.getByRole('button', { name: /apply filters/i }));
+  expect(screen.getByRole('heading', { name: 'Kamal Deshappriya' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Anjali Fernando' })).not.toBeInTheDocument();
+
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), '');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Specialty' }), 'Train rides');
+  await userEvent.click(screen.getByRole('button', { name: /apply filters/i }));
+  expect(screen.getByRole('heading', { name: 'Dhanushka Weligamage' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Kamal Deshappriya' })).not.toBeInTheDocument();
+
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Specialty' }), '');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Availability' }), 'false');
+  await userEvent.click(screen.getByRole('button', { name: /apply filters/i }));
+  expect(screen.getByRole('heading', { name: 'Shehan Croos' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Kamal Deshappriya' })).not.toBeInTheDocument();
+
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Availability' }), '');
+  await userEvent.type(search, 'zzzz');
+  await userEvent.click(screen.getByRole('button', { name: /apply filters/i }));
+  expect(screen.getByText('No guides found matching your criteria.')).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Tamil' })).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /clear filters/i }));
+  expect(screen.getByRole('heading', { name: 'Dhanushka Weligamage' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Kamal Deshappriya' })).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Search guides' })).toHaveValue('');
 });

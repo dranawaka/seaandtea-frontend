@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Filter, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getVerifiedGuidesPaginated } from '../../../shared/config/api';
@@ -62,6 +62,187 @@ function replyMeta(guide) {
 function nameInitial(name) {
   const letter = (name || 'G').trim().charAt(0).toUpperCase();
   return letter || 'G';
+}
+
+const PAGE_SIZES = [5, 10, 20, 50];
+const CATALOG_PAGE_SIZE = 50;
+const EMPTY_FILTERS = {
+  searchTerm: '',
+  location: '',
+  language: '',
+  specialty: '',
+  availability: ''
+};
+
+function valuesOf(items, key) {
+  return (items || []).map((item) => tagLabel(item, key)).filter(Boolean);
+}
+
+function uniqueSorted(values) {
+  return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+
+function guideMatches(guide, filters) {
+  const term = (filters.searchTerm || '').trim().toLowerCase();
+  if (term) {
+    const haystack = [
+      guide.name,
+      guide.subtitle,
+      guide.location,
+      guide.bio,
+      ...valuesOf(guide.languages, 'language'),
+      ...valuesOf(guide.specialties, 'specialty')
+    ].join(' ').toLowerCase();
+    if (!haystack.includes(term)) return false;
+  }
+  if (filters.location && guide.location !== filters.location) return false;
+  if (filters.language && !valuesOf(guide.languages, 'language').includes(filters.language)) return false;
+  if (filters.specialty && !valuesOf(guide.specialties, 'specialty').includes(filters.specialty)) return false;
+  if (filters.availability === 'true' && !guide.isAvailable) return false;
+  if (filters.availability === 'false' && guide.isAvailable) return false;
+  return true;
+}
+
+function toGuideCard(guide) {
+  const profilePicture = guide.profileImageUrl ||
+    guide.profilePictureUrl ||
+    guide.userProfilePictureUrl ||
+    guide.user?.profilePictureUrl ||
+    guide.user?.profileImageUrl ||
+    guide.imageUrl ||
+    guide.image ||
+    null;
+
+  const personName = (guide.fullName || `${guide.userFirstName || ''} ${guide.userLastName || ''}`).replace(/\s+/g, ' ').trim();
+  const companyName = (guide.companyName || '').trim();
+  const location = guide.address || guide.location || 'Sri Lanka';
+  const name = personName || companyName || 'Guide';
+  const subtitle = [companyName && companyName !== name ? companyName : '', location].filter(Boolean).join(' · ');
+  return {
+    id: guide.id,
+    name,
+    subtitle,
+    image: profilePicture || PLACEHOLDER_IMAGES.GUIDE,
+    imageFocusX: guide.imageFocusX,
+    imageFocusY: guide.imageFocusY,
+    imageFocusZoom: guide.imageFocusZoom,
+    location,
+    tours: guide.totalTours || 0,
+    hourlyRate: guide.hourlyRate ?? null,
+    dailyRate: guide.dailyRate ?? null,
+    languages: Array.isArray(guide.languages) ? guide.languages : [],
+    specialties: Array.isArray(guide.specialties) ? guide.specialties : [],
+    bio: (guide.bio || '').trim(),
+    responseTimeHours: guide.responseTimeHours,
+    createdAt: guide.createdAt || null,
+    isAvailable: Boolean(guide.isAvailable),
+    userId: guide.userId ?? guide.user?.id ?? null
+  };
+}
+
+async function fetchVerifiedCatalog() {
+  const first = await getVerifiedGuidesPaginated(0, CATALOG_PAGE_SIZE);
+  const isPage = first && Array.isArray(first.content);
+  const firstList = isPage ? first.content : (Array.isArray(first) ? first : null);
+  if (!firstList) {
+    throw new Error('Guides response was not a list');
+  }
+  const pageCount = isPage ? Math.max(first.totalPages || 1, 1) : 1;
+  const restPages = pageCount > 1
+    ? await Promise.all(
+      Array.from({ length: pageCount - 1 }, (_, index) => getVerifiedGuidesPaginated(index + 1, CATALOG_PAGE_SIZE))
+    )
+    : [];
+  const rest = restPages.flatMap((page) => (page && Array.isArray(page.content) ? page.content : []));
+  return [...firstList, ...rest].map(toGuideCard);
+}
+
+function visiblePages(currentPage, totalPages, windowSize = 5) {
+  const total = Math.max(0, totalPages);
+  if (total === 0) return [];
+  const count = Math.min(windowSize, total);
+  let start = currentPage - Math.floor((count - 1) / 2);
+  if (start < 0) start = 0;
+  if (start + count > total) start = total - count;
+  return Array.from({ length: count }, (_, index) => start + index);
+}
+
+function GuidePagination({ currentPage, pageSize, totalPages, totalElements, onPageChange, onPageSizeChange }) {
+  if (totalElements <= 0) return null;
+
+  const pageCount = Math.max(totalPages, 1);
+  const start = Math.min(totalElements, currentPage * pageSize + 1);
+  const end = Math.min(totalElements, Math.max(start, currentPage * pageSize + pageSize));
+  const noun = totalElements === 1 ? 'guide' : 'guides';
+  const pages = visiblePages(currentPage, pageCount);
+  const control = 'inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-ink transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-white';
+
+  return (
+    <nav
+      aria-label="Guides pagination"
+      className="mt-8 flex flex-col gap-3 rounded-2xl border border-primary-100 bg-white px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between sm:px-5"
+    >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="flex items-center gap-2 text-sm font-medium text-ink">
+          Showing {start} to {end} of {totalElements} {noun}
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" aria-hidden="true" />
+        </p>
+        <span className="hidden h-5 w-px bg-gray-200 sm:block" aria-hidden="true" />
+        <label htmlFor="guide-page-size" className="flex items-center gap-2 text-sm text-ink/70">
+          Page size:
+          <select
+            id="guide-page-size"
+            value={pageSize}
+            onChange={(event) => onPageSizeChange(parseInt(event.target.value, 10))}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-ink"
+          >
+            {PAGE_SIZES.map((size) => (
+              <option key={size} value={size}>{size}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage <= 0}
+          className={control}
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          Previous
+        </button>
+        {pages.map((pageNum) => {
+          const active = currentPage === pageNum;
+          return (
+            <button
+              key={pageNum}
+              type="button"
+              onClick={() => onPageChange(pageNum)}
+              aria-current={active ? 'page' : undefined}
+              aria-label={`Page ${pageNum + 1}`}
+              className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${
+                active
+                  ? 'border-primary-900 bg-primary-900 text-white'
+                  : 'border-gray-200 bg-white text-ink hover:bg-gray-50'
+              }`}
+            >
+              {pageNum + 1}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage >= pageCount - 1}
+          className={control}
+        >
+          Next
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </nav>
+  );
 }
 
 function GuideCard({ guide, user, isAuthenticated, navigate }) {
@@ -196,109 +377,77 @@ const Guides = () => {
   const [selectedLanguage, setSelectedLanguage] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
   const [selectedAvailability, setSelectedAvailability] = useState('');
-  const [guides, setGuides] = useState([]);
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
+  const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [locations, setLocations] = useState([]);
-  const [languages, setLanguages] = useState([]);
-  const [specialties, setSpecialties] = useState([]);
-  // Pagination state
+  const [reloadToken, setReloadToken] = useState(0);
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
-  const [totalPages, setTotalPages] = useState(0);
-  const [totalElements, setTotalElements] = useState(0);
 
   useEffect(() => {
-    loadGuides();
-    loadFilterOptions();
-  }, [currentPage, pageSize]);
-
-  const loadGuides = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // Use the new paginated endpoint for verified guides
-      const response = await getVerifiedGuidesPaginated(currentPage, pageSize);
-      const isPage = response && Array.isArray(response.content);
-      const guideList = isPage ? response.content : (Array.isArray(response) ? response : null);
-      if (!guideList) {
-        throw new Error('Guides response was not a list');
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const nextCatalog = await fetchVerifiedCatalog();
+        if (!cancelled) setCatalog(nextCatalog);
+      } catch (loadError) {
+        console.error('Error loading guides:', loadError);
+        if (!cancelled) setError('We could not load guides right now. Please try again.');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadToken]);
 
-      setTotalPages(isPage ? (response.totalPages || 0) : 1);
-      setTotalElements(isPage ? (response.totalElements || guideList.length) : guideList.length);
-
-      const transformedGuides = guideList.map(guide => {
-          // Extract profile picture from various possible field names
-          const profilePicture = guide.profileImageUrl || 
-                                guide.profilePictureUrl || 
-                                guide.userProfilePictureUrl ||
-                                guide.user?.profilePictureUrl || 
-                                guide.user?.profileImageUrl ||
-                                guide.imageUrl || 
-                                guide.image ||
-                                null;
-          
-          const personName = (guide.fullName || `${guide.userFirstName || ''} ${guide.userLastName || ''}`).replace(/\s+/g, ' ').trim();
-          const companyName = (guide.companyName || '').trim();
-          const location = guide.address || guide.location || 'Sri Lanka';
-          const name = personName || companyName || 'Guide';
-          const subtitle = [companyName && companyName !== name ? companyName : '', location].filter(Boolean).join(' · ');
-          return {
-            id: guide.id,
-            name,
-            subtitle,
-            image: profilePicture || PLACEHOLDER_IMAGES.GUIDE,
-            imageFocusX: guide.imageFocusX,
-            imageFocusY: guide.imageFocusY,
-            imageFocusZoom: guide.imageFocusZoom,
-            location,
-            tours: guide.totalTours || 0,
-            hourlyRate: guide.hourlyRate ?? null,
-            dailyRate: guide.dailyRate ?? null,
-            languages: Array.isArray(guide.languages) ? guide.languages : [],
-            specialties: Array.isArray(guide.specialties) ? guide.specialties : [],
-            bio: (guide.bio || '').trim(),
-            responseTimeHours: guide.responseTimeHours,
-            createdAt: guide.createdAt || null,
-            isAvailable: Boolean(guide.isAvailable),
-            userId: guide.userId ?? guide.user?.id ?? null
-          };
-        });
-
-      setGuides(transformedGuides);
-    } catch (error) {
-      console.error('Error loading guides:', error);
-      setError('We could not load guides right now. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadFilterOptions = async () => {
-    try {
-      // Load locations, languages, and specialties from the guides data
-      // This will be populated after guides are loaded
-    } catch (error) {
-      console.error('Error loading filter options:', error);
-    }
-  };
+  const locations = useMemo(
+    () => uniqueSorted(catalog.map((guide) => guide.location)),
+    [catalog]
+  );
+  const languages = useMemo(
+    () => uniqueSorted(catalog.flatMap((guide) => valuesOf(guide.languages, 'language'))),
+    [catalog]
+  );
+  const specialties = useMemo(
+    () => uniqueSorted(catalog.flatMap((guide) => valuesOf(guide.specialties, 'specialty'))),
+    [catalog]
+  );
+  const filteredGuides = useMemo(
+    () => catalog.filter((guide) => guideMatches(guide, appliedFilters)),
+    [catalog, appliedFilters]
+  );
+  const totalElements = filteredGuides.length;
+  const totalPages = totalElements === 0 ? 0 : Math.ceil(totalElements / pageSize);
+  const pageIndex = Math.min(currentPage, Math.max(totalPages - 1, 0));
+  const guides = filteredGuides.slice(pageIndex * pageSize, pageIndex * pageSize + pageSize);
 
   const handlePageChange = (newPage) => {
-    setCurrentPage(newPage);
+    const lastPage = Math.max(totalPages, 1) - 1;
+    const nextPage = Math.max(0, Math.min(lastPage, newPage));
+    if (nextPage === currentPage) return;
+    setCurrentPage(nextPage);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handlePageSizeChange = (newSize) => {
     setPageSize(newSize);
-    setCurrentPage(0); // Reset to first page when changing page size
+    setCurrentPage(0);
   };
 
-  const handleSearch = async () => {
-    // Reset pagination when searching
+  const applyFilters = () => {
+    setAppliedFilters({
+      searchTerm,
+      location: selectedLocation,
+      language: selectedLanguage,
+      specialty: selectedSpecialty,
+      availability: selectedAvailability
+    });
     setCurrentPage(0);
-    // Reload guides with current filters
-    await loadGuides();
   };
 
   const clearFilters = () => {
@@ -307,33 +456,11 @@ const Guides = () => {
     setSelectedLanguage('');
     setSelectedSpecialty('');
     setSelectedAvailability('');
-    loadGuides();
+    setAppliedFilters(EMPTY_FILTERS);
+    setCurrentPage(0);
   };
 
-  // Update filter options when guides are loaded
-  useEffect(() => {
-    if (guides.length > 0) {
-      // Extract unique locations
-      const uniqueLocations = [...new Set(guides.map(guide => guide.location))].filter(Boolean);
-      setLocations(uniqueLocations);
-      
-      // Extract unique languages
-      const allLanguages = guides.flatMap(guide => guide.languages);
-      const uniqueLanguages = [...new Set(allLanguages.map(lang => 
-        typeof lang === 'string' ? lang : lang.language
-      ))].filter(Boolean);
-      setLanguages(uniqueLanguages);
-      
-      // Extract unique specialties
-      const allSpecialties = guides.flatMap(guide => guide.specialties);
-      const uniqueSpecialties = [...new Set(allSpecialties.map(spec => 
-        typeof spec === 'string' ? spec : spec.specialty
-      ))].filter(Boolean);
-      setSpecialties(uniqueSpecialties);
-    }
-  }, [guides]);
-
-  if (loading && guides.length === 0) {
+  if (loading && catalog.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50 py-8 flex items-center justify-center">
         <div className="text-center">
@@ -353,7 +480,7 @@ const Guides = () => {
             <p>{error}</p>
           </div>
           <button 
-            onClick={loadGuides}
+            onClick={() => setReloadToken((token) => token + 1)}
             className="btn-primary"
           >
             Try Again
@@ -392,13 +519,18 @@ const Guides = () => {
               <input
                 type="text"
                 placeholder="Search guides..."
+                aria-label="Search guides"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') applyFilters();
+                }}
                 className="input-field pl-10"
               />
             </div>
             
             <select
+              aria-label="Location"
               value={selectedLocation}
               onChange={(e) => setSelectedLocation(e.target.value)}
               className="input-field"
@@ -410,6 +542,7 @@ const Guides = () => {
             </select>
             
             <select
+              aria-label="Language"
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
               className="input-field"
@@ -421,6 +554,7 @@ const Guides = () => {
             </select>
 
             <select
+              aria-label="Specialty"
               value={selectedSpecialty}
               onChange={(e) => setSelectedSpecialty(e.target.value)}
               className="input-field"
@@ -432,6 +566,7 @@ const Guides = () => {
             </select>
 
             <select
+              aria-label="Availability"
               value={selectedAvailability}
               onChange={(e) => setSelectedAvailability(e.target.value)}
               className="input-field"
@@ -441,8 +576,9 @@ const Guides = () => {
               <option value="false">Unavailable Only</option>
             </select>
             
-            <button 
-              onClick={handleSearch}
+            <button
+              type="button"
+              onClick={applyFilters}
               className="btn-primary flex items-center justify-center"
             >
               <Filter className="h-5 w-5 mr-2" />
@@ -450,14 +586,6 @@ const Guides = () => {
             </button>
           </div>
         </div>
-
-        {/* Loading Indicator for Pagination */}
-        {loading && guides.length > 0 && (
-          <div className="text-center py-4">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 mx-auto mb-2"></div>
-            <p className="text-sm text-gray-600">Loading more guides...</p>
-          </div>
-        )}
 
         <div className="grid gap-6 md:grid-cols-2">
           {guides.map((guide) => (
@@ -474,7 +602,8 @@ const Guides = () => {
         {guides.length === 0 && (
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">No guides found matching your criteria.</p>
-            <button 
+            <button
+              type="button"
               onClick={clearFilters}
               className="btn-outline mt-4"
             >
@@ -483,67 +612,14 @@ const Guides = () => {
           </div>
         )}
 
-        {/* Pagination Controls */}
-        {totalPages > 1 && (
-          <div className="mt-8 flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="text-sm text-gray-700">
-                Showing {guides.length} of {totalElements} guides
-              </div>
-              <div className="flex items-center space-x-2">
-                <span className="text-sm text-gray-600">Page size:</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => handlePageSizeChange(parseInt(e.target.value))}
-                  className="border border-gray-300 rounded-md px-2 py-1 text-sm"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={() => handlePageChange(Math.max(0, currentPage - 1))}
-                disabled={currentPage === 0}
-                className="btn-outline px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Previous
-              </button>
-              
-              <div className="flex items-center space-x-1">
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  const pageNum = Math.max(0, Math.min(totalPages - 1, currentPage - 2 + i));
-                  return (
-                    <button
-                      key={pageNum}
-                      onClick={() => handlePageChange(pageNum)}
-                      className={`px-3 py-2 rounded-md text-sm font-medium ${
-                        currentPage === pageNum
-                          ? 'bg-primary-600 text-white'
-                          : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                      }`}
-                    >
-                      {pageNum + 1}
-                    </button>
-                  );
-                })}
-              </div>
-              
-              <button
-                onClick={() => handlePageChange(Math.min(totalPages - 1, currentPage + 1))}
-                disabled={currentPage === totalPages - 1}
-                className="btn-outline px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Next
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        )}
+        <GuidePagination
+          currentPage={pageIndex}
+          pageSize={pageSize}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+        />
       </div>
     </div>
   );
