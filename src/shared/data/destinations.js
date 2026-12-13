@@ -1,5 +1,6 @@
-/** Stored tour prices are USD. LKR on cards uses this display rate. Filters compare the USD price. */
+/** Stored tour prices are USD. LKR and EUR on the wizard are display rates. Filters compare the USD price. */
 export const USD_TO_LKR = 300;
+export const USD_TO_EUR = 0.92;
 
 /** Tours store several places in one comma-separated field. Split them before display or search. */
 export function splitDestinations(value) {

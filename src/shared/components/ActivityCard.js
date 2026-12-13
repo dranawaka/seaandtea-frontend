@@ -62,8 +62,8 @@ const ActivityCard = ({ tour, date, guests, saved = false, onToggleSave }) => {
           <span className="ml-1">({reviews})</span>
         </div>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink/70">
-          {tour.destination && (
-            <span className="inline-flex items-start max-w-full"><MapPin className="h-3.5 w-3.5 mr-1 mt-0.5 shrink-0" /><span className="line-clamp-2">{destinationSummary(tour.destination)}</span></span>
+          {(tour.startStopName || tour.destination) && (
+            <span className="inline-flex items-start max-w-full"><MapPin className="h-3.5 w-3.5 mr-1 mt-0.5 shrink-0" /><span className="line-clamp-2">{tour.startStopName ? (Number(tour.stopCount) > 1 ? `${tour.startStopName} · ${tour.stopCount} stops` : tour.startStopName) : destinationSummary(tour.destination)}</span></span>
           )}
           {(tour.durationHours || tour.duration) && (
             <span className="inline-flex items-center"><Clock className="h-3.5 w-3.5 mr-1" />{formatDuration(tour.durationHours || tour.duration)}</span>

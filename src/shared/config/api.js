@@ -797,6 +797,21 @@ export const createTour = async (body, token) => {
   throw new Error(errMessage);
 };
 
+export const saveTourListing = async (body, token, tourId = null) => {
+  const url = tourId
+    ? buildApiUrl(API_CONFIG.ENDPOINTS.TOURS.UPDATE, { id: tourId })
+    : buildApiUrl(API_CONFIG.ENDPOINTS.TOURS.CREATE);
+  const headers = getDefaultHeaders(true, token);
+  const response = await fetch(url, {
+    method: tourId ? 'PUT' : 'POST',
+    headers,
+    body: JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 201 || response.ok) return data;
+  throw new Error(data.message || data.error || `Could not save the tour (${response.status})`);
+};
+
 // --- Reviews API (v1: booking-based, tour/guide listing and rating) ---
 
 /**

@@ -8,6 +8,8 @@ import { categoryLabel, destinationSummary, formatDuration, formatLkr, formatUsd
 import { preferSriLankanPhoto } from '../../../shared/utils/imageUtils';
 import ImagePicker from '../../../shared/components/ImagePicker';
 import ItineraryMap, { buildItineraryStops, itineraryUsesWalking } from '../components/ItineraryMap';
+import RouteMap from '../create/RouteMap';
+import RouteTimeline from '../create/RouteTimeline';
 import { MAX_TOUR_PHOTOS, galleryLayout, orderedPhotoUrls } from '../utils/tourPhotos';
 import { absoluteAsset, CANONICAL_HOST, usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { breadcrumbJsonLd } from '../../../shared/seo/google';
@@ -655,11 +657,22 @@ const TourDetail = () => {
   );
   const spoken = languageList(tour.languages);
   const departure = formatClock(tour.departureTime);
+  const details = tour.listingDetails || {};
+  const routeStops = Array.isArray(details.routeStops) ? details.routeStops : [];
+  const pinnedRoute = routeStops.some((stop) => stop.lat != null && stop.lng != null);
+  const feeNotes = [
+    details.includeParkPermits ? 'Park permits are included in the base rate.' : null,
+    details.includeTrainTickets ? 'Train tickets are included in the base rate.' : null,
+    details.includeBottledTea ? 'Bottled water and Ceylon tea are included in the base rate.' : null,
+    details.hotelPickupEnabled ? `Hotel pickup is ${details.pickupOffsetMinutes || 45} minutes before the ${departure || 'start'} departure (Asia/Colombo).` : null
+  ].filter(Boolean);
+  const difficultyLabel = { EASY: 'Easy', MODERATE: 'Moderate', STRENUOUS: 'Strenuous' }[details.difficulty];
   const facts = [
     tour.duration ? { icon: Clock, label: 'Duration', value: tour.duration } : null,
     tour.groupSize ? { icon: Users, label: 'Group size', value: `Up to ${tour.groupSize}` } : null,
     spoken ? { icon: Languages, label: 'Live guide', value: spoken } : null,
-    tour.meetingPoint ? { icon: MapPin, label: 'Meeting point', value: tour.meetingPoint } : null,
+    tour.meetingPoint ? { icon: MapPin, label: 'Meeting point', value: routeStops.length > 1 ? `${routeStops[0]?.name || tour.meetingPoint} · ${routeStops.length} stops` : tour.meetingPoint } : null,
+    difficultyLabel ? { icon: Users, label: 'Difficulty', value: difficultyLabel } : null,
     { icon: ShieldCheck, label: 'Cancellation', value: tour.cancellationPolicy },
     departure ? { icon: CalendarIcon, label: 'Departs', value: departure } : null
   ].filter(Boolean);
@@ -849,7 +862,13 @@ const TourDetail = () => {
 
             <section>
               <h2 className="text-2xl font-extrabold text-ink mb-3">About this activity</h2>
+              {details.shortSummary && <p className="mb-3 text-lg font-semibold text-ink">{details.shortSummary}</p>}
               <p className="text-ink/80 text-lg leading-relaxed whitespace-pre-line">{tour.description}</p>
+              {feeNotes.length > 0 && (
+                <ul className="mt-4 space-y-1 text-sm text-ink/80">
+                  {feeNotes.map((note) => <li key={note}>{note}</li>)}
+                </ul>
+              )}
             </section>
 
             {tour.highlights.length > 0 && (
@@ -888,19 +907,39 @@ const TourDetail = () => {
             )}
 
             <section>
-              <h2 className="text-2xl font-extrabold text-ink mb-4">{tour.itinerary.length > 0 ? 'Itinerary' : 'How the day runs'}</h2>
-              <ol className="relative border-l-2 border-primary-100 ml-3 space-y-6">
-                {plan.map((step, index) => (
-                  <li key={`${step.marker}-${step.title}-${index}`} className="pl-6">
-                    <span className="absolute -left-[9px] mt-1 h-4 w-4 rounded-full bg-primary-600 ring-4 ring-sand" />
-                    {step.marker && <p className="text-xs font-bold uppercase tracking-wide text-primary-700">{step.marker}</p>}
-                    <p className="font-bold text-ink">{step.title}</p>
-                    {step.detail && step.detail !== step.title && <p className="text-sm text-ink/70 mt-1 whitespace-pre-line">{step.detail}</p>}
-                  </li>
-                ))}
-              </ol>
-              <ItineraryMap stops={mapStops} walking={walkingRoute} />
+              <h2 className="text-2xl font-extrabold text-ink mb-4">{routeStops.length > 0 ? 'Route' : (tour.itinerary.length > 0 ? 'Itinerary' : 'How the day runs')}</h2>
+              {routeStops.length > 0 ? (
+                <RouteTimeline stops={routeStops} />
+              ) : (
+                <ol className="relative border-l-2 border-primary-100 ml-3 space-y-6">
+                  {plan.map((step, index) => (
+                    <li key={`${step.marker}-${step.title}-${index}`} className="pl-6">
+                      <span className="absolute -left-[9px] mt-1 h-4 w-4 rounded-full bg-primary-600 ring-4 ring-sand" />
+                      {step.marker && <p className="text-xs font-bold uppercase tracking-wide text-primary-700">{step.marker}</p>}
+                      <p className="font-bold text-ink">{step.title}</p>
+                      {step.detail && step.detail !== step.title && <p className="text-sm text-ink/70 mt-1 whitespace-pre-line">{step.detail}</p>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {pinnedRoute ? (
+                <div className="mt-4"><RouteMap stops={routeStops} roundTrip={Boolean(details.roundTrip)} readOnly /></div>
+              ) : (
+                <ItineraryMap stops={mapStops} walking={walkingRoute} />
+              )}
             </section>
+
+            {((Array.isArray(details.whatToBring) && details.whatToBring.length > 0) || details.accessibilityNotes) && (
+              <section>
+                <h2 className="text-2xl font-extrabold text-ink mb-4">What to bring</h2>
+                <ul className="space-y-2">
+                  {(details.whatToBring || []).map((item) => (
+                    <li key={item} className="flex gap-2 text-ink/80"><Check className="h-4 w-4 text-secondary-500 mt-1 shrink-0" />{item}</li>
+                  ))}
+                </ul>
+                {details.accessibilityNotes && <p className="mt-4 text-sm text-ink/70">{details.accessibilityNotes}</p>}
+              </section>
+            )}
 
             {guide && (
               <section>
