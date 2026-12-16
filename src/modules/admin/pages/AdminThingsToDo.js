@@ -5,6 +5,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { adminDeleteThing, adminListThings, adminPendingThings, adminSetThingStatus } from '../../../shared/config/api';
 import { useAsync } from '../../thingstodo/hooks/useAsync';
 import { pretty } from '../../thingstodo/utils/labels';
+import { useDialog } from '../../../shared/context/DialogContext';
 
 const TABS = [
   { id: 'activities', label: 'Activities' },
@@ -26,6 +27,7 @@ function stale(value) {
 }
 
 const AdminThingsToDo = () => {
+  const { confirm, notify } = useDialog();
   const { token } = useAuth();
   const [tab, setTab] = useState('activities');
   const [status, setStatus] = useState('');
@@ -48,8 +50,18 @@ const AdminThingsToDo = () => {
         window.location.assign('/login');
         return;
       }
-      window.alert('That change could not be saved.');
+      notify({ title: 'That change could not be saved', message: 'Please try again.' });
     }
+  };
+
+  const remove = async (row) => {
+    if (!(await confirm({
+      title: `Delete “${row.title}”?`,
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true
+    }))) return;
+    run(() => adminDeleteThing(tab, row.id, token));
   };
 
   return (
@@ -105,7 +117,7 @@ const AdminThingsToDo = () => {
                     <>
                       <button type="button" className="underline" onClick={() => run(() => adminSetThingStatus(tab, row.id, { status: 'PUBLISHED' }, token))}>Publish</button>
                       <button type="button" className="underline" onClick={() => run(() => adminSetThingStatus(tab, row.id, { status: 'ARCHIVED' }, token))}>Archive</button>
-                      <button type="button" className="underline text-red-700" onClick={() => { if (window.confirm('Delete this item?')) run(() => adminDeleteThing(tab, row.id, token)); }}>Delete</button>
+                      <button type="button" className="underline text-red-700" onClick={() => remove(row)}>Delete</button>
                     </>
                   )}
                 </td>

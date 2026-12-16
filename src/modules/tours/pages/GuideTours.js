@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Clock, Copy, Edit3, Eye, MapPin, Pause, Play, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { API_CONFIG, buildApiUrl, getGuideDashboard, logApiCall, saveTourListing } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { useDialog } from '../../../shared/context/DialogContext';
 import { TOUR_CATEGORIES } from '../../../shared/data/destinations';
 import { getTourImageUrl } from '../../../shared/utils/imageUtils';
 import { STATUS_LABELS, TOUR_TEMPLATES, guideGate, routeCardLabel } from '../create/tourListing';
@@ -15,6 +16,7 @@ function listingStatus(tour) {
 }
 
 export default function GuideTours() {
+  const { confirm } = useDialog();
   const navigate = useNavigate();
   const { user, token, isAuthenticated, isLoading: authLoading } = useAuth();
   const [tours, setTours] = useState([]);
@@ -61,7 +63,12 @@ export default function GuideTours() {
   }, [token, user, loadTours]);
 
   const removeTour = async (tourId) => {
-    if (!window.confirm('Delete this tour? It will leave the public site.')) return;
+    if (!(await confirm({
+      title: 'Delete this tour?',
+      message: 'It will leave the public site. This cannot be undone.',
+      confirmLabel: 'Delete tour',
+      danger: true
+    }))) return;
     const url = buildApiUrl(API_CONFIG.ENDPOINTS.TOURS.DELETE, { id: tourId });
     const response = await fetch(url, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     if (!response.ok) {

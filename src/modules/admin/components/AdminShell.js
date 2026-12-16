@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Search,
+  Settings,
   Shield,
   ShieldCheck,
   Users,
@@ -19,7 +20,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { getAdminGuides } from '../../../shared/config/api';
-import { FEATURE_THINGS_TO_DO_ENABLED } from '../../../shared/config/features';
 
 const GROUPS = [
   {
@@ -29,9 +29,7 @@ const GROUPS = [
       { to: '/admin/bookings', label: 'Bookings', icon: BookOpen },
       { to: '/admin/enquiries', label: 'Enquiries', icon: Contact },
       { to: '/admin/reports', label: 'Reports', icon: Flag },
-      ...(FEATURE_THINGS_TO_DO_ENABLED
-        ? [{ to: '/admin/things-to-do', label: 'Things to do', icon: Compass }]
-        : [])
+      { to: '/admin/things-to-do', label: 'Things to do', icon: Compass }
     ]
   },
   {
@@ -47,7 +45,8 @@ const GROUPS = [
     links: [
       { to: '/admin/verification', label: 'Verification', icon: ShieldCheck },
       { to: '/admin/traffic', label: 'Traffic', icon: BarChart3 },
-      { to: '/admin/contact', label: 'Contact', icon: Contact }
+      { to: '/admin/contact', label: 'Contact', icon: Contact },
+      { to: '/admin/settings', label: 'Site Settings', icon: Settings }
     ]
   }
 ];
@@ -64,6 +63,7 @@ const CRUMBS = [
   { test: (path) => path.startsWith('/admin/verification'), label: 'Verification' },
   { test: (path) => path.startsWith('/admin/traffic'), label: 'Traffic' },
   { test: (path) => path.startsWith('/admin/contact'), label: 'Contact' },
+  { test: (path) => path.startsWith('/admin/settings'), label: 'Site Settings' },
   { test: (path) => path.startsWith('/admin/news'), label: 'Articles' },
   { test: (path) => path.startsWith('/admin/product'), label: 'Shop' }
 ];

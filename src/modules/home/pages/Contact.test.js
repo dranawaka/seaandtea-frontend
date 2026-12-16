@@ -6,8 +6,8 @@ jest.mock('../../../shared/config/api', () => ({
   getSiteContact: jest.fn(() => Promise.resolve({ emails: ['info@seaandtea.com'], phones: [], address: '' }))
 }));
 
-jest.mock('../../../shared/config/features', () => ({
-  FEATURE_TOURS_ENABLED: false
+jest.mock('../../../shared/context/FeaturesContext', () => ({
+  useFeatures: () => ({ tours: false, messages: true })
 }));
 
 const { submitContactMessage, getSiteContact } = require('../../../shared/config/api');

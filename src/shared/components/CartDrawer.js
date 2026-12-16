@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useFeatures } from '../context/FeaturesContext';
 import { formatMoney } from '../cart/cartModel';
 
 function CartLine({ item, busy, onQuantity, onRemove }) {
@@ -102,7 +103,9 @@ function CartBody({ onNavigate }) {
 }
 
 const CartDrawer = () => {
-  const { isOpen, closeCart, itemCount } = useCart();
+  const { isOpen: open, closeCart, itemCount } = useCart();
+  const { cart } = useFeatures();
+  const isOpen = open && cart;
 
   useEffect(() => {
     if (!isOpen) return undefined;

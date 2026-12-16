@@ -91,9 +91,16 @@ const STATIC_ROUTES = [
   },
 ];
 
+// Static pages that disappear when an admin switches their feature off
+const ROUTE_FEATURES = [['/tours', 'tours'], ['/agencies', 'agencies'], ['/shop', 'shop'], ['/things-to-do', 'thingsToDo']];
+
+const isRouteOn = (url, features) => ROUTE_FEATURES.every(([prefix, key]) => (
+  features[key] !== false || (url !== prefix && !url.startsWith(`${prefix}/`))
+));
+
 // Function to generate XML sitemap
-export const generateSitemap = (tours = [], guides = []) => {
-  const routes = [...STATIC_ROUTES];
+export const generateSitemap = (tours = [], guides = [], features = {}) => {
+  const routes = STATIC_ROUTES.filter((route) => isRouteOn(route.url, features));
   
   // Add dynamic tour routes
   tours.forEach(tour => {
@@ -152,11 +159,11 @@ ${allSitemaps.map(sitemap => `  <sitemap>
 };
 
 // Function to create and download sitemap
-export const createSitemap = async () => {
+export const createSitemap = async (features = {}) => {
   try {
     // In a real application, you would fetch tours and guides from your API
     // For now, we'll create a basic sitemap with static routes
-    const sitemap = generateSitemap();
+    const sitemap = generateSitemap([], [], features);
     
     // Create a blob and download
     const blob = new Blob([sitemap], { type: 'application/xml' });

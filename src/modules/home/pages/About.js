@@ -1,10 +1,11 @@
 import React from 'react';
 import { Heart, Shield, Target } from 'lucide-react';
-import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { PAGES } from '../../../shared/seo/publicPages';
 
 const About = () => {
+  const features = useFeatures();
   usePageMeta({
     title: PAGES.about.title,
     description: PAGES.about.description,
@@ -194,7 +195,7 @@ const About = () => {
             Join travelers and local experts, and discover the island with the people who live here.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {FEATURE_TOURS_ENABLED && (
+            {features.tours && (
               <a href="/tours" className="inline-flex items-center justify-center rounded-full bg-accent-400 hover:bg-accent-500 text-primary-900 font-semibold text-lg px-8 py-3">
                 Explore tours
               </a>

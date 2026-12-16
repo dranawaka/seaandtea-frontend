@@ -10,6 +10,7 @@ import { thingImage } from '../utils/images';
 import SeasonBar from '../components/SeasonBar';
 import { ErrorState, SkeletonGrid } from '../components/StateBlocks';
 import { useAsync } from '../hooks/useAsync';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { currentMonthColombo, monthName } from '../utils/season';
 import { ACTIVITY_CATEGORIES, categoryBySlug, pretty, tierOf } from '../utils/labels';
 
@@ -240,6 +241,7 @@ function RestaurantHubCard({ restaurant }) {
 }
 
 const ThingsToDoHub = () => {
+  const features = useFeatures();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [where, setWhere] = useState('');
@@ -401,7 +403,7 @@ const ThingsToDoHub = () => {
           )}
         </section>
 
-        <section aria-labelledby="events-heading">
+        {features.events && <section aria-labelledby="events-heading">
           <div className="flex items-end justify-between gap-4">
             <h2 id="events-heading" className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">
               Coming up: cultural festivals & events
@@ -419,7 +421,7 @@ const ThingsToDoHub = () => {
           {summary.data && events.length === 0 && (
             <p className="mt-4 text-sm text-gray-700">No upcoming events are published for this month.</p>
           )}
-        </section>
+        </section>}
 
         <section aria-labelledby="dining-heading">
           <h2 id="dining-heading" className="font-display text-3xl font-medium text-primary-900 sm:text-4xl">

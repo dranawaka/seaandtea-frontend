@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Star, Users, Clock, Waves, Sunset, Camera, Fish, ArrowRight, Shield } from 'lucide-react';
 import { getGuidesBySpecialty } from '../../../shared/data/mockData';
-import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 
 const Seas = () => {
+  const features = useFeatures();
   const [beachGuides, setBeachGuides] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -152,7 +153,7 @@ const Seas = () => {
             <Link to="/guides" className="btn-primary text-lg px-8 py-3">
               Find sea guides
             </Link>
-            {FEATURE_TOURS_ENABLED && (
+            {features.tours && (
               <Link to="/tours" className="btn-outline text-lg px-8 py-3">
                 Browse all tours
               </Link>

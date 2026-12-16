@@ -1,15 +1,18 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 
 const TABS = [
   { href: '/things-to-do/activities', label: 'Activities' },
-  { href: '/events', label: 'Events' },
+  { href: '/events', label: 'Events', feature: 'events' },
   { href: '/things-to-do/restaurants', label: 'Restaurants' }
 ];
 
-const ThingsTabs = () => (
+const ThingsTabs = () => {
+  const features = useFeatures();
+  return (
   <nav aria-label="Things to do" className="mb-6 flex flex-wrap gap-2">
-    {TABS.map((tab) => (
+    {TABS.filter((tab) => !tab.feature || features[tab.feature]).map((tab) => (
       <NavLink
         key={tab.href}
         to={tab.href}
@@ -23,6 +26,7 @@ const ThingsTabs = () => (
       </NavLink>
     ))}
   </nav>
-);
+  );
+};
 
 export default ThingsTabs;

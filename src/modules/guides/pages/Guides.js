@@ -5,7 +5,7 @@ import { getVerifiedGuidesPaginated } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { PLACEHOLDER_IMAGES, handleImageError } from '../../../shared/utils/imageUtils';
 import { coverStyle } from '../../events/utils/cover';
-import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { PAGES } from '../../../shared/seo/publicPages';
 
@@ -115,7 +115,7 @@ function toGuideCard(guide) {
 
   const personName = (guide.fullName || `${guide.userFirstName || ''} ${guide.userLastName || ''}`).replace(/\s+/g, ' ').trim();
   const companyName = (guide.companyName || '').trim();
-  const location = guide.address || guide.location || 'Sri Lanka';
+  const location = guide.area || guide.location || 'Sri Lanka';
   const name = personName || companyName || 'Guide';
   const subtitle = [companyName && companyName !== name ? companyName : '', location].filter(Boolean).join(' · ');
   return {
@@ -246,6 +246,7 @@ function GuidePagination({ currentPage, pageSize, totalPages, totalElements, onP
 }
 
 function GuideCard({ guide, user, isAuthenticated, navigate }) {
+  const features = useFeatures();
   const hasPhoto = Boolean(guide.image) && guide.image !== PLACEHOLDER_IMAGES.GUIDE;
   const photoStyle = coverStyle({
     imageFocusX: guide.imageFocusX,
@@ -257,12 +258,12 @@ function GuideCard({ guide, user, isAuthenticated, navigate }) {
   const extraCount = tags.length - visibleTags.length;
   const price = priceParts(guide);
   const initial = nameInitial(guide.name);
-  const canMessage = Boolean(guide.userId) && user?.id !== guide.userId;
+  const canMessage = features.messages && Boolean(guide.userId) && user?.id !== guide.userId;
 
   const openMessage = () => {
-    navigate(FEATURE_ENQUIRIES_ENABLED
+    navigate(features.enquiries
       ? `/messages/new?providerType=GUIDE&providerId=${guide.id}`
-      : '/messages', FEATURE_ENQUIRIES_ENABLED ? undefined : {
+      : '/messages', features.enquiries ? undefined : {
       state: {
         startConversation: {
           partnerId: guide.userId,

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import ActivityCard from '../../../shared/components/ActivityCard';
+import { leadFromSearch } from '../../guide-chat/guideChat';
 import { DESTINATIONS, TOUR_CATEGORIES } from '../../../shared/data/destinations';
 import { searchTours, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { PAGES } from '../../../shared/seo/publicPages';
 
@@ -16,6 +18,7 @@ const SORTS = [
 ];
 
 const Tours = () => {
+  const features = useFeatures();
   usePageMeta({
     title: PAGES.tours.title,
     description: PAGES.tours.description,
@@ -39,7 +42,8 @@ const Tours = () => {
   const date = searchParams.get('date') || '';
   const guests = searchParams.get('guests') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
-  const operator = searchParams.get('operator') || '';
+  const operator = (features.agencies && searchParams.get('operator')) || '';
+  const lead = leadFromSearch(searchParams, { enquiries: features.enquiries });
 
   useEffect(() => {
     setPage(Number(searchParams.get('page') || 0));
@@ -123,6 +127,19 @@ const Tours = () => {
               {guests ? `${guests} ${Number(guests) === 1 ? 'guest' : 'guests'}` : ''}
             </p>
           )}
+          {lead && (
+            <section className="mt-4 rounded-2xl border border-primary-200 bg-primary-50 p-4" aria-label="Custom trip">
+              <p className="font-semibold text-primary-900">Custom trip: {lead.summary}</p>
+              <p className="mt-1 text-sm text-ink/80">
+                {lead.guideName
+                  ? `${lead.guideName} is a verified guide. The message is ready to send. Payment is arranged directly with them, in USD or LKR.`
+                  : 'Browse verified guides, then message one on Sea & Tea. Payment is arranged directly, in USD or LKR.'}
+              </p>
+              <Link className="btn-primary mt-3 inline-flex min-h-[44px] items-center" to={lead.messageHref}>
+                {lead.guideName ? `Message ${lead.guideName}` : 'Browse verified guides'}
+              </Link>
+            </section>
+          )}
         </div>
         <div className="grid lg:grid-cols-4 gap-8">
           <aside className="card-modern p-5 h-fit space-y-4">
@@ -150,14 +167,14 @@ const Tours = () => {
               </select>
               <p className="mt-1 text-sm text-ink">Compared with the US dollar price stored on each tour.</p>
             </div>
-            <div>
+            {features.agencies && <div>
               <label className="block text-sm font-semibold text-gray-800 mb-1">Operator</label>
               <select className="input-field" value={operator} onChange={(event) => updateParam('operator', event.target.value)}>
                 <option value="">Guides and agencies</option>
                 <option value="guide">Guides</option>
                 <option value="agency">Agencies</option>
               </select>
-            </div>
+            </div>}
             <button type="button" className="text-sm font-semibold text-primary-700" onClick={() => setSearchParams({ ...(date ? { date } : {}), ...(guests ? { guests } : {}) })}>
               Clear filters
             </button>
@@ -165,7 +182,7 @@ const Tours = () => {
           <div className="lg:col-span-3">
             <div className="flex justify-end mb-4">
               <select className="input-field w-auto" value={sort} onChange={(event) => updateParam('sort', event.target.value)} aria-label="Sort tours">
-                {SORTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                {SORTS.filter((item) => features.reviews || item.id !== 'rating').map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
               </select>
             </div>
             {error && <p className="text-red-600 mb-4">{error}</p>}

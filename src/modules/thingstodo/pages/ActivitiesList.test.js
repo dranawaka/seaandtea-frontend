@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { clearCatalogCache } from '../../../shared/config/readCache';
 import ActivitiesList from './ActivitiesList';
 
 function respond(body, status = 200) {
@@ -19,6 +20,7 @@ function renderList() {
 }
 
 beforeEach(() => {
+  clearCatalogCache();
   global.fetch = jest.fn((url) => {
     if (String(url).includes('/destinations')) return respond([]);
     return respond({ content: [], totalElements: 0 });

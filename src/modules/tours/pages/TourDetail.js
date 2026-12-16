@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, Star, Calendar as CalendarIcon, Users, Clock, Check, X, Heart, Share2, Languages, ShieldCheck, ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
-import { FEATURE_SITE_PAYMENTS, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { API_CONFIG, buildApiUrl, getTourById, getTourReviews, getReviewsRating, submitReview, listBookings, getGuideProfileById, getTourAvailability, createBooking, getWishlist, addWishlist, removeWishlist } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { categoryLabel, destinationSummary, formatDuration, formatLkr, formatUsd, hasListedPrice, splitDestinations } from '../../../shared/data/destinations';
@@ -161,6 +161,7 @@ export function PhotoGrid({ images, title }) {
 }
 
 const TourDetail = () => {
+  const features = useFeatures();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -174,6 +175,7 @@ const TourDetail = () => {
   const [availability, setAvailability] = useState([]);
   const [bookingError, setBookingError] = useState('');
   const [booking, setBooking] = useState(false);
+  const [requested, setRequested] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
@@ -216,7 +218,7 @@ const TourDetail = () => {
       location: placeLine || t.meetingPoint || 'Sri Lanka',
       destination: t.destination || t.location || '',
       meetingPoint: t.meetingPoint || '',
-      cancellationPolicy: t.cancellationPolicy || (FEATURE_SITE_PAYMENTS
+      cancellationPolicy: t.cancellationPolicy || (features.payments
         ? 'Free cancellation up to 48 hours before departure'
         : 'Arrange changes with the guide. Sea and Tea does not take payment.'),
       duration: t.durationHours ? formatDuration(t.durationHours) : (t.duration || ''),
@@ -409,11 +411,11 @@ const TourDetail = () => {
   }, [tour?.id]);
 
   useEffect(() => {
-    if (tour?.id) {
+    if (tour?.id && features.reviews) {
       loadReviews();
       loadRatingSummary();
     }
-  }, [tour?.id, loadReviews, loadRatingSummary]);
+  }, [tour?.id, features.reviews, loadReviews, loadRatingSummary]);
 
   const loadCompletedBookingsForReview = useCallback(async () => {
     if (!token || !tour?.id) return;
@@ -436,13 +438,13 @@ const TourDetail = () => {
   }, [token, tour?.id]);
 
   useEffect(() => {
-    if (isAuthenticated && token && tour?.id) {
+    if (isAuthenticated && token && tour?.id && features.reviews) {
       loadCompletedBookingsForReview();
     }
-  }, [isAuthenticated, token, tour?.id, loadCompletedBookingsForReview]);
+  }, [isAuthenticated, token, tour?.id, features.reviews, loadCompletedBookingsForReview]);
 
   const contactGuide = () => {
-    if (!guide?.userId) {
+    if (!guide?.userId || !features.messages) {
       if (guide?.id) navigate(`/guide/${guide.id}`);
       return;
     }
@@ -451,7 +453,7 @@ const TourDetail = () => {
       navigate('/login');
       return;
     }
-    if (FEATURE_ENQUIRIES_ENABLED && guide?.id) {
+    if (features.enquiries && guide?.id) {
       if (!token) {
         sessionStorage.setItem('postLoginPath', `/messages/new?providerType=GUIDE&providerId=${guide.id}`);
         navigate('/login');
@@ -471,8 +473,11 @@ const TourDetail = () => {
     });
   };
 
+  // A tour without a listed price has nothing to charge, so it stays a request to the guide.
+  const payOnline = features.payments && hasListedPrice(tour?.price);
+
   const handleBooking = async () => {
-    if (FEATURE_ENQUIRIES_ENABLED) {
+    if (features.enquiries) {
       if (!token) {
         sessionStorage.setItem('postLoginPath', `/tour/${id}/enquiry`);
         navigate('/login');
@@ -496,9 +501,11 @@ const TourDetail = () => {
       const created = await createBooking({
         tourId: Number(id),
         date: selectedDate,
-        numberOfPeople: participants
+        numberOfPeople: participants,
+        kind: 'BOOKING'
       }, token);
-      navigate(`/checkout/${created.id}`);
+      if (payOnline) navigate(`/checkout/${created.id}`);
+      else setRequested(true);
     } catch (err) {
       setBookingError(err.message || 'Could not book this tour');
     } finally {
@@ -697,21 +704,39 @@ const TourDetail = () => {
   const places = splitDestinations(tour.destination);
   const placeLabel = destinationSummary(tour.destination) || tour.location;
 
-  const bookPanel = !FEATURE_SITE_PAYMENTS ? (
+  const contactLabel = features.messages ? 'Contact guide' : 'Guide contact details';
+  const bookLabel = !selectedDate ? 'Check availability' : payOnline ? 'Book now' : 'Request booking';
+
+  const bookPanel = !features.bookings ? (
     <div id="book-panel" className="card-modern p-5 scroll-mt-24">
       <p className="text-sm text-ink/60">{hasListedPrice(tour.price) ? 'Listed from' : 'Price'}</p>
       <p className="text-3xl font-extrabold text-ink">{hasListedPrice(tour.price) ? formatLkr(tour.price) : 'Price on request'}</p>
       {hasListedPrice(tour.price) && <p className="text-sm text-ink/60 mb-4">{formatUsd(tour.price)} per person, paid to the guide</p>}
       {!hasListedPrice(tour.price) && <p className="text-sm text-ink/60 mb-4">The guide confirms the price directly.</p>}
-      <p className="text-sm text-ink/80">Sea and Tea does not take payment. Register, then message the guide to arrange the trip.</p>
+      <p className="text-sm text-ink/80">Sea and Tea does not take payment. {features.messages ? 'Register, then message the guide to arrange the trip.' : 'Contact the guide to arrange the trip.'}</p>
       <button type="button" onClick={contactGuide} className="btn-primary mt-4 w-full py-3 text-base inline-flex items-center justify-center gap-2">
         <MessageSquare className="h-4 w-4" />
-        Contact guide
+        {contactLabel}
       </button>
+      {features.enquiries && (
+        <button type="button" onClick={handleBooking} className="btn-outline mt-3 w-full py-3 text-base">Ask about this tour</button>
+      )}
+    </div>
+  ) : requested ? (
+    <div id="book-panel" className="card-modern p-5 scroll-mt-24" role="status">
+      <p className="text-xl font-extrabold text-ink">Request sent</p>
+      <p className="mt-2 text-sm text-ink/80">
+        {guide?.name || 'The guide'} will confirm {dateLabel(selectedDate)} for {participants} {participants === 1 ? 'person' : 'people'}. You pay the guide directly.
+      </p>
+      <Link to="/profile" className="btn-primary mt-4 w-full py-3 text-base inline-flex items-center justify-center">My trips</Link>
+      {features.messages && (
+        <button type="button" onClick={contactGuide} className="btn-outline mt-3 w-full py-3 text-base">Message the guide</button>
+      )}
+      <button type="button" onClick={() => { setRequested(false); setSelectedDate(''); }} className="mt-4 w-full text-sm font-semibold text-primary-700 underline">Request another date</button>
     </div>
   ) : (
     <div id="book-panel" className="card-modern p-5 scroll-mt-24">
-      <p className="text-sm text-ink/60">From</p>
+      <p className="text-sm text-ink/60">{hasListedPrice(tour.price) ? 'From' : 'Price'}</p>
       <p className="text-3xl font-extrabold text-ink">{hasListedPrice(tour.price) ? formatLkr(tour.price) : 'Price on request'}</p>
       {hasListedPrice(tour.price) && <p className="text-sm text-ink/60 mb-4">{formatUsd(tour.price)} per person</p>}
       {openDays.length > 0 && (
@@ -761,8 +786,13 @@ const TourDetail = () => {
       )}
       {hasListedPrice(tour.price) && <div className="mt-4 border-t border-primary-100 pt-4 space-y-1 text-sm">
         <div className="flex justify-between"><span className="text-ink/70">{participants} × {formatLkr(tour.price)}</span><span className="font-bold">{formatLkr(calculateTotalPrice())}</span></div>
-        <p className="text-xs text-ink/50">Charged as {formatUsd(calculateTotalPrice())}</p>
+        <p className="text-xs text-ink/50">{payOnline ? 'Charged as ' : ''}{formatUsd(calculateTotalPrice())}</p>
       </div>}
+      {!payOnline && (
+        <p className="mt-4 text-sm text-ink/80">
+          {hasListedPrice(tour.price) ? 'The guide confirms your request. You pay the guide directly.' : 'The guide confirms your request and agrees the price with you. You pay the guide directly.'}
+        </p>
+      )}
       {bookingError && <p className="text-sm text-red-600 mt-3">{bookingError}</p>}
       <button
         type="button"
@@ -770,7 +800,7 @@ const TourDetail = () => {
         disabled={booking || (Boolean(selectedDate) && remainingSpots < 1)}
         className="btn-primary mt-4 w-full py-3 text-base disabled:opacity-50"
       >
-        {booking ? 'Booking…' : selectedDate ? 'Book now' : 'Check availability'}
+        {booking ? 'Sending…' : bookLabel}
       </button>
       <p className="text-center text-sm text-ink/60 mt-3">{tour.cancellationPolicy}</p>
     </div>
@@ -806,11 +836,11 @@ const TourDetail = () => {
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-              <span className="inline-flex items-center gap-1 font-bold text-ink">
+              {features.reviews && <span className="inline-flex items-center gap-1 font-bold text-ink">
                 <Stars value={score} />
                 {score.toFixed(1)}
                 <a href="#reviews" className="font-semibold text-primary-700 underline-offset-2 hover:underline">({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</a>
-              </span>
+              </span>}
               <Link to={`/tours?category=${tour.category}`} className="rounded-full bg-primary-50 px-3 py-1 font-bold text-primary-800">{categoryLabel(tour.category)}</Link>
               <span className="inline-flex items-center text-ink"><MapPin className="h-4 w-4 mr-1" />{placeLabel}</span>
             </div>
@@ -971,7 +1001,7 @@ const TourDetail = () => {
               </section>
             )}
 
-            <section id="reviews">
+            {features.reviews && <section id="reviews">
               <h2 className="text-2xl font-extrabold text-ink mb-4">Reviews</h2>
               {reviewError && <p className="mb-3 text-sm text-red-600">{reviewError}</p>}
               <div className="flex flex-wrap items-end gap-6 mb-6">
@@ -1074,7 +1104,7 @@ const TourDetail = () => {
                   )}
                 </div>
               )}
-            </section>
+            </section>}
           </div>
         </div>
       </div>
@@ -1088,15 +1118,15 @@ const TourDetail = () => {
           type="button"
           className="btn-primary"
           onClick={() => {
-            if (!FEATURE_SITE_PAYMENTS) {
+            if (!features.bookings) {
               contactGuide();
               return;
             }
-            if (selectedDate) handleBooking();
+            if (selectedDate && !requested) handleBooking();
             else document.getElementById('book-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }}
         >
-          {!FEATURE_SITE_PAYMENTS ? 'Contact guide' : selectedDate ? 'Book now' : 'Check availability'}
+          {!features.bookings ? contactLabel : requested ? 'Request sent' : bookLabel}
         </button>
       </div>
     </div>

@@ -8,17 +8,19 @@ import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { useAsync } from '../../../shared/hooks/useAsync';
 import { formatMoney } from '../../../shared/utils/money';
 import { useSiteContact } from '../../../shared/hooks/useSiteContact';
-import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import GuideSetupChecklist from '../components/GuideSetupChecklist';
 import EnquiryInbox from '../../bookings/pages/EnquiryInbox';
 import EnquiryDetail from '../../bookings/pages/EnquiryDetail';
 import {
   getGuideDashboard,
+  bookingActionApi,
   getGuideMeBookings,
   getProviderBooking,
   confirmBooking,
   declineBooking,
   completeBooking,
+  markBookingPaid,
   getGuideCalendar,
   createAvailabilityBlock,
   getGuideEarnings,
@@ -27,6 +29,7 @@ import {
   listMyLicences,
   addMyLicence
 } from '../../../shared/config/api';
+import { useDialog } from '../../../shared/context/DialogContext';
 
 const RECORDS = 'These figures are records of bookings made through Sea & Tea. Payment for tours is arranged directly between you and the traveller.';
 
@@ -61,7 +64,12 @@ function usePrivateTitle(title) {
   usePageMeta({ title, noindex: true });
 }
 
+const STATUS_TEXT = { PENDING: 'Waiting for you', REPLIED: 'In conversation', CONFIRMED: 'Confirmed', DECLINED: 'Declined', CANCELLED: 'Cancelled', COMPLETED: 'Completed' };
+const PAYMENT_TEXT = { PENDING: 'Not paid yet', PAID: 'Paid', REFUNDED: 'Refunded' };
+const priceOf = (row) => (row.totalAmount == null ? 'Price agreed with the traveller' : formatMoney(row.totalAmount, row.currency));
+
 export function GuideDashboardV2() {
+  const features = useFeatures();
   const { token, user } = useAuth();
   const { mode } = useAccount();
   usePrivateTitle('Guide dashboard | Sea & Tea');
@@ -99,29 +107,33 @@ export function GuideDashboardV2() {
           <GuideSetupChecklist user={user} guide={stats.profile} listing={stats.listing} />
         </div>
       )}
-      <div className="mt-4">
+      {(features.enquiries || features.bookings || bookings.data?.length > 0) && <div className="mt-4">
         <Widget title="Needs your attention" loading={bookings.loading} error={bookings.error} onRetry={bookings.reload}
-          empty={!bookings.data?.length ? <p>No requests right now. Travellers can message you from your profile and tours.</p> : null}>
-          <ul>{(bookings.data || []).slice(0, 5).map((row) => <li key={row.id}>{row.tourTitle} · {row.touristFirstName}</li>)}</ul>
+          empty={!bookings.data?.length ? <p>No requests right now.{features.messages ? ' Travellers can message you from your profile and tours.' : ''}</p> : null}>
+          <ul>{(bookings.data || []).slice(0, 5).map((row) => <li key={row.id}><Link className="underline" to={`/guide/bookings/${row.id}`}>{row.tourTitle} · {row.touristFirstName}</Link></li>)}</ul>
         </Widget>
-      </div>
+      </div>}
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <StatTile label="Tours" value={stats.totalTours} />
         <StatTile label="Active tours" value={stats.activeTours} />
         <StatTile label="Bookings" value={stats.totalBookings} />
         <StatTile label="Booked value" value={formatMoney(stats.totalRevenue)} />
-        <StatTile label="Rating" value={stats.averageRating} />
-        <StatTile label="Requests to answer" value={stats.requestsToAnswer} />
+        {features.reviews && <StatTile label="Rating" value={stats.averageRating} />}
+        {(features.enquiries || features.bookings) && <StatTile label="Requests to answer" value={stats.requestsToAnswer} />}
       </div>
     </DashboardShell>
   );
 }
 
 function LegacyGuideBookings() {
+  const features = useFeatures();
   const { token } = useAuth();
   usePrivateTitle('Bookings | Sea & Tea');
   const [tab, setTab] = useState('PENDING');
-  const list = useAsync((signal) => getGuideMeBookings(token, { status: tab }, signal), [token, tab]);
+  const list = useAsync((signal) => getGuideMeBookings(token, {}, signal), [token]);
+  // An enquiry the guide answered before Enquiries went off is still open, so it stays under Requests.
+  const statuses = { PENDING: ['PENDING', 'REPLIED'], CANCELLED: ['CANCELLED', 'DECLINED'] }[tab] || [tab];
+  const rows = (list.data || []).filter((row) => statuses.includes(row.status));
   return (
     <DashboardShell title="Bookings">
       <div className="mb-4 flex flex-wrap gap-2">
@@ -135,12 +147,12 @@ function LegacyGuideBookings() {
         ))}
       </div>
       <Widget loading={list.loading} error={list.error} onRetry={list.reload}
-        empty={!list.data?.length ? <p>{tab === 'PENDING' ? 'No requests right now. Travellers can message you from your profile and tours.' : 'Nothing booked yet.'}</p> : null}>
+        empty={!rows.length ? <p>{tab !== 'PENDING' ? 'Nothing here yet.' : `No requests right now.${features.messages ? ' Travellers can message you from your profile and tours.' : ''}`}</p> : null}>
         <ul className="space-y-3">
-          {(list.data || []).map((row) => (
+          {rows.map((row) => (
             <li key={row.id} className="rounded border p-3">
               <Link className="font-semibold text-gray-900" to={`/guide/bookings/${row.id}`}>{row.tourTitle}</Link>
-              <p className="text-gray-800">{row.bookingDate} · {row.numberOfPeople} people · {row.touristFirstName} · {formatMoney(row.totalAmount, row.currency)}</p>
+              <p className="text-gray-800">{row.bookingDate} · {row.numberOfPeople} people · {row.touristFirstName} · {priceOf(row)}</p>
             </li>
           ))}
         </ul>
@@ -149,30 +161,67 @@ function LegacyGuideBookings() {
   );
 }
 
+// Direct bookings made before Enquiries was switched on have no chat thread, so the enquiry inbox cannot list them.
+function DirectBookings() {
+  const { token } = useAuth();
+  const list = useAsync((signal) => getGuideMeBookings(token, {}, signal), [token]);
+  const rows = (list.data || []).filter((row) => row.enquiry === false);
+  if (!rows.length) return null;
+  return (
+    <section className="mt-6">
+      <h2 className="mb-3 text-xl font-semibold text-gray-900">Direct bookings</h2>
+      <ul className="space-y-3">
+        {rows.map((row) => (
+          <li key={row.id} className="rounded border bg-white p-3">
+            <Link className="font-semibold text-gray-900" to={`/guide/bookings/${row.id}`}>{row.tourTitle}</Link>
+            <p className="text-sm text-gray-800">{row.bookingDate} · {STATUS_TEXT[row.status] || row.status} · {PAYMENT_TEXT[row.paymentStatus] || row.paymentStatus} · {priceOf(row)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function GuideBookings() {
-  return FEATURE_ENQUIRIES_ENABLED ? <EnquiryInbox scope="mine" /> : <LegacyGuideBookings />;
+  const features = useFeatures();
+  return features.enquiries ? <EnquiryInbox scope="mine"><DirectBookings /></EnquiryInbox> : <LegacyGuideBookings />;
 }
 
 function LegacyGuideBookingDetail() {
+  const features = useFeatures();
   const { id } = useParams();
   const { token } = useAuth();
   usePrivateTitle('Booking | Sea & Tea');
   const booking = useAsync((signal) => getProviderBooking(id, token, signal), [id, token]);
+  const { confirm } = useDialog();
   const [note, setNote] = useState('');
+  const [amount, setAmount] = useState('');
   const [message, setMessage] = useState('');
+  const row = booking.data;
+  const unpriced = row?.totalAmount == null;
+  const canRecordPayment = row?.paymentStatus === 'PENDING' && !row.enquiry;
   const run = async (action) => {
+    if (action === 'paid' && !(await confirm({
+      title: 'Mark this booking as paid?',
+      message: `This records ${formatMoney(unpriced ? amount : row.totalAmount, row.currency)} from the traveller. You cannot undo it.`,
+      confirmLabel: 'Mark as paid'
+    }))) return;
+    setMessage('');
     try {
-      if (action === 'confirm') await confirmBooking(id, token);
+      if (action === 'confirm' && row.arrangedState === 'PROPOSED_BY_TRAVELLER') await bookingActionApi(id, 'confirm-arranged', {}, token);
+      else if (action === 'confirm') await confirmBooking(id, token);
       if (action === 'decline') await declineBooking(id, note, token);
       if (action === 'complete') await completeBooking(id, token);
+      if (action === 'paid') await markBookingPaid(id, token, unpriced ? amount : undefined);
       setMessage('Saved');
       booking.reload();
     } catch (error) {
-      setMessage(error.status === 409 ? 'This booking changed' : 'Please try again');
+      setMessage([400, 409].includes(error.status) && error.message ? error.message : 'Please try again');
       booking.reload();
     }
   };
-  const row = booking.data;
+  // An enquiry keeps its own steps after an admin switches Enquiries off.
+  if (row?.enquiry && features.messages) return <EnquiryDetail />;
   return (
     <DashboardShell title="Booking">
       <Widget loading={booking.loading} error={booking.error} onRetry={booking.reload}>
@@ -180,15 +229,41 @@ function LegacyGuideBookingDetail() {
           <div className="space-y-3 text-gray-900">
             <p>{row.tourTitle}</p>
             <p>{row.bookingDate} {row.startTime} · {row.numberOfPeople} people · {row.touristFirstName}</p>
-            <p>{formatMoney(row.totalAmount, row.currency)} · {row.paymentStatus}</p>
+            <p>{priceOf(row)}</p>
+            <p>{STATUS_TEXT[row.status] || row.status} · {PAYMENT_TEXT[row.paymentStatus] || row.paymentStatus}</p>
+            {row.touristEmail && <p><a className="underline" href={`mailto:${row.touristEmail}`}>{row.touristEmail}</a></p>}
             <p>{row.specialRequests}</p>
-            <label className="block text-sm" htmlFor="decline-reason">Decline reason</label>
-            <textarea id="decline-reason" className="input-field w-full" value={note} onChange={(event) => setNote(event.target.value)} />
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-primary min-h-[44px]" onClick={() => run('confirm')}>Confirm</button>
-              <button type="button" className="btn-outline min-h-[44px]" onClick={() => run('decline')}>Decline</button>
-              <button type="button" className="btn-outline min-h-[44px]" onClick={() => run('complete')}>Mark completed</button>
-            </div>
+            {row.enquiry && row.status !== 'CANCELLED' && row.arrangedState === 'PROPOSED_BY_PROVIDER' && <p>Waiting for the traveller to confirm.</p>}
+            {row.enquiry && row.status !== 'CANCELLED' && row.arrangedState === 'PROPOSED_BY_TRAVELLER' && <p>The traveller says you arranged this trip. Confirm if that is right.</p>}
+            {['PENDING', 'REPLIED'].includes(row.status) && (
+              <>
+                <label className="block text-sm" htmlFor="decline-reason">Reason, if you decline</label>
+                <textarea id="decline-reason" className="input-field w-full" value={note} onChange={(event) => setNote(event.target.value)} />
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn-primary min-h-[44px]" onClick={() => run('confirm')}>Confirm</button>
+                  <button type="button" className="btn-outline min-h-[44px]" disabled={!note.trim()} onClick={() => run('decline')}>Decline</button>
+                </div>
+              </>
+            )}
+            {(row.status === 'CONFIRMED' || row.status === 'COMPLETED') && canRecordPayment && unpriced && (
+              <div>
+                <label className="block text-sm" htmlFor="paid-amount">Total the traveller paid, in {row.currency}</label>
+                <input id="paid-amount" type="number" min="0.01" step="0.01" inputMode="decimal" className="input-field mt-1 max-w-xs" value={amount} onChange={(event) => setAmount(event.target.value)} />
+              </div>
+            )}
+            {(row.status === 'CONFIRMED' || row.status === 'COMPLETED') && (
+              <div className="flex flex-wrap gap-2">
+                {row.status === 'CONFIRMED' && (
+                  <button type="button" className="btn-primary min-h-[44px]" onClick={() => run('complete')}>Mark completed</button>
+                )}
+                {canRecordPayment && (
+                  <button type="button" className="btn-outline min-h-[44px] disabled:opacity-50" disabled={unpriced && !(Number(amount) > 0)} onClick={() => run('paid')}>Mark as paid</button>
+                )}
+              </div>
+            )}
+            {(row.status === 'CONFIRMED' || row.status === 'COMPLETED') && canRecordPayment && (
+              <p className="text-sm text-gray-700">Mark as paid once the traveller has paid you by cash, bank transfer, or another way. You cannot undo it.</p>
+            )}
             {message && <p role="status">{message}</p>}
           </div>
         )}
@@ -198,7 +273,8 @@ function LegacyGuideBookingDetail() {
 }
 
 export function GuideBookingDetail() {
-  return FEATURE_ENQUIRIES_ENABLED ? <EnquiryDetail /> : <LegacyGuideBookingDetail />;
+  const features = useFeatures();
+  return features.enquiries ? <EnquiryDetail fallback={<LegacyGuideBookingDetail />} /> : <LegacyGuideBookingDetail />;
 }
 
 export function GuideCalendar() {
@@ -234,7 +310,7 @@ export function GuideEarnings() {
     <DashboardShell title="Earnings">
       <p className="mb-4 text-gray-900">{RECORDS}</p>
       <Widget loading={earnings.loading} error={earnings.error} onRetry={earnings.reload}
-        empty={!rows.length ? <p>Nothing recorded yet. Confirmed bookings show up here with your share.</p> : null}>
+        empty={!rows.length ? <p>Nothing recorded yet. Confirmed bookings show up here with your share. A booking without a price shows up once you mark it as paid.</p> : null}>
         <p>Booked value {formatMoney(earnings.data?.bookedValue)} · Your share {formatMoney(earnings.data?.yourShare)}</p>
         {!can('agency.earnings.totals') && <p className="mt-2 text-sm text-gray-700">Your share only.</p>}
         <table className="mt-4 w-full text-left text-sm">

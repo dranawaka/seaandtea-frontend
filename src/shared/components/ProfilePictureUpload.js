@@ -99,14 +99,6 @@ const ProfilePictureUpload = ({
         throw new Error('Authentication required');
       }
 
-      console.log('Uploading profile picture:', { 
-        url, 
-        fileSize: file.size, 
-        fileType: file.type, 
-        userRole, 
-        endpoint 
-      });
-
       const response = await fetch(url, {
         method: 'POST',
         headers: {

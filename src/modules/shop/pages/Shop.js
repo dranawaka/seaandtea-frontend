@@ -3,6 +3,7 @@ import { Check, Heart, Plus, Search, SlidersHorizontal, Star, Truck, ShieldCheck
 import { FALLBACK_PRODUCTS, fetchProductsPaginatedFromApi, getProducts, mapProductFromApi } from '../data/shopProducts';
 import { getBestSellersApi } from '../../../shared/config/api';
 import { useCart } from '../../../shared/context/CartContext';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { formatMoney } from '../../../shared/cart/cartModel';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { PAGES } from '../../../shared/seo/publicPages';
@@ -96,6 +97,7 @@ const Shop = () => {
     image: PAGES.shop.image
   });
   const { addProduct } = useCart();
+  const features = useFeatures();
   const catalogRef = useRef(null);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -437,7 +439,7 @@ const Shop = () => {
                       </p>
                       {discount ? <p className="text-xs font-semibold text-[#0e6b62]">{discount}% OFF</p> : null}
                     </div>
-                    <button
+                    {features.cart && <button
                       type="button"
                       disabled={product.inStock === false}
                       aria-label={addedId === product.id ? `Added ${product.title}` : `Add ${product.title} to cart`}
@@ -446,7 +448,7 @@ const Shop = () => {
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {addedId === product.id ? 'Added' : 'Add'}
-                    </button>
+                    </button>}
                   </div>
                 </article>
               );

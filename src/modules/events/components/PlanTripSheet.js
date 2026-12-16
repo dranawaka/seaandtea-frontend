@@ -1,11 +1,12 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { apiRequest, createBooking, getEventTours, openThreadApi } from '../../../shared/config/api';
 import { addDays, formatEventRange } from '../utils/dates';
 
 const PlanTripSheet = ({ event, occurrence, open, onClose }) => {
+  const features = useFeatures();
   const { token, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const titleId = useId();
@@ -58,7 +59,7 @@ const PlanTripSheet = ({ event, occurrence, open, onClose }) => {
   const submit = async (formEvent) => {
     formEvent.preventDefault();
     setError('');
-    if (!FEATURE_ENQUIRIES_ENABLED) {
+    if (!features.enquiries) {
       navigate(`/guides?destination=${encodeURIComponent(destination)}`);
       return;
     }
@@ -67,6 +68,7 @@ const PlanTripSheet = ({ event, occurrence, open, onClose }) => {
         const tourId = Number(choice.slice(5));
         const booking = await createBooking({
           tourId,
+          kind: 'ENQUIRY',
           date: arrive,
           numberOfPeople: Number(adults) + Number(children),
           adults: Number(adults),
@@ -102,16 +104,16 @@ const PlanTripSheet = ({ event, occurrence, open, onClose }) => {
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 text-gray-900 dark:bg-primary-900 dark:text-gray-100 lg:max-w-lg lg:rounded-2xl">
         <h2 id={titleId} className="font-display text-2xl">Plan a trip around this event</h2>
         <button type="button" className="btn-outline mt-3 min-h-[44px]" onClick={onClose}>Close</button>
-        {!isAuthenticated && (
+        {!isAuthenticated && features.enquiries && (
           <div className="mt-4">
             <p>Sign in to message a guide</p>
             <button type="button" className="btn-primary mt-3 min-h-[44px]" onClick={signIn}>Sign in to message a guide</button>
           </div>
         )}
-        {isAuthenticated && !FEATURE_ENQUIRIES_ENABLED && (
-          <Link className="btn-primary mt-4 inline-flex min-h-[44px] items-center" to={`/guides?destination=${encodeURIComponent(destination)}`}>Message a guide</Link>
+        {!features.enquiries && (
+          <Link className="btn-primary mt-4 inline-flex min-h-[44px] items-center" to={`/guides?destination=${encodeURIComponent(destination)}`}>{features.messages ? 'Message a guide' : 'Find a guide'}</Link>
         )}
-        {isAuthenticated && FEATURE_ENQUIRIES_ENABLED && (
+        {isAuthenticated && features.enquiries && (
           <form className="mt-4 space-y-3" onSubmit={submit}>
             <fieldset>
               <legend className="font-semibold">Choose</legend>

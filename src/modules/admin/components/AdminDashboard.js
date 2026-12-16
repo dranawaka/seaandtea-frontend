@@ -6,6 +6,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { fetchProductsFromApi } from '../../shop/data/shopProducts';
 import AdminShell from './AdminShell';
 import GuideApprovalQueue from './GuideApprovalQueue';
+import { useDialog } from '../../../shared/context/DialogContext';
 
 const panelClass = 'rounded-2xl border border-gray-200 bg-white shadow-sm';
 const darkButtonClass = 'inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800';
@@ -50,6 +51,7 @@ function StatCard({ to, icon: Icon, iconClass, label, value, hint, hintClass, ba
 }
 
 const AdminDashboard = () => {
+  const { confirm } = useDialog();
   const { user, token } = useAuth();
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
@@ -105,7 +107,7 @@ const AdminDashboard = () => {
     setProductsLoading(true);
     setError(null);
     try {
-      const fromApi = await fetchProductsFromApi();
+      const fromApi = await fetchProductsFromApi(token);
       setAllProducts(Array.isArray(fromApi) ? fromApi : []);
     } catch (err) {
       console.warn('Products API unavailable:', err);
@@ -118,7 +120,12 @@ const AdminDashboard = () => {
 
   // Delete product (admin) via API or local
   const deleteProduct = async (productId) => {
-    if (!window.confirm('Remove this product from the shop? This cannot be undone.')) return;
+    if (!(await confirm({
+      title: 'Remove this product?',
+      message: 'It will disappear from the shop. This cannot be undone.',
+      confirmLabel: 'Remove product',
+      danger: true
+    }))) return;
     try {
       if (token) {
         await deleteProductApi(productId, token);
@@ -160,7 +167,12 @@ const AdminDashboard = () => {
 
   // Delete news post (admin)
   const deleteNewsPost = async (postId) => {
-    if (!window.confirm('Permanently delete this post and all its likes and comments? This cannot be undone.')) return;
+    if (!(await confirm({
+      title: 'Delete this article?',
+      message: 'Its likes and comments will be deleted too. This cannot be undone.',
+      confirmLabel: 'Delete article',
+      danger: true
+    }))) return;
     try {
       setDeletingNewsId(postId);
       setError(null);
@@ -226,7 +238,12 @@ const AdminDashboard = () => {
   };
 
   const deleteSliderImage = async (id) => {
-    if (!window.confirm('Remove this image from the homepage slider?')) return;
+    if (!(await confirm({
+      title: 'Remove this image?',
+      message: 'It will disappear from the home page slider.',
+      confirmLabel: 'Remove image',
+      danger: true
+    }))) return;
     try {
       setDeletingSliderId(id);
       setError(null);

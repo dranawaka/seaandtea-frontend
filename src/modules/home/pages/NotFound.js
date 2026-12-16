@@ -2,8 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { SHARE_IMAGE } from '../../../shared/seo/publicPages';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 
 const NotFound = () => {
+  const features = useFeatures();
   usePageMeta({
     title: 'Page not found | Sea & Tea',
     description: 'This page does not exist on Sea & Tea.',
@@ -21,9 +23,9 @@ const NotFound = () => {
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link to="/" className="btn-primary">Home</Link>
-          <Link to="/tours" className="btn-outline">Experiences</Link>
+          {features.tours && <Link to="/tours" className="btn-outline">Experiences</Link>}
           <Link to="/guides" className="btn-outline">Guides</Link>
-          <Link to="/shop" className="btn-outline">Shop</Link>
+          {features.shop && <Link to="/shop" className="btn-outline">Shop</Link>}
         </div>
       </div>
     </div>

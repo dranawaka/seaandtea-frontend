@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import OptimizedImage from '../../../shared/components/OptimizedImage';
 import { getDestinationBundle } from '../../../shared/config/api';
 import { placeImage } from '../../../shared/data/destinations';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import ActivityThingCard from '../components/ActivityThingCard';
 import EventCard from '../components/EventCard';
@@ -11,6 +12,7 @@ import { EmptyState, ErrorState, SkeletonGrid } from '../components/StateBlocks'
 import { useAsync } from '../hooks/useAsync';
 
 const ThingsInDestination = () => {
+  const features = useFeatures();
   const { destinationSlug } = useParams();
   const { data, loading, error, reload } = useAsync((signal) => getDestinationBundle(destinationSlug, signal), [destinationSlug]);
   const missing = !loading && !error && !data;
@@ -51,10 +53,10 @@ const ThingsInDestination = () => {
           </div>
         ) : <EmptyState title="No activities in this place yet" />}
       </section>
-      <section>
+      {features.events && <section>
         <h2 className="mb-4 text-2xl font-semibold">Events</h2>
         {data.events?.length ? <div className="space-y-4">{data.events.map((item) => <EventCard key={item.slug} event={item} />)}</div> : <EmptyState title="No upcoming confirmed events. Typical-month festivals appear when they are published." />}
-      </section>
+      </section>}
       <section>
         <h2 className="mb-4 text-2xl font-semibold">Restaurants</h2>
         {data.restaurants?.length ? (

@@ -6,7 +6,7 @@ import DashboardShell, { Widget } from '../../../shared/components/dashboard/Das
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { useAsync } from '../../../shared/hooks/useAsync';
 import { EmptyState } from '../../../shared/components/StateBlocks';
-import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import EnquiryInbox from '../../bookings/pages/EnquiryInbox';
 import { DISCLAIMER } from '../../bookings/utils/policy';
 import {
@@ -166,12 +166,13 @@ export function AgencyBookings() {
   const bookings = useAsync((signal) => (agency.data?.id ? getAgencyBookings(agency.data.id, token, signal) : Promise.resolve([])), [agency.data?.id, token]);
   usePageMeta({ title: 'Agency bookings | Sea & Tea', noindex: true });
   const rows = bookings.data || [];
-  const unassigned = rows.filter((row) => !row.assignmentStatus || row.assignmentStatus === 'UNASSIGNED');
+  const unassigned = rows.filter((row) => !row.assignmentStatus || ['UNASSIGNED', 'DECLINED', 'NEEDS_REASSIGNMENT'].includes(row.assignmentStatus));
   return (
     <DashboardShell title="Agency bookings">
       <Widget loading={bookings.loading} error={bookings.error} onRetry={bookings.reload}
-        empty={!rows.length || !unassigned.length ? <EmptyState title="All bookings have a guide." /> : null}>
-        <ul>{unassigned.map((row) => <li key={row.id}>{row.tourTitle} · {row.status}</li>)}</ul>
+        empty={!rows.length ? <EmptyState title="No bookings yet." /> : null}>
+        <p className="mb-3 text-gray-800">{unassigned.length ? `${unassigned.length} without a guide` : 'All bookings have a guide.'}</p>
+        <ul>{[...unassigned, ...rows.filter((row) => !unassigned.includes(row))].map((row) => <li key={row.id}><Link className="underline" to={`/guide/bookings/${row.id}`}>{row.tourTitle} · {row.status}</Link></li>)}</ul>
       </Widget>
     </DashboardShell>
   );
@@ -203,9 +204,10 @@ function LegacyAgencyInbox() {
 }
 
 export function AgencyInbox() {
+  const features = useFeatures();
   const { token } = useAuth();
   const agency = useAsync((signal) => getMyAgency(token, signal), [token]);
-  if (!FEATURE_ENQUIRIES_ENABLED) return <LegacyAgencyInbox />;
+  if (!features.enquiries) return <LegacyAgencyInbox />;
   return <EnquiryInbox scope="agency" agencyId={agency.data?.id} />;
 }
 
@@ -240,6 +242,7 @@ export function AgenciesDirectory() {
 }
 
 export function AgencyPublicPage() {
+  const features = useFeatures();
   const { slug } = useParams();
   const agency = useAsync((signal) => getPublicAgency(slug, signal), [slug]);
   const missing = !agency.loading && !agency.data;
@@ -258,10 +261,10 @@ export function AgencyPublicPage() {
       {agency.data.verifiedAt && <p>SLTDA-registered agency · Verified by Sea & Tea</p>}
       <p className="mt-4">{agency.data.description}</p>
       <div className="mt-6 flex gap-3">
-        <Link className="btn-primary min-h-[44px] inline-flex items-center" to="/tours">View tours</Link>
-        <Link className="btn-outline min-h-[44px] inline-flex items-center" to={FEATURE_ENQUIRIES_ENABLED ? `/messages/new?providerType=AGENCY&providerId=${agency.data.id}` : '/messages'}>Message the agency</Link>
+        {features.tours && <Link className="btn-primary min-h-[44px] inline-flex items-center" to="/tours">View tours</Link>}
+        {features.messages && <Link className="btn-outline min-h-[44px] inline-flex items-center" to={features.enquiries ? `/messages/new?providerType=AGENCY&providerId=${agency.data.id}` : '/messages'}>Message the agency</Link>}
       </div>
-      {!agency.data.tours?.length && <p className="mt-6">This agency hasn't published tours yet. Send them a message.</p>}
+      {!agency.data.tours?.length && <p className="mt-6">This agency hasn't published tours yet.</p>}
     </article>
   );
 }

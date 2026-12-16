@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { buildApiUrl, API_CONFIG } from '../config/api';
 
 const AuthContext = createContext();
 
@@ -62,6 +63,14 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    // Ends the session on the server too, so a copied token stops working.
+    const current = token || localStorage.getItem('authToken');
+    if (current) {
+      fetch(buildApiUrl(API_CONFIG.ENDPOINTS.AUTH.LOGOUT), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${current}` }
+      }).catch(() => {});
+    }
     setUser(null);
     setToken(null);
     setIsAuthenticated(false);

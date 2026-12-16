@@ -4,6 +4,7 @@ import { User, MapPin, Lock, ShieldCheck, Settings, ChevronDown, Plus, X, AlertC
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
 import { joinFullName, splitFullName } from '../../../shared/utils/personName';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { useAccount } from '../../../shared/context/AccountContext';
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
 import GuideCardPhotoEditor from '../../admin/components/GuideCardPhotoEditor';
@@ -125,6 +126,7 @@ function IconField({ icon: Icon, trailing, children }) {
 }
 
 const UserProfile = () => {
+  const features = useFeatures();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, token, login, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -484,8 +486,6 @@ const UserProfile = () => {
         dateOfBirth: profileData.dateOfBirth || null
       };
       
-      console.log(`🚀 Updating user profile: ${url}`, profileUpdateData);
-      
       const response = await fetch(url, {
         method: 'PUT',
         headers: {
@@ -496,7 +496,7 @@ const UserProfile = () => {
       });
 
       // Log the API call
-      logApiCall('PUT', url, profileUpdateData, response);
+      logApiCall('PUT', url, null, response);
 
       const data = await response.json();
 
@@ -668,8 +668,6 @@ const UserProfile = () => {
         newPassword: passwordData.newPassword
       };
       
-      console.log(`🚀 Changing password: ${url}`, { ...passwordUpdateData, newPassword: '[HIDDEN]' });
-      
       const response = await fetch(url, {
         method: 'PUT',
         headers: {
@@ -680,15 +678,19 @@ const UserProfile = () => {
       });
 
       // Log the API call
-      logApiCall('PUT', url, { ...passwordUpdateData, newPassword: '[HIDDEN]' }, response);
+      logApiCall('PUT', url, null, response);
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(data.message || 'Failed to change password');
       }
+      // Other devices are signed out. Keep this one signed in with the new token.
+      if (data.accessToken) {
+        login(user, data.accessToken);
+      }
 
-      setMessage({ type: 'success', text: 'Password changed successfully!' });
+      setMessage({ type: 'success', text: 'Password changed. Other devices are signed out.' });
       setSavedAt(new Date());
       setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       
@@ -940,12 +942,12 @@ const UserProfile = () => {
                 <Clock className="h-4 w-4 shrink-0 text-primary-600" />
                 Trips are arranged directly with your local guide.
               </div>
-              <Link to="/guides" className="btn-primary mt-4 inline-flex text-sm">Message a Guide</Link>
-              <p className="mt-4 border-t border-primary-100 pt-4 text-sm text-ink/60">
+              <Link to="/guides" className="btn-primary mt-4 inline-flex text-sm">{features.messages ? 'Message a Guide' : 'Find a Guide'}</Link>
+              {features.tours && <p className="mt-4 border-t border-primary-100 pt-4 text-sm text-ink/60">
                 Need assistance?{' '}
                 <Link to="/tours" className="font-medium text-primary-800 hover:text-primary-900">Browse recommended experiences</Link>
                 {' '}or connect with operators.
-              </p>
+              </p>}
             </section>
             )}
             <section id="personal" className="rounded-2xl border border-primary-100 bg-white shadow-card">

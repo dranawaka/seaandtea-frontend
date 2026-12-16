@@ -5,6 +5,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { addWishlist, getWishlist, removeWishlist } from '../../../shared/config/api';
 import { getActivityTours, getEventTours, getRestaurantTours } from '../../../shared/config/api';
 import { useAsync } from '../hooks/useAsync';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 
 const loaders = {
   activities: getActivityTours,
@@ -13,23 +14,24 @@ const loaders = {
 };
 
 const DoThisWithAGuide = ({ kind, slug, destinationName, tourCategory, onMessage }) => {
+  const features = useFeatures();
   const { token } = useAuth();
   const navigate = useNavigate();
   const [saved, setSaved] = useState(new Set());
   const { data, loading } = useAsync(
-    (signal) => loaders[kind](slug, { size: 6 }, signal),
-    [kind, slug]
+    (signal) => (features.tours ? loaders[kind](slug, { size: 6 }, signal) : Promise.resolve(null)),
+    [kind, slug, features.tours]
   );
 
   useEffect(() => {
-    if (!token) {
+    if (!token || !features.tours) {
       setSaved(new Set());
       return;
     }
     getWishlist(token)
       .then((items) => setSaved(new Set((items || []).map((item) => item.id))))
       .catch(() => setSaved(new Set()));
-  }, [token]);
+  }, [token, features.tours]);
 
   const toggleSave = async (tourId) => {
     if (!token) {
@@ -53,6 +55,8 @@ const DoThisWithAGuide = ({ kind, slug, destinationName, tourCategory, onMessage
   const viewAll = `/tours?destination=${encodeURIComponent(destinationName || '')}${
     tourCategory ? `&category=${encodeURIComponent(tourCategory)}` : ''
   }`;
+
+  if (!features.tours) return null;
 
   return (
     <section className="mt-10">
@@ -83,7 +87,7 @@ const DoThisWithAGuide = ({ kind, slug, destinationName, tourCategory, onMessage
                       <img src={guide.profilePictureUrl} alt="" width="40" height="40" className="h-10 w-10 rounded-full object-cover" />
                     )}
                     <span className="font-medium text-gray-900">{guide.firstName}</span>
-                    {guide.averageRating != null && <span className="text-sm text-gray-800">{Number(guide.averageRating).toFixed(1)}</span>}
+                    {features.reviews && guide.averageRating != null && <span className="text-sm text-gray-800">{Number(guide.averageRating).toFixed(1)}</span>}
                     {(guide.isVerified || guide.verified) && <span className="text-xs font-semibold text-green-800">Verified</span>}
                   </Link>
                 </li>
@@ -93,9 +97,9 @@ const DoThisWithAGuide = ({ kind, slug, destinationName, tourCategory, onMessage
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to={viewAll} className="btn-outline min-h-[44px]">View tours</Link>
             {kind === 'events' ? (
-              <button type="button" className="btn-primary min-h-[44px]" onClick={() => (onMessage ? onMessage() : navigate(`/events/${slug}/plan`))}>Message a guide</button>
+              <button type="button" className="btn-primary min-h-[44px]" onClick={() => (onMessage ? onMessage() : navigate(`/events/${slug}/plan`))}>{features.messages ? 'Message a guide' : 'Find a guide'}</button>
             ) : (
-              <Link to="/guides" className="btn-primary min-h-[44px]">Message a guide</Link>
+              <Link to="/guides" className="btn-primary min-h-[44px]">{features.messages ? 'Message a guide' : 'Browse guides'}</Link>
             )}
           </div>
         </>

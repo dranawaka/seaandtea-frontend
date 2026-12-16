@@ -184,8 +184,8 @@ export function getProductById(id) {
 }
 
 /** Fetch all products from backend API (first page, up to 100); returns mapped array. Throws on failure. */
-export async function fetchProductsFromApi() {
-  const raw = await getProductsApi();
+export async function fetchProductsFromApi(token) {
+  const raw = await getProductsApi(token);
   const list = Array.isArray(raw) ? raw : (raw?.content ?? raw?.items ?? []);
   return list.map(mapProductFromApi).filter(Boolean);
 }
@@ -205,8 +205,8 @@ export async function fetchProductsPaginatedFromApi(params = {}) {
 }
 
 /** Fetch single product from backend by id; returns mapped product or null. */
-export async function fetchProductByIdFromApi(id) {
+export async function fetchProductByIdFromApi(id, token) {
   const idNum = typeof id === 'string' ? parseInt(id, 10) : id;
-  const raw = await getProductByIdApi(idNum);
+  const raw = await getProductByIdApi(idNum, token);
   return raw ? mapProductFromApi(raw) : null;
 }

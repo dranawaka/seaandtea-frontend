@@ -6,9 +6,13 @@ import AdminShell from '../components/AdminShell';
 
 const statusClass = (status) => {
   if (status === 'CONFIRMED' || status === 'PAID' || status === 'COMPLETED') return 'bg-green-100 text-green-800';
-  if (status === 'CANCELLED' || status === 'REFUNDED') return 'bg-red-100 text-red-800';
+  if (['CANCELLED', 'DECLINED', 'REFUNDED', 'REFUND DUE'].includes(status)) return 'bg-red-100 text-red-800';
   return 'bg-amber-100 text-amber-800';
 };
+
+/** Paid, but the trip is not going ahead. */
+const paymentLabel = ({ status, paymentStatus }) =>
+  (paymentStatus === 'PAID' && ['CANCELLED', 'DECLINED'].includes(status) ? 'REFUND DUE' : paymentStatus);
 
 const AdminBookings = () => {
   const { user, token } = useAuth();
@@ -106,8 +110,8 @@ const AdminBookings = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${statusClass(booking.paymentStatus)}`}>
-                        {booking.paymentStatus || '—'}
+                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${statusClass(paymentLabel(booking))}`}>
+                        {paymentLabel(booking) || '—'}
                       </span>
                     </td>
                   </tr>

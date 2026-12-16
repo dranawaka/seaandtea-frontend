@@ -2,10 +2,8 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-jest.mock('../../../shared/config/features', () => ({
-  FEATURE_ENQUIRIES_ENABLED: false,
-  FEATURE_EVENTS_ENABLED: true,
-  FEATURE_SITE_PAYMENTS: false
+jest.mock('../../../shared/context/FeaturesContext', () => ({
+  useFeatures: () => ({ enquiries: false, events: true, messages: true })
 }));
 
 jest.mock('../../../shared/context/AuthContext', () => ({

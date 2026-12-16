@@ -2,27 +2,27 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAccount } from '../../context/AccountContext';
 import { useUnread } from '../../context/UnreadContext';
-import { FEATURE_ENQUIRIES_ENABLED } from '../../config/features';
+import { useFeatures } from '../../context/FeaturesContext';
 
-const SOLO = [
+const soloLinks = (features) => [
   { to: '/guide/dashboard', label: 'Home' },
   { to: '/guide/tours', label: 'Tours' },
   { to: '/guide/bookings', label: 'Bookings' },
   { to: '/guide/calendar', label: 'Calendar' },
   { to: '/guide/earnings', label: 'Earnings' },
-  { to: '/guide/reviews', label: 'Reviews' },
+  features.reviews && { to: '/guide/reviews', label: 'Reviews' },
   { to: '/guide/verification', label: 'Verification' },
-  { to: '/guide/invitations', label: 'Invitations' },
-  { to: '/guide/messages', label: 'Messages' }
+  features.agencies && { to: '/guide/invitations', label: 'Invitations' },
+  features.messages && { to: '/guide/messages', label: 'Messages' }
 ];
 
-const AGENCY = [
+const agencyLinks = (features) => [
   { to: '/agency', label: 'Agency' },
   { to: '/agency/team', label: 'Team' },
   { to: '/agency/bookings', label: 'Bookings' },
   { to: '/agency/calendar', label: 'Calendar' },
   { to: '/agency/tours', label: 'Tours' },
-  { to: '/agency/inbox', label: 'Inbox' },
+  features.messages && { to: '/agency/inbox', label: 'Inbox' },
   { to: '/agency/earnings', label: 'Earnings' },
   { to: '/agency/settings', label: 'Settings' }
 ];
@@ -54,22 +54,23 @@ export function StatTile({ label, value }) {
 }
 
 export default function DashboardShell({ title, children }) {
+  const features = useFeatures();
   const { mode, can } = useAccount();
   const unread = useUnread();
-  const messageBadge = FEATURE_ENQUIRIES_ENABLED && unread.total > 0 ? ` (${unread.total})` : '';
-  const agencyMode = mode === 'AGENCY_OWNER' || mode === 'AGENCY_MANAGER' || mode === 'AGENCY_GUIDE';
+  const messageBadge = features.enquiries && unread.total > 0 ? ` (${unread.total})` : '';
+  const agencyMode = features.agencies && (mode === 'AGENCY_OWNER' || mode === 'AGENCY_MANAGER' || mode === 'AGENCY_GUIDE');
   const links = [
-    ...SOLO,
-    ...(agencyMode && can('agency.view') ? AGENCY : []),
-    ...(mode === 'AGENCY_OWNER' || mode === 'AGENCY_MANAGER' ? [{ to: '/agency/payouts', label: 'Payouts' }] : [])
-  ];
+    ...soloLinks(features),
+    ...(agencyMode && can('agency.view') ? agencyLinks(features) : []),
+    ...(agencyMode && mode !== 'AGENCY_GUIDE' ? [{ to: '/agency/payouts', label: 'Payouts' }] : [])
+  ].filter(Boolean);
   const tabs = [
     { to: '/guide/dashboard', label: 'Home' },
     { to: '/guide/tours', label: 'Tours' },
     { to: '/guide/bookings', label: 'Bookings' },
-    { to: '/guide/messages', label: 'Messages' },
+    features.messages && { to: '/guide/messages', label: 'Messages' },
     { to: '/guide/earnings', label: 'More' }
-  ];
+  ].filter(Boolean);
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
@@ -88,7 +89,7 @@ export default function DashboardShell({ title, children }) {
           {children}
         </div>
       </div>
-      <nav aria-label="Dashboard tabs" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-gray-200 bg-white lg:hidden">
+      <nav aria-label="Dashboard tabs" className={`fixed inset-x-0 bottom-0 z-20 grid ${{ 4: 'grid-cols-4', 5: 'grid-cols-5' }[tabs.length]} border-t border-gray-200 bg-white lg:hidden`}>
         {tabs.map((tab) => (
           <NavLink key={tab.to} to={tab.to} className="flex min-h-[44px] items-center justify-center text-xs text-gray-800">
             {tab.label}{tab.to === '/guide/messages' ? messageBadge : ''}

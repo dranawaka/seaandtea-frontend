@@ -64,7 +64,7 @@ const AdminEditProduct = () => {
         let p = null;
         if (token) {
           try {
-            p = await fetchProductByIdFromApi(idNum);
+            p = await fetchProductByIdFromApi(idNum, token);
           } catch (e) {
             console.warn('Product API failed, trying local:', e);
           }

@@ -175,9 +175,7 @@ export const buildApiUrl = (endpoint, params = {}) => {
   Object.keys(params).forEach(key => {
     url = url.replace(`:${key}`, params[key]);
   });
-  const fullUrl = `${API_CONFIG.BASE_URL}${url}`;
-  console.log(`🌐 API URL Built: ${fullUrl}`);
-  return fullUrl;
+  return `${API_CONFIG.BASE_URL}${url}`;
 };
 
 export const getDefaultHeaders = (includeAuth = false, token = null) => {
@@ -187,29 +185,17 @@ export const getDefaultHeaders = (includeAuth = false, token = null) => {
   if (includeAuth && token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
-  console.log(`📋 API Headers:`, headers);
   return headers;
 };
 
-export const logApiCall = (method, url, requestData = null, response = null, error = null) => {
-  const timestamp = new Date().toISOString();
-  if (requestData) {
-    console.log(`🚀 [${timestamp}] API REQUEST:`, { method, url, data: requestData });
-  }
-  if (response) {
-    console.log(`✅ [${timestamp}] API RESPONSE:`, { method, url, status: response.status, statusText: response.statusText });
-  }
-  if (error) {
-    console.log(`❌ [${timestamp}] API ERROR:`, { method, url, error: error.message || error });
-  }
-};
-
-export const logRequestHeaders = (method, url, headers, data = null) => {
-  console.log(`🚀 [${method}] ${url} - Request Details:`, {
-    headers: headers,
-    data: data,
-    timestamp: new Date().toISOString()
-  });
+/**
+ * Development only. Request data is accepted but never printed, because it can hold passwords
+ * and personal details.
+ */
+export const logApiCall = (method, url, _requestData = null, response = null, error = null) => {
+  if (process.env.NODE_ENV !== 'development') return;
+  if (response) console.log(`API ${method} ${url} ${response.status}`);
+  if (error) console.log(`API ${method} ${url} failed: ${error.message || error}`);
 };
 
 // File constraints for upload API (JPEG, JPG, PNG, WebP; max 10 MB)
@@ -1189,7 +1175,7 @@ export const removeWishlist = async (tourId, token) => {
  * @param {{ category?: string, searchTerm?: string, page?: number, size?: number, sortBy?: string, sortDirection?: string }} params
  * @returns {Promise<{ content: array, totalPages: number, totalElements: number, ... }>}
  */
-export const listProductsApi = async (params = {}) => {
+export const listProductsApi = async (params = {}, token = null) => {
   try {
     let url = buildApiUrl(API_CONFIG.ENDPOINTS.PRODUCTS.LIST);
     const search = new URLSearchParams();
@@ -1210,7 +1196,7 @@ export const listProductsApi = async (params = {}) => {
     logApiCall('GET', url);
     const response = await fetch(url, {
       method: 'GET',
-      headers: { 'Content-Type': 'application/json' }
+      headers: getDefaultHeaders(!!token, token)
     });
     if (!response.ok) {
       let errMessage = `Failed to fetch products: ${response.status}`;
@@ -1277,18 +1263,19 @@ export const getProductsByCategoryApi = async (category, page = 0, size = 10) =>
 };
 
 /** Legacy: fetch all products (first page, no filter). Returns content array for backward compat. */
-export const getProductsApi = async () => {
-  const data = await listProductsApi({ page: 0, size: 100 });
+// Admins pass their token so products still load while the shop is switched off.
+export const getProductsApi = async (token = null) => {
+  const data = await listProductsApi({ page: 0, size: 100 }, token);
   return Array.isArray(data.content) ? data.content : (data.content ?? []);
 };
 
-export const getProductByIdApi = async (productId) => {
+export const getProductByIdApi = async (productId, token = null) => {
   try {
     const url = buildApiUrl(API_CONFIG.ENDPOINTS.PRODUCTS.DETAIL, { id: productId });
     logApiCall('GET', url);
     const response = await fetch(url, {
       method: 'GET',
-      headers: { 'Content-Type': 'application/json' }
+      headers: getDefaultHeaders(!!token, token)
     });
     if (!response.ok) {
       if (response.status === 404) return null;
@@ -2019,7 +2006,8 @@ export const getProviderBooking = (id, token, signal) => apiRequest(`/bookings/$
 export const confirmBooking = (id, token) => apiRequest(`/bookings/${id}/confirm`, { method: 'POST', token });
 export const declineBooking = (id, reason, token) => apiRequest(`/bookings/${id}/decline`, { method: 'POST', token, body: { reason } });
 export const completeBooking = (id, token) => apiRequest(`/bookings/${id}/complete`, { method: 'POST', token });
-export const markBookingPaid = (id, token) => apiRequest(`/bookings/${id}/mark-paid`, { method: 'POST', token, body: {} });
+/** `amount` is needed only for a booking without a price. */
+export const markBookingPaid = (id, token, amount) => apiRequest(`/bookings/${id}/mark-paid`, { method: 'POST', token, body: amount == null ? {} : { amount: String(amount) } });
 export const getGuideCalendar = (token, query, signal) => apiRequest('/guides/me/calendar', { token, query, signal });
 export const createAvailabilityBlock = (body, token) => apiRequest('/guides/me/availability-blocks', { method: 'POST', token, body });
 export const deleteAvailabilityBlock = (id, token) => apiRequest(`/guides/me/availability-blocks/${id}`, { method: 'DELETE', token });
@@ -2066,6 +2054,10 @@ export const adminSetAgencyDocumentVerified = (id, verified, token) => apiReques
 export const adminAgencyDocumentUrl = (id, token) => apiRequest(`/admin/documents/agency/${id}/download`, { token });
 export const leaveAgency = (id, token) => apiRequest(`/agencies/${id}/leave`, { method: 'POST', token });
 export const transferAgencyOwnership = (id, toMemberId, token) => apiRequest(`/agencies/${id}/transfer-ownership`, { method: 'POST', token, body: { toMemberId } });
+
+export const getSiteFeatures = () => apiRequest('/settings/features');
+export const adminListFeatures = (token, signal) => apiRequest('/admin/features', { token, signal });
+export const adminUpdateFeature = (key, enabled, token) => apiRequest(`/admin/features/${key}`, { method: 'PUT', token, body: { enabled } });
 
 export const getUnreadSummaryApi = (token, signal) => apiRequest('/unread', { token, signal });
 export const listThreadsApi = (token, query, signal) => apiRequest('/threads', { token, query, signal });

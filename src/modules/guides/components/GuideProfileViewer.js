@@ -4,13 +4,14 @@ import { MapPin, Star, CheckCircle, Calendar, MessageSquare, X, ArrowLeft, Brief
 import { getPublicGuideProfile, getGuideReviews, getReviewsRating, submitReview, listBookings, listPublicGuideTours } from '../../../shared/config/api';
 import ActivityCard from '../../../shared/components/ActivityCard';
 import { useAuth } from '../../../shared/context/AuthContext';
-import { FEATURE_TOURS_ENABLED, FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { absoluteAsset, CANONICAL_HOST, usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { breadcrumbJsonLd } from '../../../shared/seo/google';
 import { SHARE_IMAGE } from '../../../shared/seo/publicPages';
 import { coverStyle } from '../../events/utils/cover';
 
 const GuideProfileViewer = () => {
+  const features = useFeatures();
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, token, isAuthenticated } = useAuth();
@@ -78,14 +79,14 @@ const GuideProfileViewer = () => {
   }, [id]);
 
   useEffect(() => {
-    if (id && guideData?.id) {
+    if (id && guideData?.id && features.reviews) {
       loadReviews();
       loadRatingSummary();
     }
-  }, [id, guideData?.id, loadReviews, loadRatingSummary]);
+  }, [id, guideData?.id, features.reviews, loadReviews, loadRatingSummary]);
 
   useEffect(() => {
-    if (!guideData?.id || !FEATURE_TOURS_ENABLED) {
+    if (!guideData?.id || !features.tours) {
       setGuideTours([]);
       return undefined;
     }
@@ -98,7 +99,7 @@ const GuideProfileViewer = () => {
         if (!cancelled) setGuideTours([]);
       });
     return () => { cancelled = true; };
-  }, [guideData?.id]);
+  }, [guideData?.id, features.tours]);
 
   const handleOpenReviewModal = async () => {
     if (!isAuthenticated || !token) {
@@ -240,10 +241,10 @@ const GuideProfileViewer = () => {
   const personName = [firstName, lastName].filter(Boolean).join(' ');
   const companyName = guideData.companyName || '';
   const website = guideData.website || null;
-  const location = guideData.address || guideData.location || guideData.userLocation || null;
+  const location = guideData.area || guideData.location || guideData.userLocation || null;
   const guideUserId = guideData.userId ?? guideData.user?.id ?? null;
   const guideDisplayName = companyName || personName || 'Guide';
-  const canMessageGuide = guideUserId && user?.id !== guideUserId;
+  const canMessageGuide = features.messages && guideUserId && user?.id !== guideUserId;
 
   const ratingDisplay = (ratingSummary?.averageRating ?? guideData.averageRating ?? guideData.rating ?? 0).toFixed(1);
   const reviewCount = ratingSummary?.totalCount ?? guideData.totalReviews ?? guideReviews.length ?? 0;
@@ -323,9 +324,9 @@ const GuideProfileViewer = () => {
                     isAuthenticated ? (
                       <button
                         type="button"
-                        onClick={() => navigate(FEATURE_ENQUIRIES_ENABLED
+                        onClick={() => navigate(features.enquiries
                           ? `/messages/new?providerType=GUIDE&providerId=${id}`
-                          : '/messages', FEATURE_ENQUIRIES_ENABLED ? undefined : {
+                          : '/messages', features.enquiries ? undefined : {
                           state: {
                             startConversation: {
                               partnerId: guideUserId,
@@ -367,7 +368,7 @@ const GuideProfileViewer = () => {
                 <p className="text-xs text-gray-500 uppercase tracking-wider">Per day</p>
               </div>
             )}
-            <div className="px-4 py-4 text-center">
+            {features.reviews && <div className="px-4 py-4 text-center">
               <p className="text-lg font-semibold text-primary-700 flex items-center justify-center gap-1">
                 <Star className="h-4 w-4 fill-primary-500 text-primary-500" />
                 {ratingDisplay}
@@ -375,7 +376,7 @@ const GuideProfileViewer = () => {
               <p className="text-xs text-gray-500 uppercase tracking-wider">
                 {reviewCount} review{reviewCount !== 1 ? 's' : ''}
               </p>
-            </div>
+            </div>}
             <div className="px-4 py-4 text-center">
               <p className="text-lg font-semibold text-primary-700">{guideData.totalTours ?? guideData.tourCount ?? 0}</p>
               <p className="text-xs text-gray-500 uppercase tracking-wider">Tours</p>
@@ -391,13 +392,13 @@ const GuideProfileViewer = () => {
               {location}
             </span>
           )}
-          <button
+          {features.reviews && <button
             type="button"
             onClick={handleOpenReviewModal}
             className="text-primary-600 hover:text-primary-700 font-medium underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1 rounded"
           >
             Write a review
-          </button>
+          </button>}
         </div>
 
         {/* Two-column details */}
@@ -427,7 +428,7 @@ const GuideProfileViewer = () => {
                 </li>
               )}
               {!website && !location && !guideData.dateOfBirth && (
-                <li className="text-gray-500 text-sm">Message this guide to get in touch.</li>
+                <li className="text-gray-500 text-sm">{features.messages ? 'Message this guide to get in touch.' : 'This guide has not added contact details yet.'}</li>
               )}
             </ul>
           </div>
@@ -473,7 +474,7 @@ const GuideProfileViewer = () => {
           </div>
         </div>
 
-        {FEATURE_TOURS_ENABLED && guideTours.length > 0 && (
+        {features.tours && guideTours.length > 0 && (
           <div className="mb-8">
             <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4">Tour packages</h2>
             <div className="grid sm:grid-cols-2 gap-5">
@@ -485,7 +486,7 @@ const GuideProfileViewer = () => {
         )}
 
         {/* Reviews */}
-        <div className="card rounded-xl p-6">
+        {features.reviews && <div className="card rounded-xl p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wider flex items-center gap-2">
               <Star className="h-4 w-4 text-primary-500" />
@@ -533,7 +534,7 @@ const GuideProfileViewer = () => {
                       {new Date(review.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
                     </p>
                   )}
-                  {review.tourId && FEATURE_TOURS_ENABLED && (
+                  {review.tourId && features.tours && (
                     <p className="text-gray-500 text-xs mt-1">
                       Tour: <Link to={`/tour/${review.tourId}`} className="text-primary-600 hover:underline">View tour</Link>
                     </p>
@@ -542,10 +543,10 @@ const GuideProfileViewer = () => {
               ))}
             </ul>
           )}
-        </div>
+        </div>}
 
         {/* Review modal */}
-        {reviewModalOpen && (
+        {features.reviews && reviewModalOpen && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
             onClick={() => setReviewModalOpen(false)}
@@ -578,7 +579,7 @@ const GuideProfileViewer = () => {
                   </div>
                 ) : completedBookings.length === 0 ? (
                   <p className="text-gray-600 text-sm">
-                    You can leave a review after completing a tour with this guide. Message the guide to arrange the trip, then return once it is completed.
+                    You can leave a review after completing a tour with this guide. Arrange the trip with the guide, then return once it is completed.
                   </p>
                 ) : (
                   <form onSubmit={handleSubmitReview} className="space-y-5">

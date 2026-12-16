@@ -1,10 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { buildApiUrl, API_CONFIG } from '../../../shared/config/api';
 
+export const OAUTH_STATE_KEY = 'oauthState';
+
+const randomState = () => {
+  const bytes = new Uint8Array(24);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+};
+
 const startOAuth = (provider) => {
   const url = buildApiUrl(API_CONFIG.ENDPOINTS.AUTH.OAUTH, { provider });
   const returnTo = encodeURIComponent(window.location.origin);
-  window.location.assign(`${url}?returnTo=${returnTo}`);
+  // The callback accepts a token only when it comes back with this value, so a link that
+  // carries someone else's token cannot sign this browser in.
+  const state = randomState();
+  sessionStorage.setItem(OAUTH_STATE_KEY, state);
+  window.location.assign(`${url}?returnTo=${returnTo}&state=${state}`);
 };
 
 const SocialLoginButtons = ({ onError, accountType, googleOnly = false }) => {

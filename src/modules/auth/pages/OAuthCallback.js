@@ -4,6 +4,7 @@ import { buildApiUrl, API_CONFIG } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { pathAfterLogin } from '../afterLogin';
 import { AuthFrame } from '../components/AuthFrame';
+import { OAUTH_STATE_KEY } from '../components/SocialLoginButtons';
 
 let capturedOAuthResult = null;
 
@@ -12,20 +13,24 @@ const readOAuthResult = () => {
   const params = new URLSearchParams(hash);
   const fromHash = {
     token: params.get('token'),
-    error: params.get('error')
+    error: params.get('error'),
+    state: params.get('state')
   };
   if (fromHash.token || fromHash.error) {
-    capturedOAuthResult = fromHash;
+    // Consume expectedState alongside the hash so React StrictMode double-mounts still see it.
+    const expectedState = sessionStorage.getItem(OAUTH_STATE_KEY);
+    sessionStorage.removeItem(OAUTH_STATE_KEY);
+    capturedOAuthResult = { ...fromHash, expectedState };
     window.history.replaceState(null, '', window.location.pathname);
     window.setTimeout(() => {
       capturedOAuthResult = null;
     }, 0);
-    return fromHash;
+    return capturedOAuthResult;
   }
   if (capturedOAuthResult) {
     return capturedOAuthResult;
   }
-  return { token: null, error: null };
+  return { token: null, error: null, state: null, expectedState: null };
 };
 
 const OAuthCallback = () => {
@@ -44,6 +49,10 @@ const OAuthCallback = () => {
     }
     if (!token) {
       setError('Social sign-in did not return a session. Please try again.');
+      return undefined;
+    }
+    if (!oauthResult.expectedState || oauthResult.state !== oauthResult.expectedState) {
+      setError('This sign-in link did not start in this browser. Sign in again from this site.');
       return undefined;
     }
 

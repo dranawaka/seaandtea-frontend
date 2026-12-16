@@ -21,7 +21,7 @@ Client names in `src/shared/config/api.js`: `sendMessageApi`, `getConversationsA
 
 ## Flags
 
-`FEATURE_ENQUIRIES_ENABLED` defaults on unless `REACT_APP_FEATURE_ENQUIRIES_ENABLED` is the string `false`. `FEATURE_SITE_PAYMENTS` stays off unless set to `true`.
+Switches come from the API through `useFeatures()`, not from env vars. `enquiries` is on by default. `payments` is off by default. An admin changes them at `/admin/settings`.
 
 ## What the UI does not say
 

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useSearchParams } from 'react-router-dom';
 import { addCartItemApi, getCartApi, removeCartItemApi, updateCartItemApi } from '../config/api';
 import { useAuth } from './AuthContext';
+import { useFeatures } from './FeaturesContext';
 import {
   buildTicketItem,
   itemCount,
@@ -27,6 +28,7 @@ export function useCart() {
 
 export function CartProvider({ children }) {
   const { token } = useAuth();
+  const { cart: cartEnabled } = useFeatures();
   const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState(() => readStoredCart());
   const [isOpen, setIsOpen] = useState(false);
@@ -54,7 +56,7 @@ export function CartProvider({ children }) {
 
     async function sync() {
       const stored = readStoredCart();
-      if (!token) {
+      if (!token || !cartEnabled) {
         if (!cancelled) commit(stored);
         return;
       }
@@ -75,7 +77,7 @@ export function CartProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [token, commit]);
+  }, [token, cartEnabled, commit]);
 
   const applyServerCart = useCallback((data) => {
     commit(mergeApiProducts(data, itemsRef.current));

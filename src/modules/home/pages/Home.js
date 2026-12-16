@@ -11,7 +11,7 @@ import { TOUR_CATEGORIES } from '../../../shared/data/destinations';
 import SriLankaMap from '../components/SriLankaMap';
 import { searchTours, listPublishedNewsApi, getWishlist, addWishlist, removeWishlist, listEvents } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
-import { FEATURE_EVENTS_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { PAGES } from '../../../shared/seo/publicPages';
 import EventPosterCard from '../../events/components/EventPosterCard';
@@ -50,6 +50,7 @@ const CATEGORY_ICONS = {
 };
 
 const Home = () => {
+  const features = useFeatures();
   usePageMeta({
     title: PAGES.home.title,
     description: PAGES.home.description,
@@ -73,6 +74,7 @@ const Home = () => {
   }, []);
 
   useEffect(() => {
+    if (!features.tours) return undefined;
     let cancelled = false;
     searchTours({ sortBy: 'bookings', sortDirection: 'desc', page: 0, size: 8 })
       .then((data) => { if (!cancelled) setPopular(data.content || []); })
@@ -80,26 +82,36 @@ const Home = () => {
     searchTours({ sortBy: 'rating', sortDirection: 'desc', page: 0, size: 8 })
       .then((data) => { if (!cancelled) setOriginals(data.content || []); })
       .catch(() => { if (!cancelled) setOriginals([]); });
+    return () => { cancelled = true; };
+  }, [features.tours]);
+
+  useEffect(() => {
+    if (!features.articles) return undefined;
+    let cancelled = false;
     listPublishedNewsApi({ page: 0, size: 3 })
       .then((data) => { if (!cancelled) setArticles(data.content ?? []); })
       .catch(() => { if (!cancelled) setArticles([]); });
-    if (FEATURE_EVENTS_ENABLED) {
-      listEvents({ page: 0, size: 8, sort: 'soonest' })
-        .then((data) => { if (!cancelled) setEvents(highlightedEvents(data?.content)); })
-        .catch(() => { if (!cancelled) setEvents([]); });
-    }
     return () => { cancelled = true; };
-  }, []);
+  }, [features.articles]);
 
   useEffect(() => {
-    if (!isAuthenticated || !token) {
+    if (!features.events) return undefined;
+    let cancelled = false;
+    listEvents({ page: 0, size: 8, sort: 'soonest' })
+      .then((data) => { if (!cancelled) setEvents(highlightedEvents(data?.content)); })
+      .catch(() => { if (!cancelled) setEvents([]); });
+    return () => { cancelled = true; };
+  }, [features.events]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !token || !features.tours) {
       setSaved(new Set());
       return;
     }
     getWishlist(token)
       .then((items) => setSaved(new Set((items || []).map((item) => item.id))))
       .catch(() => setSaved(new Set()));
-  }, [isAuthenticated, token]);
+  }, [isAuthenticated, token, features.tours]);
 
   const toggleSave = async (tourId) => {
     if (!token) {
@@ -165,11 +177,11 @@ const Home = () => {
             <p className="text-base md:text-lg text-white/90 max-w-xl mb-8 leading-relaxed">
               Tea country, beaches, wildlife, temples, and train rides, arranged with local guides.
             </p>
-            <SearchBar className="max-w-4xl" />
+            {features.tours && <SearchBar className="max-w-4xl" />}
           </div>
         </ImageSlider>
 
-        <div className="absolute inset-x-0 bottom-0 z-30 translate-y-1/2">
+        {features.tours && <div className="absolute inset-x-0 bottom-0 z-30 translate-y-1/2">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <nav aria-label="Experience categories" className="rounded-2xl bg-white shadow-[0_16px_40px_rgba(16,32,60,0.14)] border border-gray-100">
               <ul className="flex overflow-x-auto md:grid md:grid-cols-8 md:overflow-visible">
@@ -190,19 +202,19 @@ const Home = () => {
               </ul>
             </nav>
           </div>
-        </div>
+        </div>}
       </div>
-      <div className="h-16 sm:h-14" aria-hidden="true" />
+      {features.tours && <div className="h-16 sm:h-14" aria-hidden="true" />}
 
-      <section id="regions" className="py-10 scroll-mt-24" aria-labelledby="popular-regions-heading">
+      {features.tours && <section id="regions" className="py-10 scroll-mt-24" aria-labelledby="popular-regions-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 id="popular-regions-heading" className="font-display text-3xl md:text-4xl font-medium text-primary-900">Popular regions</h2>
           <p className="mt-2 mb-6 max-w-2xl text-ink/70">Select a place to preview it, then open its experiences.</p>
           <SriLankaMap />
         </div>
-      </section>
+      </section>}
 
-      {FEATURE_EVENTS_ENABLED && events.length > 0 && (
+      {features.events && events.length > 0 && (
         <section className="bg-sand py-10" aria-labelledby="highlighted-events-heading">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-end justify-between gap-4">
@@ -227,8 +239,8 @@ const Home = () => {
         </section>
       )}
 
-      {row('Popular experiences', 'What travelers ask local guides about', popular)}
-      {row('Sea and Tea Originals', 'Curated picks from highly rated local operators', originals)}
+      {features.tours && row('Popular experiences', 'What travelers ask local guides about', popular)}
+      {features.tours && row('Sea and Tea Originals', features.reviews ? 'Curated picks from highly rated local operators' : 'Curated picks from local operators', originals)}
 
       <section className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -236,7 +248,9 @@ const Home = () => {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { icon: MapPin, title: 'Local operators', text: 'Experiences are run by Sri Lankan guides, not overseas resellers.' },
-              { icon: CalendarCheck, title: 'Message to arrange', text: 'Register, then contact a guide. You agree the date and price with them.' },
+              features.bookings
+                ? { icon: CalendarCheck, title: 'Request a date', text: 'Register, then choose a date on a tour page. The guide confirms your request.' }
+                : { icon: CalendarCheck, title: features.messages ? 'Message to arrange' : 'Arrange with the guide', text: 'Register, then contact a guide. You agree the date and price with them.' },
               { icon: Star, title: 'Verified guides', text: 'Guides appear after a one-time onboarding fee is confirmed.' },
               { icon: Languages, title: 'English, Sinhala, Tamil', text: 'Support and many tours are offered in the languages of the island.' }
             ].map((item) => (
@@ -254,26 +268,26 @@ const Home = () => {
 
       <section className="py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-5 gap-4">
-          <div className="lg:col-span-3 rounded-3xl border border-gray-100 bg-white p-8 shadow-card">
+          <div className={`${features.messages ? 'lg:col-span-3' : 'lg:col-span-5'} rounded-3xl border border-gray-100 bg-white p-8 shadow-card`}>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent-700">Why Sea and Tea</p>
             <h2 className="font-display text-3xl font-medium text-primary-900 mt-2">Travel with people who live here</h2>
             <ul className="mt-6 space-y-4 text-ink/80">
-              <li className="flex gap-3"><Shield className="h-5 w-5 text-accent-600 shrink-0 mt-0.5" />Listed prices are in LKR, with the USD amount beside them. You pay the guide, not the site.</li>
+              <li className="flex gap-3"><Shield className="h-5 w-5 text-accent-600 shrink-0 mt-0.5" />Listed prices are in LKR, with the USD amount beside them. {!features.payments && 'You pay the guide, not the site.'}</li>
               <li className="flex gap-3"><MapPin className="h-5 w-5 text-accent-600 shrink-0 mt-0.5" />Many experiences start at a hotel, station, or clear meeting point.</li>
-              <li className="flex gap-3"><CalendarCheck className="h-5 w-5 text-accent-600 shrink-0 mt-0.5" />Dates and changes are agreed in messages with the guide.</li>
+              <li className="flex gap-3"><CalendarCheck className="h-5 w-5 text-accent-600 shrink-0 mt-0.5" />Dates and changes are agreed with the guide.</li>
             </ul>
           </div>
-          <div className="lg:col-span-2 rounded-3xl bg-primary-900 text-white p-8">
+          {features.messages && <div className="lg:col-span-2 rounded-3xl bg-primary-900 text-white p-8">
             <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-full bg-white/10">
               <Smartphone className="h-5 w-5" />
             </div>
             <h2 className="font-display text-3xl font-medium">Message from your phone</h2>
             <p className="text-primary-100 mt-3 leading-relaxed">Register, find a guide, and keep the conversation on your phone. Add Sea and Tea to your home screen so messages stay a tap away.</p>
-          </div>
+          </div>}
         </div>
       </section>
 
-      <section className="py-8">
+      {features.shop && <section className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl border border-gray-100 bg-white px-8 py-7 shadow-card md:flex md:items-center md:justify-between gap-6">
             <div>
@@ -286,9 +300,9 @@ const Home = () => {
             </Link>
           </div>
         </div>
-      </section>
+      </section>}
 
-      <section className="pt-4 pb-16">
+      {features.articles && <section className="pt-4 pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-6 flex items-end justify-between gap-4">
             <h2 className="font-display text-3xl md:text-4xl font-medium text-primary-900">From the island</h2>
@@ -306,7 +320,7 @@ const Home = () => {
             </div>
           )}
         </div>
-      </section>
+      </section>}
     </div>
   );
 };

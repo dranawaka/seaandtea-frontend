@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle, Edit2, RefreshCw, UserCheck, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, Edit2, Eye, RefreshCw, UserCheck, XCircle } from 'lucide-react';
 import { getAdminGuides, rejectGuideApi, verifyGuideApi } from '../../../shared/config/api';
+import { useDialog } from '../../../shared/context/DialogContext';
 
 const statusClass = (status) => {
   if (status === 'VERIFIED') return 'bg-green-100 text-green-800';
@@ -91,6 +92,7 @@ const GuideApprovalQueue = ({
   onListed,
   onViewVerified
 }) => {
+  const { confirm } = useDialog();
   const [guides, setGuides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -150,7 +152,12 @@ const GuideApprovalQueue = ({
   };
 
   const reject = async (guideId) => {
-    if (!window.confirm('Reject this guide profile? They will stay in the system as rejected.')) return;
+    if (!(await confirm({
+      title: 'Reject this guide profile?',
+      message: 'The guide stays in the system as rejected.',
+      confirmLabel: 'Reject guide',
+      danger: true
+    }))) return;
     try {
       setActingId(guideId);
       setError(null);
@@ -239,7 +246,9 @@ const GuideApprovalQueue = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-gray-900">
-                      {guideName(guide)}
+                      <Link to={`/admin/guide/${guide.id}`} className="hover:underline">
+                        {guideName(guide)}
+                      </Link>
                       {place ? <span className="font-medium text-gray-700"> — {place}</span> : null}
                     </p>
                     {subtitle && <p className="truncate text-xs text-gray-500">{subtitle}</p>}
@@ -256,7 +265,7 @@ const GuideApprovalQueue = ({
                       </button>
                     )}
                     <Link
-                      to={`/admin/guide/${guide.id}/edit`}
+                      to={`/admin/guide/${guide.id}`}
                       className="rounded-lg border border-gray-200 px-3 py-1.5 text-center text-xs font-medium text-gray-700 hover:bg-gray-50"
                     >
                       Review
@@ -353,7 +362,9 @@ const GuideApprovalQueue = ({
                           )}
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">{guideName(guide)}</div>
+                          <Link to={`/admin/guide/${guide.id}`} className="text-sm font-medium text-primary-800 hover:underline">
+                            {guideName(guide)}
+                          </Link>
                           <div className="text-sm text-gray-500">{guide.userEmail || '—'}</div>
                         </div>
                       </div>
@@ -367,6 +378,13 @@ const GuideApprovalQueue = ({
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
                       <div className="flex items-center justify-end gap-2">
+                        <Link
+                          to={`/admin/guide/${guide.id}`}
+                          className="inline-flex items-center px-3 py-2 border border-primary-300 text-sm font-medium rounded-md text-primary-800 bg-white hover:bg-primary-50"
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          Review
+                        </Link>
                         {pending && (
                           <button
                             type="button"

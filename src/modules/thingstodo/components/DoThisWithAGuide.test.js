@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../../../shared/context/AuthContext';
+import { clearCatalogCache } from '../../../shared/config/readCache';
 import DoThisWithAGuide from './DoThisWithAGuide';
+
+beforeEach(clearCatalogCache);
 
 function respond(body) {
   return Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify(body) });

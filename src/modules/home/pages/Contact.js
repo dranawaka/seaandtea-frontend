@@ -3,12 +3,13 @@ import { Mail, Phone, MapPin, Clock, Send, CheckCircle, AlertCircle } from 'luci
 import { usePageMeta } from '../../../shared/hooks/usePageMeta';
 import { useSiteContact } from '../../../shared/hooks/useSiteContact';
 import { PAGES } from '../../../shared/seo/publicPages';
-import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { submitContactMessage } from '../../../shared/config/api';
 import { CONTACT_LIMITS, validateContactFields } from '../../../shared/utils/contactText';
 import { telHref } from '../../../shared/utils/siteContact';
 
 const Contact = () => {
+  const features = useFeatures();
   usePageMeta({
     title: PAGES.contact.title,
     description: PAGES.contact.description,
@@ -101,19 +102,23 @@ const Contact = () => {
   const faqs = [
     {
       question: 'How do I arrange a tour with a local guide?',
-      answer: 'Open an experience, register, and message the guide. The guide confirms the date and the price. Sea & Tea does not take payment.'
+      answer: features.bookings
+        ? `Register, open an experience, then choose a date and the number of travelers. The guide confirms your request. ${features.payments ? 'You can pay online or agree payment with the guide.' : 'You pay the guide directly. Sea & Tea does not take payment.'}`
+        : `Open an experience, register, and ${features.messages ? 'message' : 'contact'} the guide. The guide confirms the date and the price. Sea & Tea does not take payment.`
     },
     {
       question: 'Are the guides verified?',
-      answer: 'Guides listed as verified have been reviewed by Sea & Tea. Read the profile, then message the guide.'
+      answer: 'Guides listed as verified have been reviewed by Sea & Tea. Read the profile before you arrange a trip.'
     },
     {
       question: 'What if I need to change or cancel?',
-      answer: 'Arrange any change with the guide. Sea & Tea does not take payment for tours, so the site does not issue a refund.'
+      answer: features.payments
+        ? 'Contact your guide as soon as you can. Changes, cancellations and any refund are agreed with the guide, so ask about their terms before you confirm a trip.'
+        : 'Arrange any change with the guide. Sea & Tea does not take payment for tours, so the site does not issue a refund.'
     },
     {
       question: 'Can I ask a guide to shape the day around what I want?',
-      answer: 'Yes. Message the guide with the places and the pace you want. They confirm what they can offer and the price.'
+      answer: 'Yes. Tell the guide the places and the pace you want. They confirm what they can offer and the price.'
     }
   ];
 
@@ -346,7 +351,7 @@ const Contact = () => {
             Browse experiences or find a local guide and arrange the day together.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {FEATURE_TOURS_ENABLED && (
+            {features.tours && (
               <a href="/tours" className="inline-flex items-center justify-center rounded-full bg-accent-400 hover:bg-accent-500 text-primary-900 font-semibold text-lg px-8 py-3">
                 Browse tours
               </a>

@@ -4,9 +4,10 @@ import { MapPin, Users, DollarSign, Star, Calendar, TrendingUp, Eye, Edit3, Plus
 import ProfilePictureUpload from '../../../shared/components/ProfilePictureUpload';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { getTourImageUrl } from '../../../shared/utils/imageUtils';
-import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 
 const GuideDashboard = ({ tours = [], stats = {} }) => {
+  const features = useFeatures();
   const { user, login, token } = useAuth();
   const recentTours = tours.slice(0, 3); // Show last 3 tours
   
@@ -77,7 +78,7 @@ const GuideDashboard = ({ tours = [], stats = {} }) => {
           </div>
         </div>
 
-        <div className="bg-yellow-50 rounded-lg p-4">
+        {features.reviews && <div className="bg-yellow-50 rounded-lg p-4">
           <div className="flex items-center">
             <div className="flex-shrink-0">
               <Star className="h-8 w-8 text-yellow-600" />
@@ -89,7 +90,7 @@ const GuideDashboard = ({ tours = [], stats = {} }) => {
               </p>
             </div>
           </div>
-        </div>
+        </div>}
 
         <div className="bg-purple-50 rounded-lg p-4">
           <div className="flex items-center">
@@ -110,7 +111,7 @@ const GuideDashboard = ({ tours = [], stats = {} }) => {
       <div className="mb-6">
         <h3 className="text-lg font-medium text-gray-900 mb-3">Quick Actions</h3>
         <div className="flex flex-wrap gap-3">
-          {FEATURE_TOURS_ENABLED && (
+          {features.tours && (
             <>
               <Link
                 to="/create-tour"
@@ -139,7 +140,7 @@ const GuideDashboard = ({ tours = [], stats = {} }) => {
       </div>
 
       {/* Recent Tours - only when tours feature is enabled */}
-      {FEATURE_TOURS_ENABLED && (
+      {features.tours && (
       <div>
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-lg font-medium text-gray-900">Recent Tours</h3>

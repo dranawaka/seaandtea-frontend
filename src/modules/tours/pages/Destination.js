@@ -4,10 +4,11 @@ import ActivityCard from '../../../shared/components/ActivityCard';
 import OptimizedImage from '../../../shared/components/OptimizedImage';
 import { destinationBySlug } from '../../../shared/data/destinations';
 import { addWishlist, getWishlist, listThingsDestinations, removeWishlist, searchTours } from '../../../shared/config/api';
-import { FEATURE_THINGS_TO_DO_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { useAuth } from '../../../shared/context/AuthContext';
 
 const Destination = () => {
+  const features = useFeatures();
   const { slug } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -54,7 +55,7 @@ const Destination = () => {
   }, [token]);
 
   useEffect(() => {
-    if (!FEATURE_THINGS_TO_DO_ENABLED || !slug) return undefined;
+    if (!features.thingsToDo || !slug) return undefined;
     let cancelled = false;
     listThingsDestinations()
       .then((items) => {
@@ -64,7 +65,7 @@ const Destination = () => {
         if (!cancelled) setHasThings(false);
       });
     return () => { cancelled = true; };
-  }, [slug]);
+  }, [slug, features.thingsToDo]);
 
   const toggleSave = async (tourId) => {
     if (!token) {

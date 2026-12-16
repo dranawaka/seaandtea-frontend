@@ -506,10 +506,11 @@ const AdminEditGuide = () => {
               >
                 Cancel
               </button>
+              <Link to={`/admin/guide/${guide.id}`} className="btn-outline px-5 py-2 text-sm">Review profile</Link>
               {verified ? (
                 <Link to={`/guide/${guide.id}`} className="btn-outline px-5 py-2 text-sm">View Public Profile</Link>
               ) : (
-                <span className="text-sm text-ink/50">Public profile is not live yet</span>
+                <span className="text-sm text-ink/50">Travelers cannot see this profile until it is approved</span>
               )}
             </div>
           </form>

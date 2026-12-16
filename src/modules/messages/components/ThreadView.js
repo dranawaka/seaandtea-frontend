@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { BadgeCheck, ChevronLeft, Loader2, MoreHorizontal, Phone, Send } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { BadgeCheck, ChevronLeft, Loader2, MoreHorizontal, Send } from 'lucide-react';
 import {
   assignThreadApi,
   blockThreadApi,
@@ -18,9 +18,12 @@ import { contactFlags } from '../../bookings/utils/contactDetect';
 import { useThreadPolling } from '../useThreadPolling';
 import { counterpartLine, dayKey, dayLabel, formatClock, parsePayload, partyLabel, statusTone, tripWhen } from '../messageFormat';
 import Avatar from './Avatar';
+import TravellerArrangement from '../../bookings/components/TravellerArrangement';
 
 export default function ThreadView({ thread, onChanged, onBack }) {
   const { token, user } = useAuth();
+  const location = useLocation();
+  const draft = typeof location.state?.draft === 'string' ? location.state.draft : '';
   const { refresh } = useUnread();
   const [messages, setMessages] = useState([]);
   const [hasMore, setHasMore] = useState(false);
@@ -68,11 +71,11 @@ export default function ThreadView({ thread, onChanged, onBack }) {
     setMessages([]);
     setHasMore(false);
     primed.current = false;
-    setText('');
+    setText(draft);
     setWarning(false);
     setMenuOpen(false);
     stick.current = true;
-  }, [thread?.id]);
+  }, [thread?.id, draft]);
 
   useEffect(() => { load(); }, [load]);
   useThreadPolling(load, Boolean(thread?.id));
@@ -171,11 +174,6 @@ export default function ThreadView({ thread, onChanged, onBack }) {
           </h2>
           {line && <p className="truncate text-xs text-gray-500">{line}</p>}
         </div>
-        {thread.counterpartPhone && (
-          <a className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-50" href={`tel:${thread.counterpartPhone}`} aria-label={`Call ${thread.counterpartName || 'guide'}`}>
-            <Phone className="h-4 w-4" />
-          </a>
-        )}
         {thread.reference && (
           <Link className="hidden min-h-[40px] items-center rounded-full border border-gray-200 px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 sm:inline-flex" to={`/trips/${thread.reference}`}>
             View booking
@@ -275,18 +273,9 @@ export default function ThreadView({ thread, onChanged, onBack }) {
         })}
       </div>
 
-      {!thread.staff && thread.arrangedState === 'PROPOSED_BY_PROVIDER' && (
-        <div className="mx-3 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-gray-900 sm:mx-4">
-          <p>The guide marked this trip as arranged. Confirm if that is right.</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="btn-primary min-h-[40px] px-4 py-2" onClick={() => act('confirm-arranged')}>Yes, that&apos;s right</button>
-            <button type="button" className="btn-outline min-h-[40px] px-4 py-2" onClick={() => act('dispute', { note })}>That is not right</button>
-          </div>
-        </div>
-      )}
-      {!thread.staff && thread.bookingStatus === 'REPLIED' && thread.arrangedState !== 'PROPOSED_BY_PROVIDER' && thread.arrangedState !== 'CONFIRMED_BY_BOTH' && (
+      {!thread.staff && (
         <div className="mx-3 mb-2 sm:mx-4">
-          <button type="button" className="btn-outline min-h-[40px] px-4 py-2" onClick={() => act('claim')}>We arranged this</button>
+          <TravellerArrangement status={thread.bookingStatus} arrangedState={thread.arrangedState} onAct={act} note={note} />
         </div>
       )}
 
@@ -299,6 +288,9 @@ export default function ThreadView({ thread, onChanged, onBack }) {
           </div>
         )}
         {error && <p className="mb-2 text-sm text-red-700" role="alert">{error}</p>}
+        {draft && text === draft && (
+          <p className="mb-2 text-xs text-gray-600">This message was filled in for you. Read it before you send it.</p>
+        )}
         {thread.canReply ? (
           <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); send(false); }}>
             <label className="sr-only" htmlFor="thread-message">Message</label>

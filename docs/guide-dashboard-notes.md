@@ -1,6 +1,6 @@
 # Guide dashboard v2
 
-Solo guides keep the current dashboard when `FEATURE_GUIDE_DASHBOARD_V2_ENABLED` is `false`. Agencies disappear from the UI when `FEATURE_AGENCIES_ENABLED` is `false`. Both default to on. The API switch is `agencies.enabled` (default true).
+Solo guides keep the older dashboard while the "New guide dashboard" switch is off. Agencies disappear from the site and the API while the "Agencies" switch is off. Admins change both at `/admin/settings`. Both default to on.
 
 ## What changed relative to the code
 
@@ -14,15 +14,8 @@ Solo guides keep the current dashboard when `FEATURE_GUIDE_DASHBOARD_V2_ENABLED`
 
 ## Flags
 
-Frontend (CRA, default on unless the variable is the string `false`):
+The `guideDashboardV2`, `agencies` and `travellerContact` rows in `site_settings`. There are no environment variables for them.
 
-- `REACT_APP_FEATURE_GUIDE_DASHBOARD_V2_ENABLED`
-- `REACT_APP_FEATURE_AGENCIES_ENABLED`
-
-Backend:
-
-- `agencies.enabled` (default true)
-- `bookings.providerSeesTravellerContact` (default false)
 - Apply schema with `LIQUIBASE_ENABLED=true` once. Changesets `009-agency-core`, `010-agency-operations`, `011-commission-ledger`. They only add tables and nullable or defaulted columns. Roll back by dropping the new tables and columns in reverse order. Do not run that against production without a backup. Hibernate will not drop them on its own (`ddl-auto: none`).
 
 ## Not built

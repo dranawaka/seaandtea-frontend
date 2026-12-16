@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, Facebook, Instagram } from 'lucide-react';
-import { FEATURE_TOURS_ENABLED, FEATURE_THINGS_TO_DO_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
+import { useFeatures } from '../context/FeaturesContext';
 import { useAuth } from '../context/AuthContext';
 import { useSiteContact } from '../hooks/useSiteContact';
 import { telHref } from '../utils/siteContact';
@@ -24,6 +24,7 @@ function TikTokIcon({ className }) {
 }
 
 const Footer = () => {
+  const features = useFeatures();
   const year = new Date().getFullYear();
   const { isAuthenticated, user } = useAuth();
   const { emails, phones, address, ready } = useSiteContact();
@@ -83,28 +84,28 @@ const Footer = () => {
               {showBecomeGuide && (
                 <li><Link to={becomeGuideTo} className="inline-flex min-h-12 items-center text-white hover:text-white">Become a guide</Link></li>
               )}
-              {FEATURE_AGENCIES_ENABLED && (
+              {features.agencies && (
                 <li><Link to="/agencies" className="inline-flex min-h-12 items-center text-white hover:text-white">For agencies</Link></li>
               )}
-              {FEATURE_TOURS_ENABLED && (
+              {features.tours && (
                 <li><Link to="/tours" className="inline-flex min-h-12 items-center text-white hover:text-white">Experiences</Link></li>
               )}
-              {FEATURE_THINGS_TO_DO_ENABLED && (
+              {features.thingsToDo && (
                 <li>
                   <Link to="/things-to-do" className="inline-flex min-h-12 items-center text-white hover:text-white">Things to do</Link>
-                  {FEATURE_EVENTS_ENABLED && (
+                  {features.events && (
                     <ul className="pl-3">
                       <li><Link to="/events" className="inline-flex min-h-12 items-center text-white hover:text-white">Events</Link></li>
                     </ul>
                   )}
                 </li>
               )}
-              {!FEATURE_THINGS_TO_DO_ENABLED && FEATURE_EVENTS_ENABLED && (
+              {!features.thingsToDo && features.events && (
                 <li><Link to="/events" className="inline-flex min-h-12 items-center text-white hover:text-white">Events</Link></li>
               )}
-              <li><Link to="/articles" className="inline-flex min-h-12 items-center text-white hover:text-white">Journal</Link></li>
-              <li><Link to="/shop" className="inline-flex min-h-12 items-center text-white hover:text-white">Shop</Link></li>
-              {FEATURE_TOURS_ENABLED && (
+              {features.articles && <li><Link to="/articles" className="inline-flex min-h-12 items-center text-white hover:text-white">Journal</Link></li>}
+              {features.shop && <li><Link to="/shop" className="inline-flex min-h-12 items-center text-white hover:text-white">Shop</Link></li>}
+              {features.tours && (
                 <li><Link to="/wishlist" className="inline-flex min-h-12 items-center text-white hover:text-white">Wishlist</Link></li>
               )}
             </ul>

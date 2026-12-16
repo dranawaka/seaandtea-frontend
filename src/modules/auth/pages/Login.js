@@ -74,7 +74,7 @@ const Login = () => {
         }),
       });
 
-      logApiCall('POST', buildApiUrl(API_CONFIG.ENDPOINTS.AUTH.LOGIN), { email: formData.email, password: '[HIDDEN]' }, response);
+      logApiCall('POST', buildApiUrl(API_CONFIG.ENDPOINTS.AUTH.LOGIN), null, response);
 
       const data = await response.json();
 

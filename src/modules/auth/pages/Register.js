@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { buildApiUrl, API_CONFIG, logApiCall } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { pathAfterLogin } from '../afterLogin';
 import { splitFullName } from '../../../shared/utils/personName';
 import SocialLoginButtons from '../components/SocialLoginButtons';
@@ -29,6 +30,7 @@ const accountTypeFromSearch = () => {
 };
 
 const Register = () => {
+  const features = useFeatures();
   const navigate = useNavigate();
   const { login } = useAuth();
   const [formData, setFormData] = useState({
@@ -42,7 +44,12 @@ const Register = () => {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [agencyIntent, setAgencyIntent] = useState(() => accountTypeFromSearch() === 'agency');
-  const accountType = agencyIntent ? 'agency' : formData.userType;
+  const roles = features.agencies ? ROLES : ROLES.filter((role) => role.id !== 'agency');
+  const chosenType = agencyIntent ? 'agency' : formData.userType;
+  const accountType = roles.some((role) => role.id === chosenType) ? chosenType : 'traveler';
+  const roleNote = accountType === 'traveler' && !features.messages
+    ? 'Free to join. You pay the guide for the trip.'
+    : ROLE_NOTES[accountType];
 
   const handleChange = (e) => {
     setFormData({
@@ -126,7 +133,7 @@ const Register = () => {
         body: JSON.stringify(registrationData),
       });
 
-      logApiCall('POST', buildApiUrl(API_CONFIG.ENDPOINTS.AUTH.REGISTER), registrationData, response);
+      logApiCall('POST', buildApiUrl(API_CONFIG.ENDPOINTS.AUTH.REGISTER), null, response);
 
       const data = await response.json();
 
@@ -198,8 +205,8 @@ const Register = () => {
 
         <fieldset>
           <legend className="text-sm font-medium text-ink">I am a</legend>
-          <div className="mt-2 grid grid-cols-3 gap-1 rounded-full bg-sand p-1">
-            {ROLES.map((role) => {
+          <div className={`mt-2 grid ${roles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-full bg-sand p-1`}>
+            {roles.map((role) => {
               const selected = accountType === role.id;
               return (
                 <label key={role.id} className="cursor-pointer">
@@ -222,7 +229,7 @@ const Register = () => {
               );
             })}
           </div>
-          <p className="mt-3 text-sm text-ink/70">{ROLE_NOTES[accountType]}</p>
+          <p className="mt-3 text-sm text-ink/70">{roleNote}</p>
         </fieldset>
 
         <AuthField id="fullName" label="Full name" error={errors.fullName}>

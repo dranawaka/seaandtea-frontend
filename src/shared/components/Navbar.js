@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAccount } from '../context/AccountContext';
 import { useTheme } from '../context/ThemeContext';
 import { getUnreadCountApi } from '../config/api';
-import { FEATURE_TOURS_ENABLED, FEATURE_AGENCIES_ENABLED, FEATURE_ENQUIRIES_ENABLED, FEATURE_EVENTS_ENABLED } from '../config/features';
+import { useFeatures } from '../context/FeaturesContext';
 import { useCart } from '../context/CartContext';
 import { useUnread } from '../context/UnreadContext';
 import { TOUR_CATEGORIES, REGIONS } from '../data/destinations';
@@ -35,13 +35,14 @@ function CartButton({ className, onOpen }) {
 }
 
 const Navbar = () => {
+  const features = useFeatures();
   const [isOpen, setIsOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [thingsOpen, setThingsOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const liveUnread = useUnread();
-  const badgeCount = FEATURE_ENQUIRIES_ENABLED ? liveUnread.total : unreadMessages;
+  const badgeCount = features.enquiries ? liveUnread.total : unreadMessages;
   const { isAuthenticated, user, token, logout } = useAuth();
   const { mode, can } = useAccount();
   const { theme } = useTheme();
@@ -54,7 +55,7 @@ const Navbar = () => {
     || location.pathname.startsWith('/destinations');
 
   useEffect(() => {
-    if (FEATURE_ENQUIRIES_ENABLED || !isAuthenticated || !token) {
+    if (features.enquiries || !features.messages || !isAuthenticated || !token) {
       if (!isAuthenticated) setUnreadMessages(0);
       return undefined;
     }
@@ -62,18 +63,18 @@ const Navbar = () => {
       .then((res) => setUnreadMessages(res.unreadCount ?? 0))
       .catch(() => setUnreadMessages(0));
     return undefined;
-  }, [isAuthenticated, token]);
+  }, [isAuthenticated, token, features.enquiries, features.messages]);
 
   const navigation = [
-    ...(FEATURE_TOURS_ENABLED ? [{
+    ...(features.tours ? [{
       name: 'Regions',
       href: '/#regions',
       activePrefix: ['/destinations'],
       children: REGIONS.map((region) => ({ name: region.name, href: `/destinations/${region.slug}` })),
     }] : []),
-    ...(FEATURE_EVENTS_ENABLED ? [{ name: 'Events', href: '/events' }] : []),
-    { name: 'Journal', href: '/articles' },
-    { name: 'Shop', href: '/shop' },
+    ...(features.events ? [{ name: 'Events', href: '/events' }] : []),
+    ...(features.articles ? [{ name: 'Journal', href: '/articles' }] : []),
+    ...(features.shop ? [{ name: 'Shop', href: '/shop' }] : []),
     { name: 'Contact Us', href: '/contact' },
   ];
 
@@ -132,7 +133,7 @@ const Navbar = () => {
           {/* Desktop Navigation */}
           <div className="hidden items-center justify-center lg:flex">
             <div className="flex items-center">
-              {FEATURE_TOURS_ENABLED ? (
+              {features.tours ? (
                 <div className="relative" ref={exploreRef}>
                   <button
                     type="button"
@@ -246,14 +247,14 @@ const Navbar = () => {
           <div className="hidden shrink-0 items-center justify-end gap-2 lg:flex xl:gap-3">
             <ThemeToggle />
             <span className="hidden h-6 w-px bg-gray-200 xl:block" aria-hidden="true" />
-            <Link
+            {features.shop && <Link
               to="/shop"
               className="hidden h-12 w-12 items-center justify-center text-primary-800 hover:text-primary-600 xl:flex"
               aria-label="Search the shop"
             >
               <Search className="h-5 w-5" strokeWidth={1.75} />
-            </Link>
-            {FEATURE_TOURS_ENABLED && (
+            </Link>}
+            {features.tours && (
               <Link
                 to="/wishlist"
                 className="flex h-12 w-12 items-center justify-center text-primary-800 hover:text-primary-600 transition-colors"
@@ -262,7 +263,7 @@ const Navbar = () => {
                 <Heart className="h-5 w-5" strokeWidth={1.75} />
               </Link>
             )}
-            <CartButton className="flex h-12 w-12 items-center justify-center text-primary-800 hover:text-primary-600" />
+            {features.cart && <CartButton className="flex h-12 w-12 items-center justify-center text-primary-800 hover:text-primary-600" />}
             {isAuthenticated ? (
               <div className="relative" ref={profileDropdownRef}>
                 <button
@@ -332,7 +333,7 @@ const Navbar = () => {
                           My Profile
                         </Link>
                       )}
-                      <Link
+                      {features.messages && <Link
                         to="/messages"
                         className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2"
                         onClick={() => setIsProfileDropdownOpen(false)}
@@ -344,7 +345,7 @@ const Navbar = () => {
                             {badgeCount > 99 ? '99+' : badgeCount}
                           </span>
                         )}
-                      </Link>
+                      </Link>}
                       {user?.role === 'GUIDE' && (
                         <Link
                           to="/guide/dashboard"
@@ -364,10 +365,10 @@ const Navbar = () => {
                       {user?.role === 'GUIDE' && (
                         <Link to="/guide/earnings" className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2" onClick={() => setIsProfileDropdownOpen(false)}>Earnings</Link>
                       )}
-                      {FEATURE_AGENCIES_ENABLED && can('agency.view') && (
+                      {features.agencies && can('agency.view') && (
                         <Link to="/agency" className="flex items-center px-5 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-primary-600 transition-all duration-200 rounded-lg mx-2" onClick={() => setIsProfileDropdownOpen(false)}>Agency</Link>
                       )}
-                      {user?.role === 'GUIDE' && FEATURE_TOURS_ENABLED && (
+                      {user?.role === 'GUIDE' && features.tours && (
                         <>
                           <Link
                             to="/guide/tours"
@@ -439,7 +440,7 @@ const Navbar = () => {
           {/* Mobile: cart + menu */}
           <div className="col-start-3 row-start-1 flex items-center space-x-3 lg:hidden">
             <ThemeToggle />
-            <CartButton onOpen={() => setIsOpen(false)} className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-primary-800" />
+            {features.cart && <CartButton onOpen={() => setIsOpen(false)} className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-primary-800" />}
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
@@ -458,7 +459,7 @@ const Navbar = () => {
       {isOpen && (
         <div id="mobile-navigation" className="animate-fade-in lg:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 glass border-t border-white/20 backdrop-blur-xl">
-            {FEATURE_TOURS_ENABLED ? (
+            {features.tours ? (
               <Link
                 to="/tours"
                 className="text-gray-700 hover:text-primary-600 block px-4 py-3 rounded-xl text-base font-semibold"
@@ -496,7 +497,7 @@ const Navbar = () => {
                 ))}
               </React.Fragment>
             ))}
-            {FEATURE_TOURS_ENABLED && (
+            {features.tours && (
               <Link
                 to="/wishlist"
                 className="text-gray-700 hover:text-primary-600 block px-4 py-3 rounded-xl text-base font-semibold"
@@ -532,7 +533,7 @@ const Navbar = () => {
                     <User className="h-4 w-4 inline mr-2" />
                     My Profile
                   </Link>
-                  <Link
+                  {features.messages && <Link
                     to="/messages"
                     className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
                     onClick={() => setIsOpen(false)}
@@ -544,7 +545,7 @@ const Navbar = () => {
                         {badgeCount > 99 ? '99+' : badgeCount}
                       </span>
                     )}
-                  </Link>
+                  </Link>}
                   {user?.role === 'GUIDE' && (
                     <>
                       <Link
@@ -558,7 +559,7 @@ const Navbar = () => {
                       <Link to="/guide/bookings" className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>Bookings</Link>
                       <Link to="/guide/calendar" className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>Calendar</Link>
                       <Link to="/guide/earnings" className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>Earnings</Link>
-                      {FEATURE_AGENCIES_ENABLED && (mode === 'AGENCY_OWNER' || mode === 'AGENCY_MANAGER' || mode === 'AGENCY_GUIDE') && (
+                      {features.agencies && (mode === 'AGENCY_OWNER' || mode === 'AGENCY_MANAGER' || mode === 'AGENCY_GUIDE') && (
                         <Link to="/agency" className="text-gray-700 hover:text-primary-600 block px-3 py-2 rounded-md text-base font-medium" onClick={() => setIsOpen(false)}>Agency</Link>
                       )}
                       <Link
@@ -569,7 +570,7 @@ const Navbar = () => {
                         <Settings className="h-4 w-4 inline mr-2" />
                         Guide Profile
                       </Link>
-                      {FEATURE_TOURS_ENABLED && (
+                      {features.tours && (
                         <>
                           <Link
                             to="/guide/tours"

@@ -5,19 +5,20 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import DashboardShell from '../../../shared/components/dashboard/DashboardShell';
 import ThreadView from '../../messages/components/ThreadView';
 
-export default function EnquiryDetail() {
+export default function EnquiryDetail({ fallback = null }) {
   const { id } = useParams();
   const { token } = useAuth();
   const [thread, setThread] = useState(null);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     const numeric = Number(id);
     listThreadsApi(token, {})
       .then((rows) => {
-        const match = (rows || []).find((row) => row.bookingId === numeric || row.id === numeric);
+        const match = (rows || []).find((row) => row.bookingId === numeric);
         if (!match) {
-          setError('Enquiry not found');
+          setMissing(true);
           return null;
         }
         return getThreadApi(match.id, token);
@@ -26,9 +27,10 @@ export default function EnquiryDetail() {
       .catch((err) => setError(err.message));
   }, [id, token]);
 
+  if (missing && fallback) return fallback;
   return (
     <DashboardShell title="Enquiry">
-      {error && <p role="alert">{error}</p>}
+      {(error || missing) && <p role="alert">{error || 'Enquiry not found'}</p>}
       {thread && <ThreadView thread={thread} />}
     </DashboardShell>
   );

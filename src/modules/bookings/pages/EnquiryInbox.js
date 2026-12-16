@@ -7,7 +7,7 @@ import { statusLabel } from '../utils/bookingStatus';
 import { INBOX_FILTERS } from '../utils/inboxFilters';
 import { DISCLAIMER } from '../utils/policy';
 
-export default function EnquiryInbox({ scope, agencyId }) {
+export default function EnquiryInbox({ scope, agencyId, children }) {
   const { token } = useAuth();
   const [filter, setFilter] = useState(scope === 'agency' ? 'unassigned' : 'needsReply');
   const [rows, setRows] = useState([]);
@@ -33,12 +33,13 @@ export default function EnquiryInbox({ scope, agencyId }) {
       <ul className="space-y-3">
         {rows.map((row) => (
           <li key={row.id} className="rounded border bg-white p-3">
-            <Link className="font-semibold text-gray-900" to={scope === 'agency' ? `/agency/inbox/${row.id}` : `/guide/bookings/${row.bookingId || row.id}`}>{row.tourTitle || row.counterpartName}</Link>
+            <Link className="font-semibold text-gray-900" to={scope === 'agency' || !row.bookingId ? `/messages/t/${row.id}` : `/guide/bookings/${row.bookingId}`}>{row.tourTitle || row.counterpartName}</Link>
             <p className="text-sm text-gray-800">{row.reference} · {statusLabel(row)} · {row.preview}</p>
           </li>
         ))}
         {!rows.length && <li>No enquiries in this view.</li>}
       </ul>
+      {children}
     </DashboardShell>
   );
 }

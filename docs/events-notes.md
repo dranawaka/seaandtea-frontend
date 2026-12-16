@@ -7,8 +7,8 @@ Inspection of the existing Things to do code, then the differences between that 
 - `Event` extends `ThingBase` (slug, status, summary, description, hero image, destination, latitude, longitude, last verified, needs verification, SEO).
 - Occurrences, sources, and gallery images already had tables. Gallery rows already store alt text and credit.
 - Public `GET /api/v1/events` and `GET /api/v1/events/{slug}`, the admin editor, and the things-to-do prerender already existed.
-- Enquiry and chat code is in the working tree (`Booking`, threads, `createBooking`, `openThreadApi`). Plan a trip uses that path when `FEATURE_ENQUIRIES_ENABLED` is on, and links to `/guides` when it is off.
-- `FEATURE_SITE_PAYMENTS` stays off. Event screens do not add Book, Buy, Pay, Reserve, or checkout.
+- Enquiry and chat code is in the working tree (`Booking`, threads, `createBooking`, `openThreadApi`). Plan a trip uses that path when the Enquiries switch is on, and links to `/guides` when it is off.
+- The Online payments switch is off by default. Event screens do not add Book, Buy, Pay, Reserve, or checkout.
 
 ## Differences from the prompt
 

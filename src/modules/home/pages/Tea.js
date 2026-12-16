@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Star, Users, Clock, Leaf, Mountain, Camera, Coffee, ArrowRight } from 'lucide-react';
 import { getGuidesBySpecialty } from '../../../shared/data/mockData';
-import { FEATURE_TOURS_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 
 const Tea = () => {
+  const features = useFeatures();
   const [teaGuides, setTeaGuides] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -95,7 +96,7 @@ const Tea = () => {
             <Link to="/guides" className="btn-primary text-lg px-8 py-3">
               Find tea guides
             </Link>
-            {FEATURE_TOURS_ENABLED && (
+            {features.tours && (
               <Link to="/tours" className="btn-outline text-lg px-8 py-3">
                 Browse all tours
               </Link>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { MessageCircle, Send, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
-import { FEATURE_ENQUIRIES_ENABLED } from '../../../shared/config/features';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import ChatPage from './ChatPage';
 import { useAuth } from '../../../shared/context/AuthContext';
 import {
@@ -355,5 +355,6 @@ const LegacyMessages = () => {
 };
 
 export default function Messages() {
-  return FEATURE_ENQUIRIES_ENABLED ? <ChatPage /> : <LegacyMessages />;
+  const features = useFeatures();
+  return features.enquiries ? <ChatPage /> : <LegacyMessages />;
 }

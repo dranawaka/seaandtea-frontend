@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 
 /**
- * Script to create sample tours for d@guild.com
+ * Script to create sample tours for a guide account (SAMPLE_GUIDE_EMAIL)
  * Run this script with: node create_sample_tours.js
  */
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'https://seaandtea-api.vercel.app/api/v1';
+// Defaults to a local API so a test run never writes to production by accident.
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api/v1';
+const GUIDE_EMAIL = process.env.SAMPLE_GUIDE_EMAIL;
+const GUIDE_PASSWORD = process.env.SAMPLE_GUIDE_PASSWORD;
 
-// Sample tours data for d@guild.com
+// Sample tours data
 const sampleTours = [
   {
     title: "Ceylon Tea Plantation Discovery",
@@ -241,10 +244,13 @@ async function createTour(tourData, token) {
   }
 }
 
-// Function to login and get token for d@guild.com
+// Signs in with SAMPLE_GUIDE_EMAIL and SAMPLE_GUIDE_PASSWORD. Credentials never live in this file.
 async function loginAsGuide() {
   try {
-    console.log('🔐 Attempting to login as d@guild.com...');
+    if (!GUIDE_EMAIL || !GUIDE_PASSWORD) {
+      throw new Error('Set SAMPLE_GUIDE_EMAIL and SAMPLE_GUIDE_PASSWORD to the guide account to use.');
+    }
+    console.log('🔐 Signing in as the sample guide...');
     
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
@@ -252,8 +258,8 @@ async function loginAsGuide() {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        email: 'd@guild.com',
-        password: '1qaz2wsx@X@' // You may need to adjust this password
+        email: GUIDE_EMAIL,
+        password: GUIDE_PASSWORD
       })
     });
 
@@ -271,12 +277,12 @@ async function loginAsGuide() {
         throw new Error(`Server Error (500): The backend is experiencing issues. Please check:\n` +
           `  1. Backend server logs for detailed error information\n` +
           `  2. Database connection status\n` +
-          `  3. Account 'd@guild.com' exists in the database\n` +
+          `  3. The SAMPLE_GUIDE_EMAIL account exists in the database\n` +
           `  4. Try using the manual token option instead`);
       } else if (response.status === 401) {
-        throw new Error(`Authentication failed (401): Invalid credentials for 'd@guild.com'\n` +
+        throw new Error(`Authentication failed (401): Invalid credentials for the sample guide\n` +
           `  1. Check if the account exists\n` +
-          `  2. Try password: 'password123' or check the correct password\n` +
+          `  2. Check SAMPLE_GUIDE_PASSWORD\n` +
           `  3. Ensure the account has GUIDE role`);
       } else {
         throw new Error(`Login failed: ${response.status} - ${errorMessage}`);

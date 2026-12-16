@@ -1,28 +1,43 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getThreadApi, listBookings } from '../../../shared/config/api';
+import { bookingActionApi, getThreadApi, listBookings } from '../../../shared/config/api';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import ThreadView from '../../messages/components/ThreadView';
+import TravellerArrangement from '../components/TravellerArrangement';
 import { statusLabel } from '../utils/bookingStatus';
 import { DISCLAIMER } from '../utils/policy';
 
 export default function TripDetail() {
   const { reference } = useParams();
   const { token } = useAuth();
+  const { messages } = useFeatures();
   const [booking, setBooking] = useState(null);
   const [thread, setThread] = useState(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    listBookings(token)
+  const load = useCallback(() => {
+    setError('');
+    return listBookings(token)
       .then((rows) => {
         const match = (rows || []).find((row) => row.reference === reference || String(row.id) === reference);
         setBooking(match || null);
-        if (match?.threadId) return getThreadApi(match.threadId, token).then(setThread);
+        if (match?.threadId && messages) return getThreadApi(match.threadId, token).then(setThread);
         return null;
       })
       .catch((err) => setError(err.message));
-  }, [reference, token]);
+  }, [reference, token, messages]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const act = async (action, body) => {
+    try {
+      await bookingActionApi(booking.id, action, body, token);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -31,7 +46,8 @@ export default function TripDetail() {
       {booking && <p className="mb-2 text-gray-800">{booking.reference} · {statusLabel(booking)}</p>}
       <p className="mb-4 text-sm text-gray-700">{DISCLAIMER}</p>
       {error && <p role="alert">{error}</p>}
-      {thread && <ThreadView thread={thread} />}
+      {messages && thread && <ThreadView thread={thread} onChanged={load} />}
+      {!messages && booking && <TravellerArrangement status={booking.status} arrangedState={booking.arrangedState} onAct={act} />}
     </div>
   );
 }

@@ -32,6 +32,7 @@ export default function EnquiryForm() {
         pickupLocation: form.pickupLocation,
         languagePref: form.languagePref,
         source: 'FORM',
+        kind: 'ENQUIRY',
         ack: form.ack,
         website: form.website
       }, token);

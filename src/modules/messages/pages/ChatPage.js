@@ -38,18 +38,26 @@ export default function ChatPage() {
     return () => { document.title = 'Sea & Tea'; };
   }, [threads]);
 
-  useEffect(() => {
-    const type = params.get('providerType');
-    const providerId = params.get('providerId');
-    if (!type || !providerId || threadId) return undefined;
-    let cancelled = false;
-    openThreadApi({ providerType: type, providerId: Number(providerId) }, token)
+  // A link can name a guide or agency to message. The conversation starts only when the
+  // visitor confirms, so a link alone never opens one in their name.
+  const linkType = params.get('providerType');
+  const linkProviderId = params.get('providerId');
+  const linkDraft = (params.get('draft') || '').slice(0, 2000);
+  const fromLink = !threadId && linkType && linkProviderId ? { type: linkType, providerId: linkProviderId } : null;
+  const [starting, setStarting] = useState(false);
+
+  const startFromLink = () => {
+    if (!fromLink || starting) return;
+    setStarting(true);
+    openThreadApi({ providerType: fromLink.type, providerId: Number(fromLink.providerId) }, token)
       .then((opened) => {
-        if (!cancelled && opened?.id) navigate(`/messages/t/${opened.id}`, { replace: true });
+        if (opened?.id) {
+          navigate(`/messages/t/${opened.id}`, { replace: true, state: linkDraft ? { draft: linkDraft } : undefined });
+        }
       })
-      .catch((err) => { if (!cancelled) setError(err.message); });
-    return () => { cancelled = true; };
-  }, [params, threadId, token, navigate]);
+      .catch((err) => setError(err.message))
+      .finally(() => setStarting(false));
+  };
 
   useEffect(() => {
     if (!threadId) {
@@ -157,9 +165,24 @@ export default function ChatPage() {
           </ul>
         </aside>
 
-        <div className={`${threadId ? 'block' : 'hidden'} min-h-0 lg:block`}>
+        <div className={`${threadId || fromLink ? 'block' : 'hidden'} min-h-0 lg:block`}>
           {open ? (
             <ThreadView key={open.id} thread={open} onChanged={loadList} onBack={() => navigate('/messages')} />
+          ) : fromLink ? (
+            <div className="flex h-full items-center justify-center rounded-2xl border border-primary-100 bg-white p-8 text-center shadow-card">
+              <div className="max-w-sm">
+                <p className="font-semibold text-gray-900">Start a conversation?</p>
+                <p className="mt-1 text-sm text-gray-600">
+                  {linkDraft ? 'A message is filled in for you. You can read and change it before you send it.' : 'You can write your first message next.'}
+                </p>
+                <div className="mt-4 flex justify-center gap-2">
+                  <button type="button" className="btn-primary min-h-[44px] px-4" onClick={startFromLink} disabled={starting}>
+                    {starting ? 'Opening…' : 'Start conversation'}
+                  </button>
+                  <button type="button" className="btn-outline min-h-[44px] px-4" onClick={() => navigate('/messages')}>Cancel</button>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="hidden h-full items-center justify-center rounded-2xl border border-primary-100 bg-white p-8 text-center text-gray-500 shadow-card lg:flex">
               <div>

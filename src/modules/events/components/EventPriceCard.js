@@ -3,6 +3,7 @@ import { priceModel, ticketLink } from '../utils/price';
 import { statusView } from '../utils/eventStatus';
 import { formatEventRange } from '../utils/dates';
 import { useCart } from '../../../shared/context/CartContext';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 import { formatMoney } from '../../../shared/cart/cartModel';
 import AddToCalendar from './AddToCalendar';
 import SaveEventButton from './SaveEventButton';
@@ -17,13 +18,14 @@ function ticketAmount(event, occurrence) {
 
 const EventPriceCard = ({ event, occurrence, onPlan }) => {
   const { addTicket } = useCart();
+  const { cart } = useFeatures();
   const [quantity, setQuantity] = useState(1);
   const price = priceModel(event);
   const view = statusView(event, occurrence);
   const link = ticketLink(event, occurrence);
   const amount = ticketAmount(event, occurrence);
   const currency = (occurrence && occurrence.priceCurrency) || event.priceCurrency || 'LKR';
-  const canAdd = view.chip !== 'Cancelled' && event.free !== true && amount != null;
+  const canAdd = cart && view.chip !== 'Cancelled' && event.free !== true && amount != null;
   const dateLabel = occurrence && occurrence.startDate ? formatEventRange(occurrence.startDate, occurrence.endDate) : '';
 
   const add = () => {

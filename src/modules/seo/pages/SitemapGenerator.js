@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Download, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
 import { generateSitemap, createSitemap, validateSitemap } from '../../../shared/utils/sitemapGenerator';
 import { getPublicVerifiedToursPaginated, getVerifiedGuidesPaginated } from '../../../shared/config/api';
+import { useFeatures } from '../../../shared/context/FeaturesContext';
 
 const SitemapGenerator = () => {
+  const features = useFeatures();
   const [tours, setTours] = useState([]);
   const [guides, setGuides] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -17,7 +19,7 @@ const SitemapGenerator = () => {
     try {
       // Load tours and guides data
       const [toursResponse, guidesResponse] = await Promise.all([
-        getPublicVerifiedToursPaginated(0, 1000, {}), // Get all tours
+        features.tours ? getPublicVerifiedToursPaginated(0, 1000, {}) : [], // Get all tours
         getVerifiedGuidesPaginated(0, 1000) // Get all guides
       ]);
 
@@ -28,7 +30,7 @@ const SitemapGenerator = () => {
       setGuides(guidesData);
 
       // Generate sitemap with real data
-      const sitemap = generateSitemap(toursData, guidesData);
+      const sitemap = generateSitemap(toursData, guidesData, features);
       setSitemapXml(sitemap);
       
     } catch (error) {
@@ -45,7 +47,7 @@ const SitemapGenerator = () => {
       setError(null);
       setSuccess(false);
 
-      const sitemap = generateSitemap(tours, guides);
+      const sitemap = generateSitemap(tours, guides, features);
       
       // Validate the generated sitemap
       if (validateSitemap(sitemap)) {
@@ -65,7 +67,7 @@ const SitemapGenerator = () => {
 
   const handleDownloadSitemap = async () => {
     try {
-      await createSitemap();
+      await createSitemap(features);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (error) {
